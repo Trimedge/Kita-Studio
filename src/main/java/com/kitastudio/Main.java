@@ -15,7 +15,7 @@ import com.kitastudio.lights.Equipment;
 import com.kitastudio.lights.Lights;
 import com.kitastudio.scene.Backdrop;
 import com.kitastudio.scene.BuiltInModel;
-import com.kitastudio.scene.Subject;
+import com.kitastudio.scene.Props;
 import com.kitastudio.ui.CameraKeys;
 import com.kitastudio.ui.LaunchWindow;
 import com.kitastudio.ui.LightKeyControls;
@@ -49,9 +49,9 @@ public class Main extends SimpleApplication {
     public void simpleInitApp() {
         addFloor();
         // Files in src/main/resources are on the classpath, where assetManager looks.
-        Subject subject = new Subject(assetManager, rootNode);
+        Props props = new Props(assetManager, rootNode);
         // The bust first: it is the model for portrait lighting practice.
-        subject.show(BuiltInModel.MARBLE_BUST);
+        props.add(BuiltInModel.MARBLE_BUST);
         addAmbientLight();
         placeCamera();
 
@@ -65,7 +65,7 @@ public class Main extends SimpleApplication {
 
         // Lemur must be initialised before any Lemur element is created; it sets up styles and input.
         GuiGlobals.initialize(this);
-        Sidebar sidebar = new Sidebar(subject, lights, studioCamera, backdrop, exporter);
+        Sidebar sidebar = new Sidebar(props, lights, studioCamera, backdrop, exporter);
         stateManager.attach(sidebar);
         stateManager.attach(new CameraKeys(studioCamera));
         new LightKeyControls(inputManager, lights, sidebar::getSelected);

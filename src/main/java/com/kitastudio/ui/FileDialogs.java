@@ -32,6 +32,18 @@ class FileDialogs {
         });
     }
 
+    /** Lets the user pick a 3D model (glTF, GLB or OBJ); {@code onChosen} runs on the engine thread. */
+    void openModel(Consumer<File> onChosen) {
+        SwingUtilities.invokeLater(() -> {
+            JFileChooser chooser = new JFileChooser(lastFolder);
+            chooser.setDialogTitle("Import a 3D model");
+            chooser.setFileFilter(new FileNameExtensionFilter("3D models (glTF, GLB, OBJ)", "gltf", "glb", "obj"));
+            if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
+                handBack(chooser.getSelectedFile(), onChosen);
+            }
+        });
+    }
+
     /** Lets the user pick where to save a PNG; {@code onChosen} runs on the engine thread. */
     void savePng(Consumer<File> onChosen) {
         SwingUtilities.invokeLater(() -> {

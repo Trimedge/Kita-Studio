@@ -17,8 +17,8 @@ import java.util.Locale;
 final class SliderRow {
 
     // Together these fill a sidebar card: 360 px sidebar, minus its edges and the card's padding.
-    private static final float NAME_WIDTH = 70f;
-    private static final float SLIDER_WIDTH = 172f;
+    private static final float NAME_WIDTH = 82f;
+    private static final float SLIDER_WIDTH = 160f;
     private static final float VALUE_WIDTH = 62f;
 
     private final Slider slider;

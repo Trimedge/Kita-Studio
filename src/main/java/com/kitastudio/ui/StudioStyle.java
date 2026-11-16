@@ -36,6 +36,8 @@ final class StudioStyle {
     static final ElementId TAB = new ElementId("tab.button");
     static final ElementId ACTIVE_TAB = new ElementId("active.tab.button");
     static final ElementId QUIET = new ElementId("quiet.button");
+    /** The vertical slider used as a scroll bar; Lemur names its parts "scroll.slider.range" and so on. */
+    static final ElementId SCROLL_BAR = new ElementId("scroll.slider");
 
     private static final ColorRGBA CANVAS = rgb(0xF2F2F2);
     private static final ColorRGBA CARD_COLOR = rgb(0xFFFFFF);
@@ -173,6 +175,17 @@ final class StudioStyle {
         }
         styles.getSelector("slider.left.button", NAME).set("text", "\u2212");
         styles.getSelector("slider.right.button", NAME).set("text", "+");
+
+        // The scroll bar: the same thin track and handle, standing upright, without step buttons.
+        Attributes scrollRange = styles.getSelector(SCROLL_BAR.getId() + ".range", NAME);
+        scrollRange.set("insets", new Insets3f(2, 6, 2, 6));
+        for (String end : new String[] {"up.button", "down.button"}) {
+            Attributes step = styles.getSelector(SCROLL_BAR.getId() + "." + end, NAME);
+            step.set("background", RoundedShapes.filled(CLEAR, 2, 0, 0));
+            step.set("text", "");
+            step.set("insets", new Insets3f(0, 0, 0, 0));
+            step.set("preferredSize", new Vector3f(14, 2, 0));
+        }
     }
 
     // Colours written as hex, the way design tools and websites show them. Those are screen (sRGB) colours,

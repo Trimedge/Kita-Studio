@@ -29,7 +29,7 @@ import java.io.UncheckedIOException;
 final class FontFactory {
 
     // Every letter, digit and sign on a keyboard, plus a few extras the panel uses.
-    private static final String EXTRA_CHARACTERS = "\u00B0\u2026\u2212\u00B7\u2192";
+    private static final String EXTRA_CHARACTERS = "\u00B0\u2026\u2212\u00B7\u2192\u00AB\u00BB\u00D7";
     private static final int ATLAS_WIDTH = 512;
     // Empty pixels around each letter so neighbours never bleed into each other.
     private static final int PADDING = 2;
