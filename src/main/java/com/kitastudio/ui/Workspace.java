@@ -94,12 +94,15 @@ public class Workspace extends BaseAppState {
     private File sceneFile;
     // A scene to open as soon as the studio is ready (chosen in the launch window), or null.
     private File startScene;
+    // The picture shape a new scene starts with, when no scene is opened.
+    private final AspectRatio startAspect;
 
     // The one item the inspector shows: a Prop, a StudioLight, or nothing.
     private Object selected;
 
     public Workspace(Props props, Lights lights, StudioCamera camera, PostProcessing post, Backdrop backdrop,
-                     Floor floor, PhotoExporter exporter, AppSettings settings, File startScene) {
+                     Floor floor, PhotoExporter exporter, AppSettings settings, File startScene,
+                     AspectRatio startAspect) {
         this.props = props;
         this.lights = lights;
         this.camera = camera;
@@ -110,6 +113,7 @@ public class Workspace extends BaseAppState {
         this.settings = settings;
         this.quality = Quality.readFrom(settings);
         this.startScene = startScene;
+        this.startAspect = startAspect == null ? AspectRatio.FREE : startAspect;
     }
 
     /** The light the keyboard moves: the selected item if it is a light, otherwise none. */
@@ -141,6 +145,8 @@ public class Workspace extends BaseAppState {
         if (startScene != null) {
             openScene(startScene);
             startScene = null;
+        } else {
+            setFraming(startAspect, false);
         }
     }
 

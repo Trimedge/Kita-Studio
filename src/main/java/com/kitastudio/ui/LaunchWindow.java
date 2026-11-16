@@ -1,20 +1,28 @@
 package com.kitastudio.ui;
 
 import com.jme3.system.AppSettings;
+import com.kitastudio.camera.AspectRatio;
 import com.kitastudio.camera.Quality;
 import com.kitastudio.io.SceneFile;
 import com.kitastudio.io.SettingsStore;
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.RenderingHints;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -29,32 +37,47 @@ import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
- * The window shown before the studio opens, in place of the engine's own settings dialog.
- * On the left: recent scenes (saving scenes comes in a later version, so this is empty for now).
- * On the right: window size, full screen, vertical sync and quality. The choices are remembered for next
- * time, and can also be changed later in the studio's Settings dock. The window can be resized.
+ * The window shown before the studio opens, laid out like the home screens of Illustrator and Inkscape.
+ * A sidebar on the left holds the main actions (new scene, open) and switches between two pages:
+ * Home, with picture shapes to start a new scene from and the recent scenes, and Settings, with window
+ * size, full screen, vertical sync and quality. The settings are remembered for next time.
  *
  * It runs before the engine starts, so it can be plain Swing without worrying about the engine's thread.
  */
 public final class LaunchWindow {
 
-    // Small enough for a laptop screen; the settings card stretches when the window grows.
-    private static final Dimension MINIMUM_SIZE = new Dimension(680, 560);
-    // Width of the scene previews in the recent list, in pixels.
-    private static final int THUMBNAIL_WIDTH = 72;
+    // Wide enough for the row of five shape tiles next to the sidebar.
+    private static final Dimension MINIMUM_SIZE = new Dimension(980, 640);
+    private static final int SIDEBAR_WIDTH = 200;
+    // Picture areas of the tiles, in pixels.
+    private static final int SHAPE_WIDTH = 112;
+    private static final int SHAPE_HEIGHT = 72;
+    private static final int RECENT_WIDTH = 200;
+    private static final int RECENT_HEIGHT = 125;
+    private static final int RECENT_COLUMNS = 3;
+    private static final DateTimeFormatter SAVED_DATE = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm");
 
-    /** What the user chose: the window settings, and a scene to open (or null for a fresh studio). */
-    public record Launch(AppSettings settings, File scene) {
+    private static final String HOME_PAGE = "home";
+    private static final String SETTINGS_PAGE = "settings";
+
+    /**
+     * What the user chose: the window settings, a scene to open (or null for a new scene), and the
+     * picture shape a new scene starts with.
+     */
+    public record Launch(AppSettings settings, File scene, AspectRatio aspect) {
     }
 
     private final CompletableFuture<Launch> result;
     private final AppSettings settings;
     private final List<int[]> sizes;
     private final JFrame frame = new JFrame("Kita Studio");
+    private final CardLayout pages = new CardLayout();
+    private final JPanel pageArea = new JPanel(pages);
 
     private LaunchWindow(CompletableFuture<Launch> result) {
         this.result = result;
@@ -82,9 +105,8 @@ public final class LaunchWindow {
     }
 
     private void show() {
-        frame.pack();
         frame.setMinimumSize(MINIMUM_SIZE);
-        frame.setSize(Math.max(frame.getWidth(), MINIMUM_SIZE.width), Math.max(frame.getHeight(), MINIMUM_SIZE.height));
+        frame.setSize(MINIMUM_SIZE);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
     }
@@ -92,15 +114,16 @@ public final class LaunchWindow {
     // ----- Building the window -----
 
     private void build() {
-        JPanel root = new JPanel(new BorderLayout(24, 0));
+        pageArea.setOpaque(false);
+        pageArea.add(scrolling(buildHomePage()), HOME_PAGE);
+        pageArea.add(scrolling(buildSettingsPage()), SETTINGS_PAGE);
+
+        JPanel root = new JPanel(new BorderLayout());
         root.setBackground(LaunchStyle.CANVAS);
-        root.setBorder(BorderFactory.createEmptyBorder(28, 28, 24, 28));
-        root.add(buildLeftColumn(), BorderLayout.WEST);
-        root.add(buildSettingsCard(), BorderLayout.CENTER);
-        root.add(buildButtonBar(), BorderLayout.SOUTH);
+        root.add(buildSidebar(), BorderLayout.WEST);
+        root.add(pageArea, BorderLayout.CENTER);
 
         frame.setContentPane(root);
-        // The left column keeps its width; the settings card in the middle takes the extra room.
         frame.setResizable(true);
         frame.setIconImages(java.util.Arrays.asList(Logo.windowIcons()));
         // Closing the window means "quit", not "open the studio".
@@ -113,53 +136,146 @@ public final class LaunchWindow {
         });
     }
 
-    private JComponent buildLeftColumn() {
-        JPanel column = verticalPanel(null);
-        JLabel title = label("Kita Studio", LaunchStyle.medium(26f), LaunchStyle.INK);
-        title.setIcon(new ImageIcon(Logo.at(36)));
-        title.setIconTextGap(12);
-        column.add(title);
-        column.add(label("Virtual photo studio", LaunchStyle.regular(14f), LaunchStyle.MUTED));
-        column.add(Box.createVerticalStrut(24));
+    // The white bar on the left: logo, the two main actions, page links, and Quit at the bottom.
+    private JComponent buildSidebar() {
+        JPanel sidebar = new JPanel();
+        sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
+        sidebar.setBackground(LaunchStyle.CARD);
+        sidebar.setBorder(BorderFactory.createEmptyBorder(24, 18, 18, 18));
+        sidebar.setPreferredSize(new Dimension(SIDEBAR_WIDTH, 0));
 
-        JPanel recent = verticalPanel(LaunchStyle.CARD);
-        recent.add(label("Recent scenes", LaunchStyle.medium(15f), LaunchStyle.INK));
-        recent.add(Box.createVerticalStrut(10));
-        List<File> scenes = SettingsStore.recentScenes();
-        if (scenes.isEmpty()) {
-            recent.add(label("No saved scenes yet", LaunchStyle.regular(13f), LaunchStyle.INK));
-            recent.add(label("Save one in the studio's top bar.", LaunchStyle.regular(12f), LaunchStyle.MUTED));
-        }
-        for (File scene : scenes) {
-            recent.add(recentRow(scene));
-            recent.add(Box.createVerticalStrut(6));
-        }
-        recent.add(Box.createVerticalStrut(8));
-        PillButton browse = new PillButton("Open scene\u2026", PillButton.Look.QUIET);
-        browse.setAlignmentX(Component.LEFT_ALIGNMENT);
-        browse.addActionListener(event -> browseForScene());
-        recent.add(browse);
-        column.add(recent);
-        return column;
+        JLabel title = label("Kita Studio", LaunchStyle.medium(17f), LaunchStyle.INK);
+        title.setIcon(new ImageIcon(Logo.at(32)));
+        title.setIconTextGap(10);
+        sidebar.add(title);
+        sidebar.add(Box.createVerticalStrut(24));
+
+        PillButton newScene = fullWidth(new PillButton("New scene", PillButton.Look.PRIMARY));
+        newScene.addActionListener(event -> openStudio(null, AspectRatio.FREE));
+        sidebar.add(newScene);
+        sidebar.add(Box.createVerticalStrut(8));
+        PillButton open = fullWidth(new PillButton("Open\u2026", PillButton.Look.SOFT));
+        open.addActionListener(event -> browseForScene());
+        sidebar.add(open);
+        sidebar.add(Box.createVerticalStrut(24));
+
+        PillButton home = fullWidth(new PillButton("Home", PillButton.Look.CHOSEN));
+        PillButton settingsLink = fullWidth(new PillButton("Settings", PillButton.Look.QUIET));
+        home.addActionListener(event -> showPage(HOME_PAGE, home, settingsLink));
+        settingsLink.addActionListener(event -> showPage(SETTINGS_PAGE, settingsLink, home));
+        sidebar.add(home);
+        sidebar.add(Box.createVerticalStrut(4));
+        sidebar.add(settingsLink);
+
+        sidebar.add(Box.createVerticalGlue());
+        PillButton quit = fullWidth(new PillButton("Quit", PillButton.Look.QUIET));
+        quit.addActionListener(event -> {
+            frame.dispose();
+            result.complete(null);
+        });
+        sidebar.add(quit);
+
+        // Pressing Enter starts a new scene.
+        frame.getRootPane().setDefaultButton(newScene);
+        return sidebar;
     }
 
-    // One recent scene: its preview picture and its name; either opens the studio straight into it.
-    private JComponent recentRow(File scene) {
-        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        row.setOpaque(false);
-        row.setAlignmentX(Component.LEFT_ALIGNMENT);
-        BufferedImage preview = SceneFile.readThumbnail(scene);
-        if (preview != null) {
-            int height = Math.max(1, preview.getHeight() * THUMBNAIL_WIDTH / preview.getWidth());
-            JLabel picture = new JLabel(new ImageIcon(
-                    preview.getScaledInstance(THUMBNAIL_WIDTH, height, java.awt.Image.SCALE_SMOOTH)));
-            row.add(picture);
+    private void showPage(String page, PillButton picked, PillButton other) {
+        pages.show(pageArea, page);
+        picked.setLook(PillButton.Look.CHOSEN);
+        other.setLook(PillButton.Look.QUIET);
+    }
+
+    private JComponent buildHomePage() {
+        JPanel page = verticalPanel(null);
+        page.add(label("Welcome to Kita Studio", LaunchStyle.medium(24f), LaunchStyle.INK));
+        page.add(Box.createVerticalStrut(4));
+        page.add(label("Start a new scene, or pick up where you left off.", LaunchStyle.regular(14f),
+                LaunchStyle.MUTED));
+        page.add(Box.createVerticalStrut(28));
+
+        page.add(label("Start a new scene", LaunchStyle.medium(15f), LaunchStyle.INK));
+        page.add(Box.createVerticalStrut(10));
+        JPanel shapes = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        shapes.setOpaque(false);
+        shapes.setAlignmentX(Component.LEFT_ALIGNMENT);
+        for (AspectRatio aspect : AspectRatio.values()) {
+            if (shapes.getComponentCount() > 0) {
+                shapes.add(Box.createHorizontalStrut(12));
+            }
+            shapes.add(shapeTile(aspect));
         }
-        PillButton open = new PillButton(scene.getName().replace(SceneFile.EXTENSION, ""), PillButton.Look.SOFT);
-        open.addActionListener(event -> openStudio(scene));
-        row.add(open);
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
-        return row;
+        page.add(fixedHeight(shapes));
+        page.add(Box.createVerticalStrut(28));
+
+        page.add(label("Recent", LaunchStyle.medium(15f), LaunchStyle.INK));
+        page.add(Box.createVerticalStrut(10));
+        page.add(buildRecent());
+        return page;
+    }
+
+    // A tile that opens the studio with a new scene cropped to {@code aspect}.
+    private LaunchTile shapeTile(AspectRatio aspect) {
+        String[] words = switch (aspect) {
+            case FREE -> new String[] {"Free", "Any shape"};
+            case SQUARE -> new String[] {"Square", "1:1 \u00B7 social posts"};
+            case PORTRAIT -> new String[] {"Portrait", "4:5 \u00B7 head shots"};
+            case CLASSIC -> new String[] {"Classic", "3:2 \u00B7 camera prints"};
+            case WIDE -> new String[] {"Widescreen", "16:9 \u00B7 screens"};
+        };
+        LaunchTile tile = new LaunchTile(shapePicture(aspect), SHAPE_WIDTH, SHAPE_HEIGHT, words[0], words[1]);
+        tile.addActionListener(event -> openStudio(null, aspect));
+        return tile;
+    }
+
+    // A drawing of the picture shape: an outlined frame; dashed for Free, because it has no fixed shape.
+    private static BufferedImage shapePicture(AspectRatio aspect) {
+        BufferedImage picture = new BufferedImage(SHAPE_WIDTH, SHAPE_HEIGHT, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = picture.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        float[] frame = aspect.fit(SHAPE_WIDTH * 0.62f, SHAPE_HEIGHT * 0.62f);
+        int x = Math.round(SHAPE_WIDTH * 0.19f + frame[0]);
+        int y = Math.round(SHAPE_HEIGHT * 0.19f + frame[1]);
+        int width = Math.round(frame[2]);
+        int height = Math.round(frame[3]);
+        g.setColor(LaunchStyle.CARD);
+        g.fillRoundRect(x, y, width, height, 6, 6);
+        g.setColor(LaunchStyle.INK);
+        g.setStroke(aspect == AspectRatio.FREE
+                ? new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] {4f, 4f}, 0f)
+                : new BasicStroke(1.5f));
+        g.drawRoundRect(x, y, width, height, 6, 6);
+        g.dispose();
+        return picture;
+    }
+
+    // The recent scenes as a grid of preview tiles, or a note when there are none yet.
+    private JComponent buildRecent() {
+        List<File> scenes = SettingsStore.recentScenes();
+        if (scenes.isEmpty()) {
+            JPanel empty = verticalPanel(LaunchStyle.CARD);
+            empty.add(label("No saved scenes yet", LaunchStyle.medium(13f), LaunchStyle.INK));
+            empty.add(Box.createVerticalStrut(2));
+            empty.add(label("Scenes you save in the studio show up here.", LaunchStyle.regular(12f),
+                    LaunchStyle.MUTED));
+            return fixedHeight(empty);
+        }
+        JPanel grid = new JPanel(new GridLayout(0, RECENT_COLUMNS, 12, 12));
+        grid.setOpaque(false);
+        for (File scene : scenes) {
+            String name = scene.getName().replace(SceneFile.EXTENSION, "");
+            String saved = SAVED_DATE.format(Instant.ofEpochMilli(scene.lastModified()).atZone(ZoneId.systemDefault()));
+            LaunchTile tile = new LaunchTile(SceneFile.readThumbnail(scene), RECENT_WIDTH, RECENT_HEIGHT, name, saved);
+            tile.setToolTipText(scene.getPath());
+            tile.addActionListener(event -> openStudio(scene, null));
+            grid.add(tile);
+        }
+        // The grid keeps its tiles' size instead of stretching across a wide window.
+        JPanel holder = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        holder.setOpaque(false);
+        holder.setAlignmentX(Component.LEFT_ALIGNMENT);
+        holder.add(grid);
+        return fixedHeight(holder);
     }
 
     // Lets the user pick any saved scene file to open the studio with.
@@ -168,21 +284,25 @@ public final class LaunchWindow {
         chooser.setDialogTitle("Open a scene");
         chooser.setFileFilter(new FileNameExtensionFilter("Kita Studio scenes (.kitas)", "kitas"));
         if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
-            openStudio(chooser.getSelectedFile());
+            openStudio(chooser.getSelectedFile(), null);
         }
     }
 
-    private JComponent buildSettingsCard() {
-        JPanel card = verticalPanel(LaunchStyle.CARD);
-        card.add(label("Settings", LaunchStyle.medium(15f), LaunchStyle.INK));
-        card.add(Box.createVerticalStrut(14));
+    private JComponent buildSettingsPage() {
+        JPanel page = verticalPanel(null);
+        page.add(label("Settings", LaunchStyle.medium(24f), LaunchStyle.INK));
+        page.add(Box.createVerticalStrut(4));
+        page.add(label("Remembered for next time. You can also change them in the studio.",
+                LaunchStyle.regular(14f), LaunchStyle.MUTED));
+        page.add(Box.createVerticalStrut(28));
 
+        JPanel card = verticalPanel(LaunchStyle.CARD);
         card.add(label("Window size", LaunchStyle.medium(13f), LaunchStyle.INK));
         String[] sizeNames = new String[sizes.size()];
         for (int i = 0; i < sizes.size(); i++) {
             sizeNames[i] = sizes.get(i)[0] + " \u00D7 " + sizes.get(i)[1];
         }
-        card.add(options(sizeNames, savedSizeIndex(), 2,
+        card.add(options(sizeNames, savedSizeIndex(), 3,
                 index -> settings.setResolution(sizes.get(index)[0], sizes.get(index)[1])));
         card.add(Box.createVerticalStrut(14));
 
@@ -208,26 +328,10 @@ public final class LaunchWindow {
                 index -> qualities[index].writeTo(settings)));
         card.add(label("Shadow detail and edge smoothing. Low suits laptops; exports always use High.",
                 LaunchStyle.regular(12f), LaunchStyle.MUTED));
-        return card;
-    }
-
-    private JComponent buildButtonBar() {
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        bar.setOpaque(false);
-        bar.setBorder(BorderFactory.createEmptyBorder(20, 0, 0, 0));
-
-        PillButton quit = new PillButton("Quit", PillButton.Look.QUIET);
-        quit.addActionListener(event -> {
-            frame.dispose();
-            result.complete(null);
-        });
-        PillButton open = new PillButton("Open studio  \u2192", PillButton.Look.PRIMARY);
-        open.addActionListener(event -> openStudio(null));
-        bar.add(quit);
-        bar.add(open);
-        // Pressing Enter opens the studio.
-        frame.getRootPane().setDefaultButton(open);
-        return bar;
+        // A readable width for the card, however wide the window is.
+        card.setMaximumSize(new Dimension(560, card.getPreferredSize().height));
+        page.add(card);
+        return page;
     }
 
     // A group of buttons where exactly one is picked, shown in purple; columns sets how many per row.
@@ -253,6 +357,19 @@ public final class LaunchWindow {
         return group;
     }
 
+    // A page that scrolls up and down when the window is too short for it.
+    private static JComponent scrolling(JComponent page) {
+        page.setBorder(BorderFactory.createEmptyBorder(32, 32, 32, 32));
+        JScrollPane scroll = new JScrollPane(page, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(null);
+        scroll.getViewport().setBackground(LaunchStyle.CANVAS);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.getVerticalScrollBar().setUI(new SlimScrollBarUI());
+        scroll.getVerticalScrollBar().setOpaque(false);
+        return scroll;
+    }
+
     // A column of components; with a colour it becomes a rounded card.
     private static JPanel verticalPanel(Color cardColour) {
         JPanel panel = cardColour == null ? new JPanel() : new RoundedPanel(null, cardColour);
@@ -260,6 +377,19 @@ public final class LaunchWindow {
         panel.setOpaque(false);
         panel.setAlignmentX(Component.LEFT_ALIGNMENT);
         return panel;
+    }
+
+    // Stops a box column from stretching {@code component} taller than it needs to be.
+    private static <T extends JComponent> T fixedHeight(T component) {
+        component.setMaximumSize(new Dimension(Integer.MAX_VALUE, component.getPreferredSize().height));
+        return component;
+    }
+
+    // Makes a sidebar button as wide as the sidebar.
+    private static PillButton fullWidth(PillButton button) {
+        button.setAlignmentX(Component.LEFT_ALIGNMENT);
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, button.getPreferredSize().height));
+        return button;
     }
 
     private static JLabel label(String text, Font font, Color colour) {
@@ -272,11 +402,11 @@ public final class LaunchWindow {
 
     // ----- Settings -----
 
-    // Opens the studio, with {@code scene} loaded, or fresh when it is null.
-    private void openStudio(File scene) {
+    // Opens the studio with {@code scene} loaded, or with a new scene cropped to {@code aspect}.
+    private void openStudio(File scene, AspectRatio aspect) {
         SettingsStore.save(settings);
         frame.dispose();
-        result.complete(new Launch(settings, scene));
+        result.complete(new Launch(settings, scene, aspect));
     }
 
     private int savedSizeIndex() {

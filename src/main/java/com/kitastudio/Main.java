@@ -30,8 +30,8 @@ public class Main extends SimpleApplication {
     // Where the subject stands; lights always aim here.
     private static final Vector3f SUBJECT_CENTRE = new Vector3f(0, 1, 0);
 
-    // A saved scene to open as soon as the studio is ready, chosen in the launch window, or null.
-    private File startScene;
+    // What the launch window chose: a saved scene to open, or the picture shape for a new scene.
+    private LaunchWindow.Launch launch;
 
     public static void main(String[] args) throws InterruptedException {
         // Our own launch window replaces the engine's settings dialog.
@@ -41,7 +41,7 @@ public class Main extends SimpleApplication {
             return;
         }
         Main app = new Main();
-        app.startScene = launch.scene();
+        app.launch = launch;
         app.setSettings(launch.settings());
         app.setShowSettings(false);
         // Started from the main thread, which some systems (macOS) require for the OpenGL window.
@@ -74,7 +74,7 @@ public class Main extends SimpleApplication {
         // Lemur must be initialised before any Lemur element is created; it sets up styles and input.
         GuiGlobals.initialize(this);
         Workspace workspace = new Workspace(props, lights, studioCamera, post, backdrop, floor, exporter, settings,
-                startScene);
+                launch.scene(), launch.aspect());
         stateManager.attach(workspace);
         stateManager.attach(new CameraKeys(studioCamera));
         new LightKeyControls(inputManager, lights, workspace::getSelectedLight);
