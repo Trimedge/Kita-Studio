@@ -9,11 +9,13 @@ import com.jme3.renderer.queue.RenderQueue.ShadowMode;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Spatial;
 import com.jme3.scene.shape.Box;
+import com.jme3.system.AppSettings;
 import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.io.PngExporter;
 import com.kitastudio.lights.Equipment;
 import com.kitastudio.lights.Lights;
 import com.kitastudio.scene.Backdrop;
+import com.kitastudio.ui.CameraKeys;
 import com.kitastudio.ui.LightKeyControls;
 import com.kitastudio.ui.StudioPanel;
 import com.simsilica.lemur.GuiGlobals;
@@ -28,8 +30,14 @@ public class Main extends SimpleApplication {
     private static final Vector3f SUBJECT_CENTRE = new Vector3f(0, 1, 0);
 
     public static void main(String[] args) {
-        // The engine's own settings dialog stays on; it replaces a custom launcher for the assignment.
-        new Main().start();
+        Main app = new Main();
+        // Defaults for the engine's settings dialog, which stays on as the assignment's launcher.
+        // 1280 x 720 leaves room for the side panel; the user can still pick another size.
+        AppSettings settings = new AppSettings(true);
+        settings.setTitle("Kita Studio");
+        settings.setResolution(1280, 720);
+        app.setSettings(settings);
+        app.start();
     }
 
     @Override
@@ -40,9 +48,10 @@ public class Main extends SimpleApplication {
         placeCamera();
 
         Backdrop backdrop = new Backdrop(assetManager, renderManager, viewPort);
-        StudioCamera studioCamera = new StudioCamera(cam);
+        StudioCamera studioCamera = new StudioCamera(cam, flyCam);
         Lights lights = new Lights(assetManager, rootNode, viewPort, SUBJECT_CENTRE);
-        lights.add(Equipment.SOFTBOX, new Vector3f(-3, 4, 3), 0f, true);
+        // One softbox to start with: front-left of the subject, 3.5 m up, 4 m away.
+        lights.add(Equipment.SOFTBOX, -45f, 3.5f, 4f, 0f, true);
         PngExporter exporter = new PngExporter();
         exporter.attachTo(viewPort);
 
@@ -50,6 +59,7 @@ public class Main extends SimpleApplication {
         GuiGlobals.initialize(this);
         StudioPanel panel = new StudioPanel(lights, studioCamera, backdrop, exporter);
         stateManager.attach(panel);
+        stateManager.attach(new CameraKeys());
         new LightKeyControls(inputManager, lights, panel::getSelected);
     }
 

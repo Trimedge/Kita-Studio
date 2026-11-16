@@ -19,18 +19,20 @@ import java.util.List;
 
 /**
  * All the lights in the studio. The interface talks to this class in photography terms
- * (equipment, stops, Kelvin) and it translates that into engine lights and shadows.
+ * (equipment, stops, Kelvin, angle, height, distance) and it translates that into engine lights and shadows.
  */
 public class Lights {
 
     public static final float DAYLIGHT_KELVIN = 5500f;
+    public static final float MIN_HEIGHT = 0.2f;
+    public static final float MAX_HEIGHT = 6f;
+    public static final float MIN_DISTANCE = 0.5f;
+    public static final float MAX_DISTANCE = 10f;
 
     // Shadow map size in pixels: bigger is sharper but slower.
     // Kept in one place so the Low / Medium / High quality setting can change it later.
     private static final int SHADOW_MAP_SIZE = 2048;
     private static final int SUN_SHADOW_SPLITS = 3;
-    // Keeps lights from going through the floor.
-    private static final float MIN_HEIGHT = 0.2f;
 
     private final AssetManager assetManager;
     private final Node scene;
@@ -38,7 +40,8 @@ public class Lights {
     private final Vector3f subject;
     private final List<StudioLight> lights = new ArrayList<>();
 
-    // Reused when lights move or change, so dragging a slider or holding a key creates no new objects.
+    // Reused whenever a light moves or changes, so holding a key or dragging a slider creates no new objects.
+    private final Vector3f position = new Vector3f();
     private final Vector3f direction = new Vector3f();
     private final ColorRGBA color = new ColorRGBA();
 
@@ -49,8 +52,13 @@ public class Lights {
         this.subject = subject.clone();
     }
 
-    /** Puts a new light in the studio, aimed at the subject. */
-    public StudioLight add(Equipment equipment, Vector3f position, float stops, boolean castsShadows) {
+    /**
+     * Puts a new light in the studio, aimed at the subject.
+     * Angle is in degrees around the subject (0 = beside the camera, negative = camera-left),
+     * height and distance are in metres.
+     */
+    public StudioLight add(Equipment equipment, float angle, float height, float distance,
+                           float stops, boolean castsShadows) {
         Light engineLight = createEngineLight(equipment);
         scene.addLight(engineLight);
 
@@ -59,22 +67,28 @@ public class Lights {
             viewPort.addProcessor(shadows);
         }
 
-        StudioLight light = new StudioLight(equipment, position, stops, DAYLIGHT_KELVIN, engineLight, shadows);
+        StudioLight light = new StudioLight(equipment, stops, DAYLIGHT_KELVIN, engineLight, shadows);
         lights.add(light);
-        applyPosition(light);
+        setPlacement(light, angle, height, distance);
         applyColor(light);
         return light;
     }
 
+    /** Takes one light out of the studio, together with its shadows. */
+    public void remove(StudioLight light) {
+        scene.removeLight(light.engineLight);
+        if (light.shadows != null) {
+            viewPort.removeProcessor(light.shadows);
+        }
+        lights.remove(light);
+    }
+
     /** Removes every light, for example before applying a preset. */
     public void clear() {
-        for (StudioLight light : lights) {
-            scene.removeLight(light.engineLight);
-            if (light.shadows != null) {
-                viewPort.removeProcessor(light.shadows);
-            }
+        // Copy first, because remove() changes the list we would be looping over.
+        for (StudioLight light : new ArrayList<>(lights)) {
+            remove(light);
         }
-        lights.clear();
     }
 
     /** The lights currently in the studio, in the order they were added. */
@@ -94,14 +108,21 @@ public class Lights {
         applyColor(light);
     }
 
-    /** Moves the light by the given amount in world units, then re-aims it at the subject. */
-    public void move(StudioLight light, float dx, float dy, float dz) {
-        Vector3f position = light.position();
-        position.addLocal(dx, dy, dz);
-        if (position.y < MIN_HEIGHT) {
-            position.y = MIN_HEIGHT;
-        }
+    /** Places the light around the subject and re-aims it, like moving a light stand. */
+    public void setPlacement(StudioLight light, float angle, float height, float distance) {
+        light.setPlacement(
+                wrapAngle(angle),
+                FastMath.clamp(height, MIN_HEIGHT, MAX_HEIGHT),
+                FastMath.clamp(distance, MIN_DISTANCE, MAX_DISTANCE));
         applyPosition(light);
+    }
+
+    /** Nudges the light from where it is now; used by the keyboard. */
+    public void nudge(StudioLight light, float deltaAngle, float deltaHeight, float deltaDistance) {
+        setPlacement(light,
+                light.getAngle() + deltaAngle,
+                light.getHeight() + deltaHeight,
+                light.getDistance() + deltaDistance);
     }
 
     /**
@@ -110,10 +131,21 @@ public class Lights {
      */
     public void applyThreePoint() {
         clear();
-        add(Equipment.SOFTBOX, new Vector3f(-2.5f, 3f, 2.5f), 0f, true);
+        add(Equipment.SOFTBOX, -45f, 3f, 3.5f, 0f, true);
         // Two stops under the key, and no shadows of its own, so it only lifts the dark side.
-        add(Equipment.SOFTBOX, new Vector3f(3f, 1.5f, 2.5f), -2f, false);
-        add(Equipment.SPOTLIGHT, new Vector3f(1.5f, 3f, -3f), -0.5f, false);
+        add(Equipment.SOFTBOX, 50f, 1.6f, 3.5f, -2f, false);
+        add(Equipment.SPOTLIGHT, 150f, 3f, 3.5f, -0.5f, false);
+    }
+
+    // Keeps the angle between -180 and 180 so the slider and the light agree after a full turn.
+    private static float wrapAngle(float angle) {
+        float wrapped = angle % 360f;
+        if (wrapped > 180f) {
+            wrapped -= 360f;
+        } else if (wrapped < -180f) {
+            wrapped += 360f;
+        }
+        return wrapped;
     }
 
     private Light createEngineLight(Equipment equipment) {
@@ -150,12 +182,21 @@ public class Lights {
     }
 
     private void applyPosition(StudioLight light) {
+        // Angle and distance describe a circle on the floor around the subject; the camera looks
+        // along -Z, so angle 0 (sin 0, cos 1) is on the camera's side and negative angles are on its left.
+        float radians = light.getAngle() * FastMath.DEG_TO_RAD;
+        position.set(
+                subject.x + FastMath.sin(radians) * light.getDistance(),
+                light.getHeight(),
+                subject.z + FastMath.cos(radians) * light.getDistance());
         // Direction = from the light towards the subject, length 1.
-        subject.subtract(light.position(), direction).normalizeLocal();
+        subject.subtract(position, direction).normalizeLocal();
+
         if (light.engineLight instanceof SpotLight spot) {
-            spot.setPosition(light.position());
+            spot.setPosition(position);
             spot.setDirection(direction);
         } else if (light.engineLight instanceof DirectionalLight sun) {
+            // The sun has no position; only the angle its rays arrive at matters.
             sun.setDirection(direction);
         }
     }

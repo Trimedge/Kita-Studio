@@ -3,8 +3,6 @@ package com.kitastudio.ui;
 import com.jme3.app.Application;
 import com.jme3.app.SimpleApplication;
 import com.jme3.app.state.BaseAppState;
-import com.jme3.math.ColorRGBA;
-import com.jme3.math.Vector3f;
 import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.io.ImageImporter;
 import com.kitastudio.io.PngExporter;
@@ -14,15 +12,12 @@ import com.kitastudio.lights.StudioLight;
 import com.kitastudio.scene.Backdrop;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
-import com.simsilica.lemur.DefaultRangedValueModel;
+import com.simsilica.lemur.Insets3f;
 import com.simsilica.lemur.Label;
-import com.simsilica.lemur.Slider;
 import com.simsilica.lemur.component.QuadBackgroundComponent;
-import com.simsilica.lemur.core.VersionedReference;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * The studio's side panel, in the order of the workflow: backdrop, lights, camera, export.
@@ -31,8 +26,6 @@ import java.util.Locale;
 public class StudioPanel extends BaseAppState {
 
     private static final float MARGIN = 10f;
-    // Where a newly added light starts: front left of the subject, a little above it.
-    private static final Vector3f NEW_LIGHT_POSITION = new Vector3f(-2.5f, 3f, 2.5f);
 
     private final Lights lights;
     private final StudioCamera camera;
@@ -42,17 +35,16 @@ public class StudioPanel extends BaseAppState {
     private FileDialogs fileDialogs;
     private Container panel;
     private Container lightList;
+    private Label selectedHeader;
+    private Button lockButton;
     private Label status;
-    private Label powerLabel;
-    private Label kelvinLabel;
-    private Label focalLabel;
-    private Slider powerSlider;
-    private Slider kelvinSlider;
-    private Slider focalSlider;
-    // Lemur sliders do not call us back; instead we check each frame whether their value changed.
-    private VersionedReference<Double> powerRef;
-    private VersionedReference<Double> kelvinRef;
-    private VersionedReference<Double> focalRef;
+
+    private SliderRow power;
+    private SliderRow colour;
+    private SliderRow angle;
+    private SliderRow height;
+    private SliderRow distance;
+    private SliderRow focalLength;
 
     private StudioLight selected;
 
@@ -71,123 +63,152 @@ public class StudioPanel extends BaseAppState {
     @Override
     protected void initialize(Application app) {
         fileDialogs = new FileDialogs(app);
+        // The style must exist before the first element is created.
+        StudioStyle.apply();
+
         panel = new Container();
-        // A dark see-through backing keeps the text readable over a bright scene.
-        panel.setBackground(new QuadBackgroundComponent(new ColorRGBA(0f, 0f, 0f, 0.6f)));
-        panel.addChild(new Label("Kita Studio"));
+        panel.setBackground(new QuadBackgroundComponent(StudioStyle.PANEL));
+        panel.setInsets(new Insets3f(8, 10, 10, 10));
 
         addBackdropSection();
         addLightSection();
+        addSelectedLightSection();
         addCameraSection();
-        addExportSection();
+        addOutputSection();
 
-        status = panel.addChild(new Label("Move the selected light: J L  I K  U O"));
         selectLight(lights.getAll().isEmpty() ? null : lights.getAll().get(0));
     }
 
     private void addBackdropSection() {
-        Button choose = panel.addChild(new Button("Background image..."));
+        panel.addChild(new Label("KITA STUDIO"));
+        header("BACKDROP");
+        Button choose = panel.addChild(new Button("Choose background image..."));
         choose.addClickCommands(source -> fileDialogs.openImage(this::loadBackground));
     }
 
     private void addLightSection() {
-        panel.addChild(new Label("Lights"));
+        header("LIGHTS");
         Container addRow = panel.addChild(new Container());
         int column = 0;
         for (Equipment equipment : Equipment.values()) {
             Button add = addRow.addChild(new Button("+ " + equipment.getDisplayName()), 0, column++);
-            add.addClickCommands(source -> selectLight(lights.add(equipment, NEW_LIGHT_POSITION, 0f, true)));
+            // New lights start front-left of the subject, a common starting point for a key light.
+            add.addClickCommands(source -> selectLight(lights.add(equipment, -45f, 3f, 4f, 0f, true)));
         }
-        Button preset = panel.addChild(new Button("Preset: three-point"));
+        Button preset = panel.addChild(new Button("Preset: three-point lighting"));
         preset.addClickCommands(source -> {
             lights.applyThreePoint();
             selectLight(lights.getAll().get(0));
         });
         lightList = panel.addChild(new Container());
+    }
 
-        powerLabel = panel.addChild(new Label(""));
-        powerSlider = panel.addChild(new Slider(new DefaultRangedValueModel(-4, 4, 0)));
-        powerSlider.setDelta(0.5);
-        powerRef = powerSlider.getModel().createReference();
-
-        kelvinLabel = panel.addChild(new Label(""));
-        kelvinSlider = panel.addChild(new Slider(new DefaultRangedValueModel(2000, 10000, Lights.DAYLIGHT_KELVIN)));
-        kelvinSlider.setDelta(100);
-        kelvinRef = kelvinSlider.getModel().createReference();
+    private void addSelectedLightSection() {
+        selectedHeader = header("");
+        power = new SliderRow(panel, "Power", "%+.1f st", -4, 4, 0, 0.5);
+        colour = new SliderRow(panel, "Colour", "%.0f K", 2000, 10000, Lights.DAYLIGHT_KELVIN, 100);
+        angle = new SliderRow(panel, "Angle", "%.0f deg", -180, 180, 0, 5);
+        height = new SliderRow(panel, "Height", "%.1f m", Lights.MIN_HEIGHT, Lights.MAX_HEIGHT, 3, 0.1);
+        distance = new SliderRow(panel, "Distance", "%.1f m", Lights.MIN_DISTANCE, Lights.MAX_DISTANCE, 4, 0.1);
+        hint("Keys: J L circle   I K closer/farther   U O height");
     }
 
     private void addCameraSection() {
-        focalLabel = panel.addChild(new Label(""));
-        focalSlider = panel.addChild(new Slider(new DefaultRangedValueModel(
-                StudioCamera.MIN_FOCAL_LENGTH, StudioCamera.MAX_FOCAL_LENGTH, camera.getFocalLength())));
-        focalSlider.setDelta(5);
-        focalRef = focalSlider.getModel().createReference();
-        showFocalLength();
+        header("CAMERA");
+        focalLength = new SliderRow(panel, "Lens", "%.0f mm",
+                StudioCamera.MIN_FOCAL_LENGTH, StudioCamera.MAX_FOCAL_LENGTH, camera.getFocalLength(), 5);
+        lockButton = panel.addChild(new Button(""));
+        lockButton.addClickCommands(source -> {
+            camera.setLocked(!camera.isLocked());
+            showLockState();
+        });
+        showLockState();
+        hint("Move: W A S D or arrows, Q Z up/down. Look: drag with the mouse");
     }
 
-    private void addExportSection() {
+    private void addOutputSection() {
+        header("OUTPUT");
         Button export = panel.addChild(new Button("Export PNG..."));
         export.addClickCommands(source -> fileDialogs.savePng(this::exportPng));
+        status = hint("");
     }
 
     @Override
     public void update(float tpf) {
-        if (powerRef.update() && selected != null) {
-            lights.setPower(selected, powerRef.get().floatValue());
-            showLightValues();
+        if (selected != null) {
+            if (power.changed()) {
+                lights.setPower(selected, power.value());
+            }
+            if (colour.changed()) {
+                lights.setKelvin(selected, colour.value());
+            }
+            // Single | on purpose: every slider is checked, so none keeps an unread change for later.
+            if (angle.changed() | height.changed() | distance.changed()) {
+                lights.setPlacement(selected, angle.value(), height.value(), distance.value());
+            }
+            // The keyboard can move the light too; keep the sliders showing where it really is.
+            showPlacement();
         }
-        if (kelvinRef.update() && selected != null) {
-            lights.setKelvin(selected, kelvinRef.get().floatValue());
-            showLightValues();
-        }
-        if (focalRef.update()) {
-            camera.setFocalLength(focalRef.get().floatValue());
-            showFocalLength();
+        if (focalLength.changed()) {
+            camera.setFocalLength(focalLength.value());
         }
     }
 
     private void selectLight(StudioLight light) {
         selected = light;
         rebuildLightList();
-        if (light != null) {
-            // Move the sliders to this light's values, then mark them as seen so update() does not re-apply them.
-            powerSlider.getModel().setValue(light.getStops());
-            kelvinSlider.getModel().setValue(light.getKelvin());
-            powerRef.update();
-            kelvinRef.update();
+        if (light == null) {
+            selectedHeader.setText("NO LIGHT SELECTED");
+            return;
         }
-        showLightValues();
+        int number = lights.getAll().indexOf(light) + 1;
+        selectedHeader.setText("LIGHT " + number + ": " + light.getEquipment().getDisplayName().toUpperCase());
+        power.show(light.getStops());
+        colour.show(light.getKelvin());
+        showPlacement();
     }
 
-    // One button per light; the selected one is marked with an arrow.
+    private void showPlacement() {
+        angle.show(selected.getAngle());
+        height.show(selected.getHeight());
+        distance.show(selected.getDistance());
+    }
+
+    // One row per light: a button to select it (marked with > when selected) and a button to remove it.
     private void rebuildLightList() {
         lightList.clearChildren();
         List<StudioLight> all = lights.getAll();
         for (int i = 0; i < all.size(); i++) {
             StudioLight light = all.get(i);
             String marker = light == selected ? "> " : "   ";
-            Button button = lightList.addChild(
-                    new Button(marker + (i + 1) + ". " + light.getEquipment().getDisplayName()));
-            button.addClickCommands(source -> selectLight(light));
+            Button choose = lightList.addChild(
+                    new Button(marker + (i + 1) + ". " + light.getEquipment().getDisplayName()), i, 0);
+            choose.addClickCommands(source -> selectLight(light));
+            Button remove = lightList.addChild(new Button("Remove"), i, 1);
+            remove.addClickCommands(source -> removeLight(light));
         }
         placeTopRight();
     }
 
-    private void showLightValues() {
-        if (selected == null) {
-            powerLabel.setText("Power: no light selected");
-            kelvinLabel.setText("Colour: no light selected");
-            placeTopRight();
-            return;
+    private void removeLight(StudioLight light) {
+        lights.remove(light);
+        if (light == selected) {
+            selectLight(lights.getAll().isEmpty() ? null : lights.getAll().get(0));
+        } else {
+            rebuildLightList();
         }
-        powerLabel.setText(String.format(Locale.ROOT, "Power: %+.1f stops", selected.getStops()));
-        kelvinLabel.setText(String.format(Locale.ROOT, "Colour: %.0f K", selected.getKelvin()));
-        placeTopRight();
     }
 
-    private void showFocalLength() {
-        focalLabel.setText(String.format(Locale.ROOT, "Focal length: %.0f mm", camera.getFocalLength()));
-        placeTopRight();
+    private void showLockState() {
+        lockButton.setText(camera.isLocked() ? "Camera locked - click to unlock" : "Lock camera");
+    }
+
+    private Label header(String text) {
+        return panel.addChild(new Label(text, StudioStyle.HEADER));
+    }
+
+    private Label hint(String text) {
+        return panel.addChild(new Label(text, StudioStyle.HINT));
     }
 
     private void showStatus(String message) {
@@ -212,8 +233,8 @@ public class StudioPanel extends BaseAppState {
         exporter.export(file, message -> getApplication().enqueue(() -> showStatus(message)));
     }
 
-    // Labels change width as their text changes, so this runs after every change, not every frame.
     // Lemur panels grow downwards from their top-left corner, measured in pixels from the bottom-left.
+    // Called after anything that can change the panel's size, not every frame.
     private void placeTopRight() {
         float width = panel.getPreferredSize().x;
         float screenWidth = getApplication().getCamera().getWidth();

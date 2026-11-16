@@ -1,17 +1,21 @@
 package com.kitastudio.lights;
 
 import com.jme3.light.Light;
-import com.jme3.math.Vector3f;
 import com.jme3.shadow.AbstractShadowRenderer;
 
 /**
  * One piece of lighting equipment in the studio. Other parts of the program only read it;
  * all changes go through {@link Lights}, which keeps the engine light in step.
+ *
+ * Its place is stored the way a photographer describes it: an angle around the subject,
+ * a height above the floor, and a distance from the subject.
  */
 public class StudioLight {
 
     private final Equipment equipment;
-    private final Vector3f position;
+    private float angle;
+    private float height;
+    private float distance;
     private float stops;
     private float kelvin;
 
@@ -19,10 +23,9 @@ public class StudioLight {
     final Light engineLight;
     final AbstractShadowRenderer shadows;
 
-    StudioLight(Equipment equipment, Vector3f position, float stops, float kelvin,
+    StudioLight(Equipment equipment, float stops, float kelvin,
                 Light engineLight, AbstractShadowRenderer shadows) {
         this.equipment = equipment;
-        this.position = position.clone();
         this.stops = stops;
         this.kelvin = kelvin;
         this.engineLight = engineLight;
@@ -31,6 +34,21 @@ public class StudioLight {
 
     public Equipment getEquipment() {
         return equipment;
+    }
+
+    /** Degrees around the subject as seen from above: 0 is beside the camera, negative is camera-left. */
+    public float getAngle() {
+        return angle;
+    }
+
+    /** Metres above the floor. */
+    public float getHeight() {
+        return height;
+    }
+
+    /** Metres from the subject, measured along the floor. */
+    public float getDistance() {
+        return distance;
     }
 
     /** Power relative to the equipment's normal output, in stops. */
@@ -43,16 +61,17 @@ public class StudioLight {
         return kelvin;
     }
 
+    void setPlacement(float angle, float height, float distance) {
+        this.angle = angle;
+        this.height = height;
+        this.distance = distance;
+    }
+
     void setStops(float stops) {
         this.stops = stops;
     }
 
     void setKelvin(float kelvin) {
         this.kelvin = kelvin;
-    }
-
-    // Package-private: only Lights may move the light, so the engine light is always updated too.
-    Vector3f position() {
-        return position;
     }
 }
