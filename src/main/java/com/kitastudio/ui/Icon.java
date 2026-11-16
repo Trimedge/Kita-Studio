@@ -23,6 +23,8 @@ enum Icon {
     SETTINGS("settings"),
     CHEVRON_LEFT("chevron-left"),
     CHEVRON_RIGHT("chevron-right"),
+    CHEVRON_UP("chevron-up"),
+    CHEVRON_DOWN("chevron-down"),
     PANEL_LEFT_CLOSE("panel-left-close"),
     PANEL_LEFT_OPEN("panel-left-open"),
     PANEL_RIGHT_CLOSE("panel-right-close"),

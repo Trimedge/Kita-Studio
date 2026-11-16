@@ -3,6 +3,8 @@ package com.kitastudio.camera;
 import com.jme3.input.FlyByCamera;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
+import com.jme3.math.Ray;
+import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
 
@@ -36,6 +38,9 @@ public class StudioCamera {
     private final Quaternion rotation = new Quaternion();
     private final Quaternion step = new Quaternion();
     private final Vector3f axis = new Vector3f();
+    // Reused by rayThrough(), which runs on every mouse move while an object is dragged.
+    private final Vector2f screenPoint = new Vector2f();
+    private final Vector3f farPoint = new Vector3f();
 
     public StudioCamera(Camera camera, FlyByCamera mover) {
         this.camera = camera;
@@ -109,6 +114,19 @@ public class StudioCamera {
     public void setPose(Vector3f position, Quaternion orientation) {
         camera.setLocation(position);
         camera.setRotation(orientation);
+    }
+
+    /**
+     * The line from the camera through a point on the screen (in window pixels, from the bottom left),
+     * written into {@code store}: everything under the mouse lies along it.
+     */
+    public Ray rayThrough(float screenX, float screenY, Ray store) {
+        screenPoint.set(screenX, screenY);
+        // A screen point is a whole line of 3D points: one on the near edge of the view (0), one on the far (1).
+        camera.getWorldCoordinates(screenPoint, 0f, store.getOrigin());
+        camera.getWorldCoordinates(screenPoint, 1f, farPoint);
+        store.getDirection().set(farPoint).subtractLocal(store.getOrigin()).normalizeLocal();
+        return store;
     }
 
     public boolean isLocked() {

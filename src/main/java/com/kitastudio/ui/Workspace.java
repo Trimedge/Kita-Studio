@@ -94,6 +94,8 @@ public class Workspace extends BaseAppState {
     private File sceneFile;
     // A scene to open as soon as the studio is ready (chosen in the launch window), or null.
     private File startScene;
+    // Clicking and dragging objects in the 3D view.
+    private final PropDragging propDragging = new PropDragging(this);
     // The picture shape a new scene starts with, when no scene is opened.
     private final AspectRatio startAspect;
 
@@ -139,6 +141,8 @@ public class Workspace extends BaseAppState {
             // Clicks on any dock or bar stop there, so they never turn the camera behind it.
             MouseEventControl.addListenersToSpatial(panel, new DefaultMouseListener());
         }
+        // Added after the interface's own mouse listener, so clicks on panels never reach it.
+        app.getInputManager().addRawInputListener(propDragging);
 
         applyQuality(quality);
         select(props.getAll().isEmpty() ? null : props.getAll().get(0));
@@ -213,7 +217,8 @@ public class Workspace extends BaseAppState {
                 StudioStyle.STATUS_BAR);
         status = statusBar.addChild(new Label("Ready", StudioStyle.HINT));
         statusBar.addChild(new Label(
-                "W A S D move  \u00B7  arrows look  \u00B7  J L I K U O move the selected light", StudioStyle.HINT));
+                "Drag objects to move them  \u00B7  W A S D move  \u00B7  arrows look  \u00B7  J L I K U O move the light",
+                StudioStyle.HINT));
     }
 
     // What the inspector folds into: a slim strip with a button to open it again.
@@ -531,6 +536,6 @@ public class Workspace extends BaseAppState {
 
     @Override
     protected void cleanup(Application app) {
-        // Nothing to release; the panels are detached in onDisable.
+        app.getInputManager().removeRawInputListener(propDragging);
     }
 }

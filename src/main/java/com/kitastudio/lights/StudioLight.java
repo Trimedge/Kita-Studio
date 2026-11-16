@@ -13,6 +13,8 @@ import com.jme3.shadow.AbstractShadowFilter;
 public class StudioLight {
 
     private final Equipment equipment;
+    // Given once when the light is added, so it keeps its name when the list is rearranged.
+    private final String name;
     private final boolean castsShadows;
     private float angle;
     private float height;
@@ -26,8 +28,10 @@ public class StudioLight {
     final Light engineLight;
     AbstractShadowFilter<?> shadow;
 
-    StudioLight(Equipment equipment, boolean castsShadows, float stops, float kelvin, Light engineLight) {
+    StudioLight(Equipment equipment, String name, boolean castsShadows, float stops, float kelvin,
+                Light engineLight) {
         this.equipment = equipment;
+        this.name = name;
         this.castsShadows = castsShadows;
         this.stops = stops;
         this.kelvin = kelvin;
@@ -37,6 +41,11 @@ public class StudioLight {
 
     public Equipment getEquipment() {
         return equipment;
+    }
+
+    /** The name shown in the scene list, such as "Softbox 2". */
+    public String getName() {
+        return name;
     }
 
     /** Whether this light throws shadows; fill lights in setups usually do not. */

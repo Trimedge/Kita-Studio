@@ -4,9 +4,11 @@ import com.jme3.asset.AssetManager;
 import com.jme3.asset.plugins.FileLocator;
 import com.jme3.bounding.BoundingBox;
 import com.jme3.bounding.BoundingVolume;
+import com.jme3.collision.CollisionResults;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
+import com.jme3.math.Ray;
 import com.jme3.renderer.queue.RenderQueue.ShadowMode;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
@@ -42,6 +44,8 @@ public class Props {
     private final Set<Path> registeredRoots = new HashSet<>();
     // Reused when a prop turns, so dragging the slider creates no new objects.
     private final Quaternion rotation = new Quaternion();
+    // Reused by pick(), which runs on every click in the 3D view.
+    private final CollisionResults hits = new CollisionResults();
 
     public Props(AssetManager assetManager, Node scene) {
         this.assetManager = assetManager;
@@ -94,9 +98,50 @@ public class Props {
         }
     }
 
-    /** The props in the shot, in the order they were added. */
+    /** The props in the shot, in list order: the order they were added, unless the user rearranged them. */
     public List<Prop> getAll() {
         return Collections.unmodifiableList(props);
+    }
+
+    /** Moves a prop up (negative {@code steps}) or down the list, stopping at either end. */
+    public void move(Prop prop, int steps) {
+        int from = props.indexOf(prop);
+        int to = Math.max(0, Math.min(props.size() - 1, from + steps));
+        if (from >= 0 && to != from) {
+            props.remove(from);
+            props.add(to, prop);
+        }
+    }
+
+    /** The prop nearest the camera along {@code ray} (a line from the camera through the mouse), or null. */
+    public Prop pick(Ray ray) {
+        Prop nearest = null;
+        float nearestDistance = Float.MAX_VALUE;
+        for (Prop prop : props) {
+            hits.clear();
+            prop.holder.collideWith(ray, hits);
+            if (hits.size() > 0 && hits.getClosestCollision().getDistance() < nearestDistance) {
+                nearestDistance = hits.getClosestCollision().getDistance();
+                nearest = prop;
+            }
+        }
+        return nearest;
+    }
+
+    /**
+     * Where {@code ray} meets the floor, written into {@code store}. Returns false when the ray points
+     * at or above the horizon and never reaches the floor.
+     */
+    public boolean pointOnFloor(Ray ray, Vector3f store) {
+        Vector3f origin = ray.getOrigin();
+        Vector3f direction = ray.getDirection();
+        // The floor is the flat plane at height 0; a ray only reaches it while it points downwards.
+        if (direction.y > -0.001f) {
+            return false;
+        }
+        float distance = -origin.y / direction.y;
+        store.set(direction).multLocal(distance).addLocal(origin);
+        return true;
     }
 
     /**

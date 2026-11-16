@@ -93,7 +93,8 @@ final class SceneSession {
             item.size = light.getSize();
             scene.lights.add(item);
         }
-        for (Effect effect : Effect.values()) {
+        // Saved in the order they are applied, so a reopened scene keeps the user's arrangement.
+        for (Effect effect : workspace.post.getEffectOrder()) {
             SceneData.EffectItem item = new SceneData.EffectItem();
             item.effect = effect.name();
             item.on = workspace.post.isEnabled(effect);
@@ -154,15 +155,18 @@ final class SceneSession {
         workspace.post.setExposure(scene.exposure);
         workspace.post.setWhiteBalance(scene.whiteBalance);
         workspace.post.clearEffects();
+        List<Effect> order = new ArrayList<>();
         for (SceneData.EffectItem item : scene.effects) {
             Effect effect = enumValue(Effect.class, item.effect, problems);
             if (effect != null) {
+                order.add(effect);
                 workspace.post.setStrength(effect, item.strength);
                 if (item.on) {
                     workspace.post.setEnabled(effect, true);
                 }
             }
         }
+        workspace.post.setEffectOrder(order);
         AspectRatio aspect = enumValue(AspectRatio.class, scene.aspect, problems);
         workspace.setFraming(aspect == null ? AspectRatio.FREE : aspect, scene.thirds);
         return problems;

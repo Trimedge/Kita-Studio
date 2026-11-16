@@ -66,7 +66,8 @@ public class Lights {
         Light engineLight = createEngineLight(equipment);
         scene.addLight(engineLight);
 
-        StudioLight light = new StudioLight(equipment, castsShadows, stops, DAYLIGHT_KELVIN, engineLight);
+        StudioLight light = new StudioLight(equipment, nextName(equipment), castsShadows, stops, DAYLIGHT_KELVIN,
+                engineLight);
         lights.add(light);
         attachShadow(light);
         setPlacement(light, angle, height, distance);
@@ -90,9 +91,37 @@ public class Lights {
         }
     }
 
-    /** The lights currently in the studio, in the order they were added. */
+    /** The lights currently in the studio, in list order: the order they were added, unless rearranged. */
     public List<StudioLight> getAll() {
         return Collections.unmodifiableList(lights);
+    }
+
+    /** Moves a light up (negative {@code steps}) or down the list, stopping at either end. */
+    public void move(StudioLight light, int steps) {
+        int from = lights.indexOf(light);
+        int to = Math.max(0, Math.min(lights.size() - 1, from + steps));
+        if (from >= 0 && to != from) {
+            lights.remove(from);
+            lights.add(to, light);
+        }
+    }
+
+    // "Softbox 1", "Softbox 2"...: the lowest number no light of this kind is using.
+    private String nextName(Equipment equipment) {
+        int number = 1;
+        while (nameTaken(equipment.getDisplayName() + " " + number)) {
+            number++;
+        }
+        return equipment.getDisplayName() + " " + number;
+    }
+
+    private boolean nameTaken(String name) {
+        for (StudioLight light : lights) {
+            if (light.getName().equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Sets power in stops: +1 is twice as bright, -1 half as bright. */

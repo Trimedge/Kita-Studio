@@ -20,6 +20,7 @@ import com.jme3.shadow.AbstractShadowFilter;
 import com.kitastudio.lights.PhotoUnits;
 import com.kitastudio.lights.ShadowHost;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -28,9 +29,10 @@ import java.util.Map;
  * Everything done to the picture after the 3D scene is drawn, like a camera's processing:
  * shadows, exposure and white balance, edge smoothing, and the picture effects.
  *
- * The engine applies these as a list of filters, in order. Whenever something is switched on or off
- * the list is rebuilt in a fixed order: shadows first (they belong to the scene), then effects, with
- * exposure and white balance before the colour looks, and edge smoothing before the pixel effects.
+ * The engine applies these as a list of filters, in order. Whenever something changes the list is
+ * rebuilt: shadows first (they belong to the scene), then the effects in the order the user arranged
+ * them, with exposure and white balance before the first colour look, and edge smoothing before the
+ * first effect that makes its own pixel pattern.
  */
 public class PostProcessing implements ShadowHost {
 
@@ -47,6 +49,8 @@ public class PostProcessing implements ShadowHost {
     private final Map<Effect, Filter> filters = new EnumMap<>(Effect.class);
     private final Map<Effect, Float> strengths = new EnumMap<>(Effect.class);
     private final Map<Effect, Boolean> enabled = new EnumMap<>(Effect.class);
+    // The order effects are applied in. Order matters: black & white then sepia is not sepia then black & white.
+    private final List<Effect> order = new ArrayList<>(List.of(Effect.values()));
     private final ShaderEffectFilter grade = new ShaderEffectFilter("Exposure and white balance", 0);
     private final FXAAFilter antiAliasing = new FXAAFilter();
     private boolean antiAliasingOn = true;
@@ -140,6 +144,41 @@ public class PostProcessing implements ShadowHost {
         rebuild();
     }
 
+    /** Every effect, in the order they are applied to the picture. */
+    public List<Effect> getEffectOrder() {
+        return Collections.unmodifiableList(order);
+    }
+
+    /** Moves an effect earlier (negative {@code steps}) or later in the order, stopping at either end. */
+    public void moveEffect(Effect effect, int steps) {
+        int from = order.indexOf(effect);
+        int to = Math.max(0, Math.min(order.size() - 1, from + steps));
+        if (to != from) {
+            order.remove(from);
+            order.add(to, effect);
+            rebuild();
+        }
+    }
+
+    /**
+     * Puts the effects in the given order, for example from a saved scene. Effects missing from
+     * {@code wanted} keep their usual place at the end, so older scenes still get every effect.
+     */
+    public void setEffectOrder(List<Effect> wanted) {
+        order.clear();
+        for (Effect effect : wanted) {
+            if (!order.contains(effect)) {
+                order.add(effect);
+            }
+        }
+        for (Effect effect : Effect.values()) {
+            if (!order.contains(effect)) {
+                order.add(effect);
+            }
+        }
+        rebuild();
+    }
+
     /**
      * Moves or resizes the 3D view, or points it at another picture: {@code applyViewArea} should set the
      * camera's new view rectangle (and the view's new target, if any).
@@ -190,7 +229,7 @@ public class PostProcessing implements ShadowHost {
         }
         boolean gradeAdded = false;
         boolean smoothingAdded = false;
-        for (Effect effect : Effect.values()) {
+        for (Effect effect : order) {
             // Exposure and white balance go before the colour looks (black & white, sepia...).
             if (!gradeAdded && effect.getShaderMode() >= 0) {
                 processor.addFilter(grade);

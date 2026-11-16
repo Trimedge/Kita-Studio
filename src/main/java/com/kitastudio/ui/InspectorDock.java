@@ -85,7 +85,8 @@ final class InspectorDock {
         }
     }
 
-    // Objects first, then lights; the selected one in purple, each with a bin to remove it.
+    // Objects first, then lights; the selected one in purple with arrows to move it up or down its group,
+    // each with a bin to remove it.
     private void showSceneList() {
         List<Prop> props = workspace.props.getAll();
         List<StudioLight> lights = workspace.lights.getAll();
@@ -102,15 +103,23 @@ final class InspectorDock {
                         () -> {
                             workspace.props.remove(prop);
                             workspace.sceneChanged();
+                        },
+                        steps -> {
+                            workspace.props.move(prop, steps);
+                            showSceneList();
                         });
             }
             StudioLight light = lights.get(index - props.size());
-            String name = light.getEquipment().getDisplayName() + " " + (index - props.size() + 1);
-            return Widgets.listRow(Widgets.iconFor(light.getEquipment()), name, light == workspace.selected(),
+            return Widgets.listRow(Widgets.iconFor(light.getEquipment()), light.getName(),
+                    light == workspace.selected(),
                     () -> workspace.select(light),
                     () -> {
                         workspace.lights.remove(light);
                         workspace.sceneChanged();
+                    },
+                    steps -> {
+                        workspace.lights.move(light, steps);
+                        showSceneList();
                     });
         });
         Object selected = workspace.selected();
@@ -227,17 +236,19 @@ final class InspectorDock {
         Container page = new Container();
         Container listCard = Widgets.card(page, "Picture effects");
         effectList = new ScrollingList(listCard, 5);
+        Widgets.hint(listCard, "Applied top to bottom; the arrows reorder");
         effectCard = page.addChild(new Container(StudioStyle.CARD));
         showEffects();
         return page;
     }
 
-    // Each row: an eye to switch the effect on or off, and its name to pick it for adjusting.
+    // Each row: the effect's name to pick it for adjusting, and an eye to switch it on or off.
+    // The picked effect also gets arrows to move it earlier or later in the order.
     private void showEffects() {
-        Effect[] effects = Effect.values();
+        List<Effect> effects = workspace.post.getEffectOrder();
         PostProcessing post = workspace.post;
-        effectList.show(effects.length, index -> {
-            Effect effect = effects[index];
+        effectList.show(effects.size(), index -> {
+            Effect effect = effects.get(index);
             Container row = Widgets.row();
             Button name = row.addChild(Widgets.button(Icon.SPARKLES, effect.getDisplayName(),
                     effect == chosenEffect ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
@@ -245,6 +256,13 @@ final class InspectorDock {
                 chosenEffect = effect;
                 showEffects();
             });
+            if (effect == chosenEffect) {
+                Widgets.moveButtons(row, steps -> {
+                    post.moveEffect(effect, steps);
+                    showEffects();
+                    effectList.scrollTo(post.getEffectOrder().indexOf(effect));
+                });
+            }
             Button eye = row.addChild(Widgets.iconButton(post.isEnabled(effect) ? Icon.EYE : Icon.EYE_OFF));
             eye.addClickCommands(source -> {
                 post.setEnabled(effect, !post.isEnabled(effect));
