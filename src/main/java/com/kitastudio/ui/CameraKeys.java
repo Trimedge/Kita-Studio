@@ -5,34 +5,69 @@ import com.jme3.app.state.BaseAppState;
 import com.jme3.input.CameraInput;
 import com.jme3.input.InputManager;
 import com.jme3.input.KeyInput;
+import com.jme3.input.controls.AnalogListener;
 import com.jme3.input.controls.KeyTrigger;
+import com.jme3.math.FastMath;
+import com.kitastudio.camera.StudioCamera;
 
 /**
- * Adjusts the engine's fly camera keys for the studio: the arrow keys move the camera like W, A, S, D
- * instead of turning it, and the mouse wheel no longer zooms, because zoom belongs to the focal length.
+ * Camera keys for the studio. The engine's fly camera keeps W A S D (move) and Q Z (up and down),
+ * and dragging with the mouse still looks around. The arrow keys look around too.
  *
- * The fly camera registers its keys when its own app state starts, which is after simpleInitApp,
+ * The fly camera's own arrow-key look only works while a mouse button is held, because the studio
+ * keeps the mouse pointer free for the panel; so the arrows are handled here instead.
+ * The mouse wheel no longer zooms, because zoom belongs to the focal length.
+ *
+ * The fly camera registers its inputs when its own app state starts, which is after simpleInitApp,
  * so this has to be an app state attached after it, not plain code in simpleInitApp.
  */
-public class CameraKeys extends BaseAppState {
+public class CameraKeys extends BaseAppState implements AnalogListener {
+
+    private static final float TURN_SPEED = 80f * FastMath.DEG_TO_RAD;
+
+    private static final String LOOK_LEFT = "LookLeft";
+    private static final String LOOK_RIGHT = "LookRight";
+    private static final String LOOK_UP = "LookUp";
+    private static final String LOOK_DOWN = "LookDown";
+
+    private final StudioCamera camera;
+
+    public CameraKeys(StudioCamera camera) {
+        this.camera = camera;
+    }
 
     @Override
     protected void initialize(Application app) {
         InputManager input = app.getInputManager();
-        moveKey(input, KeyInput.KEY_LEFT, CameraInput.FLYCAM_LEFT, CameraInput.FLYCAM_STRAFELEFT);
-        moveKey(input, KeyInput.KEY_RIGHT, CameraInput.FLYCAM_RIGHT, CameraInput.FLYCAM_STRAFERIGHT);
-        moveKey(input, KeyInput.KEY_UP, CameraInput.FLYCAM_UP, CameraInput.FLYCAM_FORWARD);
-        moveKey(input, KeyInput.KEY_DOWN, CameraInput.FLYCAM_DOWN, CameraInput.FLYCAM_BACKWARD);
         // Zooming would change the field of view behind the focal length slider's back.
         input.deleteMapping(CameraInput.FLYCAM_ZOOMIN);
         input.deleteMapping(CameraInput.FLYCAM_ZOOMOUT);
+
+        takeKey(input, KeyInput.KEY_LEFT, CameraInput.FLYCAM_LEFT, LOOK_LEFT);
+        takeKey(input, KeyInput.KEY_RIGHT, CameraInput.FLYCAM_RIGHT, LOOK_RIGHT);
+        takeKey(input, KeyInput.KEY_UP, CameraInput.FLYCAM_UP, LOOK_UP);
+        takeKey(input, KeyInput.KEY_DOWN, CameraInput.FLYCAM_DOWN, LOOK_DOWN);
+        input.addListener(this, LOOK_LEFT, LOOK_RIGHT, LOOK_UP, LOOK_DOWN);
     }
 
-    // Takes a key away from one fly camera action and gives it to another.
-    private static void moveKey(InputManager input, int key, String fromAction, String toAction) {
+    // Takes an arrow key away from the fly camera and gives it to our own look action.
+    private static void takeKey(InputManager input, int key, String flyCamAction, String ourAction) {
         KeyTrigger trigger = new KeyTrigger(key);
-        input.deleteTrigger(fromAction, trigger);
-        input.addMapping(toAction, trigger);
+        input.deleteTrigger(flyCamAction, trigger);
+        input.addMapping(ourAction, trigger);
+    }
+
+    /** Called every frame while an arrow key is held; for keys, value is the frame time in seconds. */
+    @Override
+    public void onAnalog(String name, float value, float tpf) {
+        float angle = TURN_SPEED * value;
+        switch (name) {
+            case LOOK_LEFT -> camera.turn(angle, 0);
+            case LOOK_RIGHT -> camera.turn(-angle, 0);
+            case LOOK_UP -> camera.turn(0, angle);
+            case LOOK_DOWN -> camera.turn(0, -angle);
+            default -> { }
+        }
     }
 
     @Override
@@ -42,7 +77,7 @@ public class CameraKeys extends BaseAppState {
 
     @Override
     protected void onEnable() {
-        // Nothing to switch on; the fly camera does the moving.
+        // Nothing to switch on.
     }
 
     @Override

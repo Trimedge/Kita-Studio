@@ -36,6 +36,9 @@ public class Main extends SimpleApplication {
         AppSettings settings = new AppSettings(true);
         settings.setTitle("Kita Studio");
         settings.setResolution(1280, 720);
+        // On Linux Wayland desktops, run the window through XWayland: the settings dialog already does,
+        // and keyboard focus and mouse-look are more reliable there. Has no effect on Windows or macOS.
+        settings.setX11PlatformPreferred(true);
         app.setSettings(settings);
         app.start();
     }
@@ -59,7 +62,7 @@ public class Main extends SimpleApplication {
         GuiGlobals.initialize(this);
         StudioPanel panel = new StudioPanel(lights, studioCamera, backdrop, exporter);
         stateManager.attach(panel);
-        stateManager.attach(new CameraKeys());
+        stateManager.attach(new CameraKeys(studioCamera));
         new LightKeyControls(inputManager, lights, panel::getSelected);
     }
 

@@ -123,7 +123,7 @@ public class StudioPanel extends BaseAppState {
             showLockState();
         });
         showLockState();
-        hint("Move: W A S D or arrows, Q Z up/down. Look: drag with the mouse");
+        hint("Move: W A S D, Q Z up/down. Look: arrow keys or drag the mouse");
     }
 
     private void addOutputSection() {

@@ -2,6 +2,8 @@ package com.kitastudio.camera;
 
 import com.jme3.input.FlyByCamera;
 import com.jme3.math.FastMath;
+import com.jme3.math.Quaternion;
+import com.jme3.math.Vector3f;
 import com.jme3.renderer.Camera;
 
 /**
@@ -18,11 +20,18 @@ public class StudioCamera {
     private static final float SENSOR_HEIGHT_MM = 24f;
     private static final float NEAR = 0.1f;
     private static final float FAR = 1000f;
+    // Stop tilting just before straight up or down, where left and right would flip over.
+    private static final float MIN_UP_Y = 0.05f;
 
     private final Camera camera;
     private final FlyByCamera mover;
     private float focalLength;
     private boolean locked;
+
+    // Reused by turn(), which runs every frame while an arrow key is held.
+    private final Quaternion rotation = new Quaternion();
+    private final Quaternion step = new Quaternion();
+    private final Vector3f axis = new Vector3f();
 
     public StudioCamera(Camera camera, FlyByCamera mover) {
         this.camera = camera;
@@ -55,5 +64,36 @@ public class StudioCamera {
     public void setLocked(boolean locked) {
         this.locked = locked;
         mover.setEnabled(!locked);
+    }
+
+    /**
+     * Turns the camera like a head: positive pan looks left, positive tilt looks up. Angles in radians.
+     * Does nothing while the camera is locked.
+     */
+    public void turn(float pan, float tilt) {
+        if (locked) {
+            return;
+        }
+        rotation.set(camera.getRotation());
+        // Pan around the world's up axis so the horizon stays level.
+        step.fromAngleNormalAxis(pan, Vector3f.UNIT_Y);
+        step.mult(rotation, rotation);
+
+        // Tilt around the camera's own left-right axis; turning around "left" by a negative angle looks up.
+        camera.getLeft(axis);
+        step.fromAngleNormalAxis(-tilt, axis);
+        step.mult(rotation, rotation);
+        rotation.normalizeLocal();
+
+        // Only accept the tilt if the camera's up direction still points upwards.
+        if (rotation.getRotationColumn(1, axis).y > MIN_UP_Y) {
+            camera.setRotation(rotation);
+        } else {
+            // Keep just the pan.
+            rotation.set(camera.getRotation());
+            step.fromAngleNormalAxis(pan, Vector3f.UNIT_Y);
+            step.mult(rotation, rotation);
+            camera.setRotation(rotation);
+        }
     }
 }
