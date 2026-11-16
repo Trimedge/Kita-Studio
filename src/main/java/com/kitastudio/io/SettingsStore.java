@@ -3,9 +3,11 @@ package com.kitastudio.io;
 import com.jme3.system.AppSettings;
 import java.awt.DisplayMode;
 import java.awt.GraphicsEnvironment;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.prefs.BackingStoreException;
+import java.util.prefs.Preferences;
 
 /**
  * Saves and loads the studio's settings (window size, full screen, vertical sync, quality) between runs.
@@ -18,6 +20,8 @@ public final class SettingsStore {
     public static final int[][] WINDOW_SIZES = {{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}};
 
     private static final String PREFERENCES_KEY = "KitaStudio";
+    private static final String RECENT_KEY = "KitaStudioRecent";
+    private static final int MAX_RECENT = 6;
 
     private SettingsStore() {
     }
@@ -61,5 +65,36 @@ public final class SettingsStore {
             }
         }
         return fitting;
+    }
+
+    /** Scenes opened or saved most recently, newest first; files that no longer exist are left out. */
+    public static List<File> recentScenes() {
+        Preferences store = Preferences.userRoot().node(RECENT_KEY);
+        List<File> scenes = new ArrayList<>();
+        for (int i = 0; i < MAX_RECENT; i++) {
+            String path = store.get(String.valueOf(i), null);
+            if (path != null && new File(path).isFile()) {
+                scenes.add(new File(path));
+            }
+        }
+        return scenes;
+    }
+
+    /** Puts {@code scene} at the top of the recent scenes. */
+    public static void rememberScene(File scene) {
+        List<File> scenes = recentScenes();
+        scenes.removeIf(each -> each.getAbsoluteFile().equals(scene.getAbsoluteFile()));
+        scenes.add(0, scene.getAbsoluteFile());
+        // Kept apart from the window settings, which the engine rewrites as a whole when it saves them.
+        Preferences store = Preferences.userRoot().node(RECENT_KEY);
+        try {
+            store.clear();
+            for (int i = 0; i < Math.min(MAX_RECENT, scenes.size()); i++) {
+                store.put(String.valueOf(i), scenes.get(i).getPath());
+            }
+            store.flush();
+        } catch (BackingStoreException e) {
+            System.err.println("Could not remember recent scenes: " + e.getMessage());
+        }
     }
 }

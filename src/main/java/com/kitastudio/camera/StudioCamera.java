@@ -27,6 +27,10 @@ public class StudioCamera {
     private final FlyByCamera mover;
     private float focalLength;
     private boolean locked;
+    // The window size and view rectangle before an export frame, put back afterwards.
+    private int windowWidth;
+    private int windowHeight;
+    private final float[] viewArea = new float[4];
 
     // Reused by turn(), which runs every frame while an arrow key is held.
     private final Quaternion rotation = new Quaternion();
@@ -63,6 +67,48 @@ public class StudioCamera {
     public void setViewArea(float left, float right, float bottom, float top) {
         camera.setViewPort(left, right, bottom, top);
         setFocalLength(focalLength);
+    }
+
+    /**
+     * Points the camera at a {@code width} x {@code height} picture for one export frame, showing exactly
+     * what the crop shows in the view. {@code heightShare} is the crop's height as a share of the view's
+     * height: a crop shorter than the view sees a narrower slice, so the lens is narrowed to match.
+     */
+    public void beginExportFrame(int width, int height, float heightShare) {
+        windowWidth = camera.getWidth();
+        windowHeight = camera.getHeight();
+        viewArea[0] = camera.getViewPortLeft();
+        viewArea[1] = camera.getViewPortRight();
+        viewArea[2] = camera.getViewPortBottom();
+        viewArea[3] = camera.getViewPortTop();
+
+        camera.resize(width, height, false);
+        camera.setViewPort(0f, 1f, 0f, 1f);
+        float halfAngle = FastMath.atan(SENSOR_HEIGHT_MM / (2f * focalLength));
+        float exportAngle = 2f * FastMath.atan(FastMath.tan(halfAngle) * heightShare);
+        camera.setFrustumPerspective(exportAngle * FastMath.RAD_TO_DEG, (float) width / height, NEAR, FAR);
+    }
+
+    /** Puts the camera back to the window after an export frame. */
+    public void endExportFrame() {
+        camera.resize(windowWidth, windowHeight, false);
+        setViewArea(viewArea[0], viewArea[1], viewArea[2], viewArea[3]);
+    }
+
+    /** Where the camera stands, for saving a scene. */
+    public Vector3f getPosition() {
+        return camera.getLocation().clone();
+    }
+
+    /** Which way the camera points, for saving a scene. */
+    public Quaternion getRotation() {
+        return camera.getRotation().clone();
+    }
+
+    /** Puts the camera where a saved scene had it. */
+    public void setPose(Vector3f position, Quaternion orientation) {
+        camera.setLocation(position);
+        camera.setRotation(orientation);
     }
 
     public boolean isLocked() {

@@ -50,7 +50,7 @@ public class Props {
 
     /** Adds a model from the built-in set. Files in src/main/resources are on the classpath. */
     public Prop add(BuiltInModel model) {
-        return place(model.getDisplayName(), assetManager.loadModel(model.getAssetPath()));
+        return place(model.getDisplayName(), assetManager.loadModel(model.getAssetPath()), model, null);
     }
 
     /**
@@ -78,13 +78,20 @@ public class Props {
         if (largestSide(measure(model)) <= 0f) {
             throw new IOException(file.getName() + " has nothing to show");
         }
-        return place(nameWithoutExtension(file), model);
+        return place(nameWithoutExtension(file), model, null, file);
     }
 
     /** Takes one prop out of the shot. */
     public void remove(Prop prop) {
         prop.holder.removeFromParent();
         props.remove(prop);
+    }
+
+    /** Takes every prop out of the shot, for example before opening a saved scene. */
+    public void clear() {
+        for (Prop prop : new ArrayList<>(props)) {
+            remove(prop);
+        }
     }
 
     /** The props in the shot, in the order they were added. */
@@ -108,7 +115,7 @@ public class Props {
         prop.holder.setLocalScale(prop.getSize());
     }
 
-    private Prop place(String baseName, Spatial model) {
+    private Prop place(String baseName, Spatial model, BuiltInModel builtIn, File file) {
         fitToOneMetre(model);
         // The prop throws a shadow on the floor and on other props, and receives theirs.
         model.setShadowMode(ShadowMode.CastAndReceive);
@@ -116,7 +123,7 @@ public class Props {
         holder.attachChild(model);
         scene.attachChild(holder);
 
-        Prop prop = new Prop(uniqueName(baseName), holder);
+        Prop prop = new Prop(uniqueName(baseName), holder, builtIn, file);
         props.add(prop);
         setPlacement(prop, nextFreeX(), 0, 0, DEFAULT_SIZE);
         return prop;

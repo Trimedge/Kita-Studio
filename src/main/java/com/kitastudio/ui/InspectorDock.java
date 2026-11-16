@@ -3,6 +3,7 @@ package com.kitastudio.ui;
 import com.kitastudio.camera.Effect;
 import com.kitastudio.camera.PostProcessing;
 import com.kitastudio.camera.StudioCamera;
+import com.kitastudio.lights.Equipment;
 import com.kitastudio.lights.Lights;
 import com.kitastudio.lights.StudioLight;
 import com.kitastudio.scene.Prop;
@@ -163,6 +164,12 @@ final class InspectorDock {
                     light.getHeight()));
             itemScrubbers.add(scrubber(card, "Distance", "%.1f m", Lights.MIN_DISTANCE, Lights.MAX_DISTANCE, 4, 0.1,
                     light.getDistance()));
+            Equipment equipment = light.getEquipment();
+            if (equipment.hasSize()) {
+                itemScrubbers.add(scrubber(card, equipment.getSizeName(), equipment.getSizeFormat(),
+                        equipment.getMinSize(), equipment.getMaxSize(), equipment.getDefaultSize(),
+                        equipment.getSizeStep(), light.getSize()));
+            }
         } else {
             Container card = Widgets.card(propertiesPage, "Nothing selected");
             Widgets.hint(card, "Pick an item in the list above,");
@@ -203,6 +210,15 @@ final class InspectorDock {
     private void showTripod() {
         Widgets.options(tripodChoice, new String[] {"Free to move", "Locked"}, workspace.camera.isLocked() ? 1 : 0,
                 index -> workspace.camera.setLocked(index == 1));
+    }
+
+    /** Shows the camera and effect settings as they are now, for example after opening a saved scene. */
+    void refresh() {
+        focalLength.show(workspace.camera.getFocalLength());
+        exposure.show(workspace.post.getExposure());
+        whiteBalance.show(workspace.post.getWhiteBalance());
+        showTripod();
+        showEffects();
     }
 
     // ----- Effects -----
@@ -296,6 +312,9 @@ final class InspectorDock {
                 workspace.lights.setPower(light, value(0));
                 workspace.lights.setKelvin(light, value(1));
                 workspace.lights.setPlacement(light, value(2), value(3), value(4));
+                if (itemScrubbers.size() > 5) {
+                    workspace.lights.setSize(light, value(5));
+                }
             }
             // The keyboard can move the light too; keep the bars showing where it really is.
             itemScrubbers.get(2).show(light.getAngle());

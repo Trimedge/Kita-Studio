@@ -12,6 +12,7 @@ import com.jme3.scene.Spatial.CullHint;
 import com.jme3.scene.shape.Quad;
 import com.jme3.texture.Image;
 import com.jme3.texture.Texture2D;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -64,9 +65,9 @@ public class Backdrop {
         shownPremade = premade;
     }
 
-    /** Adds an imported picture to the library and shows it. */
-    public BackdropImage add(String name, Image image) {
-        BackdropImage added = new BackdropImage(name, new Texture2D(image));
+    /** Adds a picture read from {@code file} to the library and shows it. */
+    public BackdropImage add(File file, Image image) {
+        BackdropImage added = new BackdropImage(file.getName(), file, new Texture2D(image));
         imported.add(added);
         show(added);
         return added;
@@ -109,6 +110,22 @@ public class Backdrop {
 
     public boolean isEmpty() {
         return shownTexture == null;
+    }
+
+    /** The premade backdrop showing now, or null. */
+    public PremadeBackdrop getShownPremade() {
+        return shownPremade;
+    }
+
+    /** The imported picture showing now, or null. */
+    public BackdropImage getShownImported() {
+        return shownImported;
+    }
+
+    /** Forgets every imported picture and shows none, for example before opening a saved scene. */
+    public void clear() {
+        imported.clear();
+        showNone();
     }
 
     /**

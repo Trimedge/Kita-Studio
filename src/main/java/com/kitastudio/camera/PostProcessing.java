@@ -38,7 +38,8 @@ public class PostProcessing implements ShadowHost {
     public static final float DEFAULT_STRENGTH = 0.5f;
 
     private final AssetManager assetManager;
-    private final FilterPostProcessor processor;
+    // Replaced by a fresh one whenever the view changes (see changeView).
+    private FilterPostProcessor processor;
     private final RenderManager renderManager;
     private final ViewPort viewPort;
     private final List<AbstractShadowFilter<?>> shadows = new ArrayList<>();
@@ -140,13 +141,14 @@ public class PostProcessing implements ShadowHost {
     }
 
     /**
-     * Moves or resizes the 3D view: {@code applyViewArea} should set the camera's new view rectangle.
+     * Moves or resizes the 3D view, or points it at another picture: {@code applyViewArea} should set the
+     * camera's new view rectangle (and the view's new target, if any).
      *
-     * The engine's post-processing only reads the view rectangle when it starts, and puts the old one
-     * back whenever it is reshaped. So it is taken out of the view, the new rectangle is applied, and it is
-     * put back and started again. Processors that came after it (the exporter) go back after it too, so
-     * they keep seeing the finished picture. Starting it again also resets the lens's picture shape, so
-     * set the focal length again afterwards.
+     * The engine's post-processing reads the view rectangle and target only when it first starts, and puts
+     * the old rectangle back whenever it is reshaped. So it is taken out of the view, the change is applied,
+     * and a fresh one with the same filters is put in its place and started. Processors that came after it
+     * (the exporter) go back after it too, so they keep seeing the finished picture. Starting it also
+     * resets the lens's picture shape, so set the focal length again afterwards.
      */
     public void changeView(Runnable applyViewArea) {
         List<SceneProcessor> fromHere = new ArrayList<>();
@@ -161,6 +163,10 @@ public class PostProcessing implements ShadowHost {
             viewPort.removeProcessor(each);
         }
         applyViewArea.run();
+
+        processor = new FilterPostProcessor(assetManager);
+        rebuild();
+        fromHere.set(0, processor);
         for (SceneProcessor each : fromHere) {
             viewPort.addProcessor(each);
         }

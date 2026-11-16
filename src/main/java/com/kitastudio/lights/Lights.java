@@ -70,6 +70,7 @@ public class Lights {
         lights.add(light);
         attachShadow(light);
         setPlacement(light, angle, height, distance);
+        applySize(light);
         applyColor(light);
         return light;
     }
@@ -104,6 +105,19 @@ public class Lights {
     public void setKelvin(StudioLight light, float kelvin) {
         light.setKelvin(kelvin);
         applyColor(light);
+    }
+
+    /**
+     * Sets the light's size: a softbox's size in metres (bigger spreads wider and softer),
+     * or a spotlight's beam angle in degrees. Does nothing for bulbs and the sun.
+     */
+    public void setSize(StudioLight light, float size) {
+        Equipment equipment = light.getEquipment();
+        if (!equipment.hasSize()) {
+            return;
+        }
+        light.setSize(FastMath.clamp(size, equipment.getMinSize(), equipment.getMaxSize()));
+        applySize(light);
     }
 
     /** Places the light around the subject and re-aims it, like moving a light stand. */
@@ -169,18 +183,31 @@ public class Lights {
                 bulb.setRadius(REACH);
                 return bulb;
             default:
+                // Its cone angles are set by applySize.
                 SpotLight spot = new SpotLight();
                 spot.setSpotRange(REACH);
-                if (equipment == Equipment.SOFTBOX) {
-                    // The engine has no area lights, so a softbox is a wide spotlight with a long soft edge.
-                    spot.setSpotInnerAngle(25f * FastMath.DEG_TO_RAD);
-                    spot.setSpotOuterAngle(60f * FastMath.DEG_TO_RAD);
-                } else {
-                    spot.setSpotInnerAngle(12f * FastMath.DEG_TO_RAD);
-                    spot.setSpotOuterAngle(16f * FastMath.DEG_TO_RAD);
-                }
                 return spot;
         }
+    }
+
+    // The engine has no area lights, so a softbox is a spotlight whose cone and soft edge grow with its
+    // size: 1 m gives a 60 degree cone fading over its outer half. A spotlight's beam is its cone angle,
+    // with only a short fade at the edge.
+    private void applySize(StudioLight light) {
+        if (!(light.engineLight instanceof SpotLight spot)) {
+            return;
+        }
+        float outer;
+        float inner;
+        if (light.getEquipment() == Equipment.SOFTBOX) {
+            outer = 30f + light.getSize() * 30f;
+            inner = outer * 0.42f;
+        } else {
+            outer = light.getSize();
+            inner = outer * 0.75f;
+        }
+        spot.setSpotInnerAngle(inner * FastMath.DEG_TO_RAD);
+        spot.setSpotOuterAngle(outer * FastMath.DEG_TO_RAD);
     }
 
     private void attachShadow(StudioLight light) {

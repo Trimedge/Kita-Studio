@@ -19,6 +19,7 @@ public class StudioLight {
     private float distance;
     private float stops;
     private float kelvin;
+    private float size;
 
     // Engine objects stay inside the lights package. The shadow is replaced when the quality changes,
     // because the size of a shadow picture can only be chosen when it is created.
@@ -31,6 +32,7 @@ public class StudioLight {
         this.stops = stops;
         this.kelvin = kelvin;
         this.engineLight = engineLight;
+        this.size = equipment.getDefaultSize();
     }
 
     public Equipment getEquipment() {
@@ -67,6 +69,11 @@ public class StudioLight {
         return kelvin;
     }
 
+    /** Softbox size in metres, or spotlight beam angle in degrees; unused for bulbs and the sun. */
+    public float getSize() {
+        return size;
+    }
+
     void setPlacement(float angle, float height, float distance) {
         this.angle = angle;
         this.height = height;
@@ -79,5 +86,9 @@ public class StudioLight {
 
     void setKelvin(float kelvin) {
         this.kelvin = kelvin;
+    }
+
+    void setSize(float size) {
+        this.size = size;
     }
 }

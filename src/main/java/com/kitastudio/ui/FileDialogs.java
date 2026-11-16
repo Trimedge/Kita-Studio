@@ -1,6 +1,7 @@
 package com.kitastudio.ui;
 
 import com.jme3.app.Application;
+import com.kitastudio.io.SceneFile;
 import java.io.File;
 import java.util.function.Consumer;
 import javax.swing.JFileChooser;
@@ -56,6 +57,35 @@ class FileDialogs {
             chooser.setSelectedFile(new File(lastFolder, "kita-studio.png"));
             if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
                 handBack(withPictureExtension(chooser.getSelectedFile()), onChosen);
+            }
+        });
+    }
+
+    /** Lets the user pick a saved scene; {@code onChosen} runs on the engine thread. */
+    void openScene(Consumer<File> onChosen) {
+        SwingUtilities.invokeLater(() -> {
+            JFileChooser chooser = new JFileChooser(lastFolder);
+            chooser.setDialogTitle("Open a scene");
+            chooser.setFileFilter(new FileNameExtensionFilter("Kita Studio scenes (.kita.json)", "json"));
+            if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
+                handBack(chooser.getSelectedFile(), onChosen);
+            }
+        });
+    }
+
+    /** Lets the user pick where to save the scene; {@code onChosen} runs on the engine thread. */
+    void saveScene(Consumer<File> onChosen) {
+        SwingUtilities.invokeLater(() -> {
+            JFileChooser chooser = new JFileChooser(lastFolder);
+            chooser.setDialogTitle("Save the scene");
+            chooser.setFileFilter(new FileNameExtensionFilter("Kita Studio scenes (.kita.json)", "json"));
+            chooser.setSelectedFile(new File(lastFolder, "my-scene" + SceneFile.EXTENSION));
+            if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
+                File file = chooser.getSelectedFile();
+                if (!file.getName().toLowerCase().endsWith(".json")) {
+                    file = new File(file.getParentFile(), file.getName() + SceneFile.EXTENSION);
+                }
+                handBack(file, onChosen);
             }
         });
     }

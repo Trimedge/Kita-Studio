@@ -11,6 +11,8 @@ import com.kitastudio.camera.PostProcessing;
 import com.kitastudio.camera.Quality;
 import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.io.PhotoExporter;
+import com.kitastudio.io.SceneData;
+import com.kitastudio.io.SceneFile;
 import com.kitastudio.io.SettingsStore;
 import com.kitastudio.lights.Lights;
 import com.kitastudio.lights.StudioLight;
@@ -28,11 +30,13 @@ import com.simsilica.lemur.component.SpringGridLayout;
 import com.simsilica.lemur.event.DefaultMouseListener;
 import com.simsilica.lemur.event.MouseEventControl;
 import java.io.File;
+import java.io.IOException;
+import java.util.List;
 
 /**
  * The studio's interface, laid out like the docked panels of Krita or Adobe's apps:
- * a bar along the top (framing and export), an icon rail on the left that opens the library dock
- * (objects, backdrops, lighting, settings), an inspector dock on the right (the scene, the selected
+ * a bar along the top (scene file, framing and export), an icon rail on the left that opens the library
+ * dock (objects, backdrops, lighting, settings), an inspector dock on the right (the scene, the selected
  * item's properties, camera and effects), a status bar at the bottom, and the 3D view in the middle.
  * Both docks can be folded away. Everything rearranges itself when the window changes size.
  *
@@ -48,6 +52,10 @@ public class Workspace extends BaseAppState {
     private static final float FOLDED_INSPECTOR = 40f;
     // Docks sit in front of the framing aids.
     private static final float DOCK_DEPTH = 10f;
+    // Export sizes: the longest side in pixels, or 0 for "the size of the view on screen".
+    private static final int[] EXPORT_SIZES = {0, 1920, 3840};
+    private static final String[] EXPORT_SIZE_NAMES = {"View", "HD", "4K"};
+    private static final float[] WHOLE_PICTURE = {0, 0, 1, 1};
 
     final Props props;
     final Lights lights;
@@ -65,6 +73,7 @@ public class Workspace extends BaseAppState {
     private Container statusBar;
     private Container rail;
     private Container inspectorStrip;
+    private Label title;
     private Label status;
     private FramingOverlay framing;
     private LibraryDock library;
@@ -75,12 +84,18 @@ public class Workspace extends BaseAppState {
     private boolean inspectorOpen = true;
     private int lastWidth;
     private int lastHeight;
+    private int exportSize;
+
+    // The scene file being worked on, or null for a new scene that was never saved.
+    private File sceneFile;
+    // A scene to open as soon as the studio is ready (chosen in the launch window), or null.
+    private File startScene;
 
     // The one item the inspector shows: a Prop, a StudioLight, or nothing.
     private Object selected;
 
     public Workspace(Props props, Lights lights, StudioCamera camera, PostProcessing post, Backdrop backdrop,
-                     Floor floor, PhotoExporter exporter, AppSettings settings) {
+                     Floor floor, PhotoExporter exporter, AppSettings settings, File startScene) {
         this.props = props;
         this.lights = lights;
         this.camera = camera;
@@ -90,6 +105,7 @@ public class Workspace extends BaseAppState {
         this.exporter = exporter;
         this.settings = settings;
         this.quality = Quality.readFrom(settings);
+        this.startScene = startScene;
     }
 
     /** The light the keyboard moves: the selected item if it is a light, otherwise none. */
@@ -111,13 +127,17 @@ public class Workspace extends BaseAppState {
         rail = library.buildRail();
         inspector = new InspectorDock(this);
         buildInspectorStrip();
-        for (Panel panel : new Panel[] {topBar, statusBar, rail, library.panel(), inspector.panel(), inspectorStrip}) {
+        for (Panel panel : allPanels()) {
             // Clicks on any dock or bar stop there, so they never turn the camera behind it.
             MouseEventControl.addListenersToSpatial(panel, new DefaultMouseListener());
         }
 
         applyQuality(quality);
         select(props.getAll().isEmpty() ? null : props.getAll().get(0));
+        if (startScene != null) {
+            openScene(startScene);
+            startScene = null;
+        }
     }
 
     // ----- Bars -----
@@ -126,28 +146,39 @@ public class Workspace extends BaseAppState {
         topBar = new Container(new SpringGridLayout(Axis.X, Axis.Y, FillMode.First, FillMode.None),
                 StudioStyle.TOP_BAR);
         Container titles = topBar.addChild(new Container());
-        titles.addChild(new Label("Kita Studio", StudioStyle.TITLE));
+        title = titles.addChild(new Label("Kita Studio", StudioStyle.TITLE));
+
+        Button newScene = topBar.addChild(Widgets.iconButton(Icon.NEW_FILE));
+        newScene.addClickCommands(source -> newScene());
+        Button open = topBar.addChild(Widgets.iconButton(Icon.FOLDER_OPEN));
+        open.addClickCommands(source -> files.openScene(this::openScene));
+        Button save = topBar.addChild(Widgets.iconButton(Icon.SAVE));
+        save.addClickCommands(source -> saveScene());
 
         Label frame = topBar.addChild(new Label("Frame", StudioStyle.HINT));
         frame.setIcon(Icons.component(Icon.CROP, StudioStyle.MUTED));
-        aspectChoice = topBar.addChild(new Container(
-                new SpringGridLayout(Axis.X, Axis.Y, FillMode.Even, FillMode.Even), StudioStyle.TAB_BAR));
-        AspectRatio[] ratios = AspectRatio.values();
-        String[] names = new String[ratios.length];
-        for (int i = 0; i < ratios.length; i++) {
-            names[i] = ratios[i].getDisplayName();
-        }
-        Widgets.options(aspectChoice, names, 0, index -> {
-            framing.setAspect(ratios[index]);
-            layout();
-        });
+        aspectChoice = Widgets.optionsTrack(topBar);
+        showAspectChoice();
 
         // The grid toggle lives in its own slot, so it can be swapped for one in the other look in place.
         gridSlot = topBar.addChild(new Container());
         showGridToggle();
 
+        Widgets.options(Widgets.optionsTrack(topBar), EXPORT_SIZE_NAMES, 0, index -> exportSize = EXPORT_SIZES[index]);
         Button export = topBar.addChild(Widgets.button(Icon.DOWNLOAD, "Export", StudioStyle.PRIMARY));
         export.addClickCommands(source -> files.savePhoto(this::export));
+    }
+
+    private void showAspectChoice() {
+        AspectRatio[] ratios = AspectRatio.values();
+        String[] names = new String[ratios.length];
+        for (int i = 0; i < ratios.length; i++) {
+            names[i] = ratios[i].getDisplayName();
+        }
+        Widgets.options(aspectChoice, names, framing.getAspect().ordinal(), index -> {
+            framing.setAspect(ratios[index]);
+            layout();
+        });
     }
 
     // The rule-of-thirds button: purple while the grid shows.
@@ -177,6 +208,62 @@ public class Workspace extends BaseAppState {
         open.addClickCommands(source -> setInspectorOpen(true));
     }
 
+    // ----- Scene files -----
+
+    /** Clears the studio back to a fresh scene: the bust and one softbox. */
+    void newScene() {
+        setScene(SceneSession.fresh(), null);
+        status("New scene");
+    }
+
+    // Runs on the engine thread (FileDialogs hands the file back with enqueue).
+    void openScene(File file) {
+        try {
+            List<String> problems = setScene(SceneFile.load(file), file);
+            SettingsStore.rememberScene(file);
+            status(problems.isEmpty() ? "Opened " + file.getName()
+                    : "Opened " + file.getName() + "; could not restore: " + String.join(", ", problems));
+        } catch (IOException e) {
+            status("Could not open " + file.getName() + ": " + e.getMessage());
+        }
+    }
+
+    // Saves over the scene's file, or asks for one if the scene was never saved.
+    private void saveScene() {
+        if (sceneFile == null) {
+            files.saveScene(this::saveSceneAs);
+        } else {
+            saveSceneAs(sceneFile);
+        }
+    }
+
+    private void saveSceneAs(File file) {
+        try {
+            SceneFile.save(SceneSession.capture(this), file);
+            SettingsStore.rememberScene(file);
+            setSceneFile(file);
+            status("Saved " + file.getName());
+        } catch (IOException e) {
+            status("Could not save: " + e.getMessage());
+        }
+    }
+
+    private List<String> setScene(SceneData scene, File file) {
+        List<String> problems = SceneSession.apply(this, scene);
+        setSceneFile(file);
+        library.refresh();
+        inspector.refresh();
+        select(props.getAll().isEmpty() ? null : props.getAll().get(0));
+        layout();
+        return problems;
+    }
+
+    private void setSceneFile(File file) {
+        sceneFile = file;
+        String name = file == null ? "Untitled" : file.getName().replace(SceneFile.EXTENSION, "");
+        title.setText("Kita Studio  \u00B7  " + name);
+    }
+
     // ----- Shared services for the docks -----
 
     void status(String message) {
@@ -200,6 +287,22 @@ public class Workspace extends BaseAppState {
             selected = null;
         }
         inspector.showSelection();
+    }
+
+    AspectRatio aspect() {
+        return framing.getAspect();
+    }
+
+    boolean isThirdsOn() {
+        return framing.isGridOn();
+    }
+
+    /** Sets the crop and grid, for example from a saved scene, and updates their buttons. */
+    void setFraming(AspectRatio aspect, boolean thirds) {
+        framing.setAspect(aspect);
+        framing.setGrid(thirds);
+        showAspectChoice();
+        showGridToggle();
     }
 
     Quality quality() {
@@ -258,9 +361,50 @@ public class Workspace extends BaseAppState {
         status("Exporting\u2026");
         Quality preview = quality;
         applyQuality(Quality.HIGH);
-        exporter.export(file, framing.getCrop(),
-                () -> getApplication().enqueue(() -> applyQuality(preview)),
+        if (exportSize == 0) {
+            exporter.export(file, framing.getCrop(),
+                    () -> getApplication().enqueue(() -> applyQuality(preview)),
+                    message -> getApplication().enqueue(() -> status(message)));
+        } else {
+            exportLarge(file, preview);
+        }
+    }
+
+    // Bigger than the screen: for one frame the 3D view draws into an off-screen picture of the export size,
+    // framed exactly like the crop in the view, then everything goes back to the window.
+    private void exportLarge(File file, Quality preview) {
+        float[] crop = framing.getCrop();
+        com.jme3.renderer.Camera view = getApplication().getCamera();
+        float viewWidth = (view.getViewPortRight() - view.getViewPortLeft()) * view.getWidth();
+        float viewHeight = (view.getViewPortTop() - view.getViewPortBottom()) * view.getHeight();
+        float shape = (crop[2] * viewWidth) / (crop[3] * viewHeight);
+        int width = shape >= 1 ? exportSize : Math.round(exportSize * shape);
+        int height = shape >= 1 ? Math.round(exportSize / shape) : exportSize;
+
+        post.changeView(() -> {
+            exporter.renderOffScreen(width, height);
+            camera.beginExportFrame(width, height, crop[3]);
+        });
+        backdrop.fitView();
+        exporter.export(file, WHOLE_PICTURE,
+                () -> getApplication().enqueue(() -> {
+                    layout(() -> {
+                        exporter.renderToScreen();
+                        camera.endExportFrame();
+                    });
+                    applyQuality(preview);
+                }),
                 message -> getApplication().enqueue(() -> status(message)));
+    }
+
+    // The window's size, read from the interface's own camera: the 3D camera is temporarily resized
+    // during large exports, but the interface camera always matches the window.
+    private int windowWidth() {
+        return getApplication().getGuiViewPort().getCamera().getWidth();
+    }
+
+    private int windowHeight() {
+        return getApplication().getGuiViewPort().getCamera().getHeight();
     }
 
     // ----- Layout -----
@@ -268,8 +412,8 @@ public class Workspace extends BaseAppState {
     @Override
     public void update(float tpf) {
         // The window can be resized at any time; rearrange the docks when it is.
-        int width = getApplication().getCamera().getWidth();
-        int height = getApplication().getCamera().getHeight();
+        int width = windowWidth();
+        int height = windowHeight();
         if (width != lastWidth || height != lastHeight) {
             lastWidth = width;
             lastHeight = height;
@@ -281,8 +425,13 @@ public class Workspace extends BaseAppState {
 
     /** Places every bar and dock for the current window size, then fits the 3D view into the space left. */
     void layout() {
-        float width = getApplication().getCamera().getWidth();
-        float height = getApplication().getCamera().getHeight();
+        layout(null);
+    }
+
+    // {@code alsoDuringViewChange}, if given, runs while the picture processing is out of the view.
+    private void layout(Runnable alsoDuringViewChange) {
+        float width = windowWidth();
+        float height = windowHeight();
         float middleHeight = height - TOP_BAR - STATUS_BAR;
         if (width <= 0 || middleHeight <= 0) {
             return;
@@ -316,7 +465,12 @@ public class Workspace extends BaseAppState {
         float right = viewRight / width;
         float bottom = STATUS_BAR / height;
         float top = (height - TOP_BAR) / height;
-        post.changeView(() -> camera.setViewArea(left, right, bottom, top));
+        post.changeView(() -> {
+            if (alsoDuringViewChange != null) {
+                alsoDuringViewChange.run();
+            }
+            camera.setViewArea(left, right, bottom, top);
+        });
         // Restarting the picture processing resets the picture's shape; set the lens again.
         camera.setFocalLength(camera.getFocalLength());
         backdrop.fitView();
@@ -332,6 +486,10 @@ public class Workspace extends BaseAppState {
         }
     }
 
+    private Panel[] allPanels() {
+        return new Panel[] {topBar, statusBar, rail, library.panel(), inspector.panel(), inspectorStrip};
+    }
+
     @Override
     protected void onEnable() {
         layout();
@@ -339,7 +497,7 @@ public class Workspace extends BaseAppState {
 
     @Override
     protected void onDisable() {
-        for (Panel panel : new Panel[] {topBar, statusBar, rail, library.panel(), inspector.panel(), inspectorStrip}) {
+        for (Panel panel : allPanels()) {
             panel.removeFromParent();
         }
     }

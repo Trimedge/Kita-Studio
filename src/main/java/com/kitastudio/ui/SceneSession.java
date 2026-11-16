@@ -1,0 +1,196 @@
+package com.kitastudio.ui;
+
+import com.jme3.math.Quaternion;
+import com.jme3.math.Vector3f;
+import com.kitastudio.camera.AspectRatio;
+import com.kitastudio.camera.Effect;
+import com.kitastudio.io.ImageImporter;
+import com.kitastudio.io.SceneData;
+import com.kitastudio.lights.Equipment;
+import com.kitastudio.lights.StudioLight;
+import com.kitastudio.scene.BackdropImage;
+import com.kitastudio.scene.BuiltInModel;
+import com.kitastudio.scene.PremadeBackdrop;
+import com.kitastudio.scene.Prop;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Turns the studio into a {@link SceneData} for saving, and sets the studio up from one after opening.
+ * It only uses the parts' own methods, like the rest of the interface (AGENTS.md rule 1).
+ */
+final class SceneSession {
+
+    private SceneSession() {
+    }
+
+    /** A fresh studio: the bust in the middle and one softbox front-left, nothing else. */
+    static SceneData fresh() {
+        SceneData scene = new SceneData();
+        // Standing back from the set and looking at the subject. (An unturned camera would look
+        // away from the set, along +Z.)
+        Quaternion facing = new Quaternion();
+        facing.lookAt(new Vector3f(0, 1, 0).subtractLocal(0, 2, 9), Vector3f.UNIT_Y);
+        scene.position = new float[] {0, 2, 9};
+        scene.rotation = new float[] {facing.getX(), facing.getY(), facing.getZ(), facing.getW()};
+        SceneData.Item bust = new SceneData.Item();
+        bust.builtIn = BuiltInModel.MARBLE_BUST.name();
+        bust.size = 1.8f;
+        scene.objects.add(bust);
+        SceneData.LightItem softbox = new SceneData.LightItem();
+        softbox.equipment = Equipment.SOFTBOX.name();
+        softbox.shadows = true;
+        softbox.angle = -45;
+        softbox.height = 3.5f;
+        softbox.distance = 4;
+        softbox.kelvin = 5500;
+        softbox.size = Equipment.SOFTBOX.getDefaultSize();
+        scene.lights.add(softbox);
+        return scene;
+    }
+
+    /** Everything about the current studio that a saved scene remembers. */
+    static SceneData capture(Workspace workspace) {
+        SceneData scene = new SceneData();
+        Vector3f position = workspace.camera.getPosition();
+        Quaternion rotation = workspace.camera.getRotation();
+        scene.position = new float[] {position.x, position.y, position.z};
+        scene.rotation = new float[] {rotation.getX(), rotation.getY(), rotation.getZ(), rotation.getW()};
+        scene.focalLength = workspace.camera.getFocalLength();
+        scene.locked = workspace.camera.isLocked();
+        scene.exposure = workspace.post.getExposure();
+        scene.whiteBalance = workspace.post.getWhiteBalance();
+        scene.aspect = workspace.aspect().name();
+        scene.thirds = workspace.isThirdsOn();
+
+        PremadeBackdrop premade = workspace.backdrop.getShownPremade();
+        BackdropImage picture = workspace.backdrop.getShownImported();
+        scene.premadeBackdrop = premade == null ? null : premade.name();
+        scene.backdropFile = picture == null ? null : picture.getFile().getAbsolutePath();
+        scene.floor = workspace.floor.isVisible();
+
+        for (Prop prop : workspace.props.getAll()) {
+            SceneData.Item item = new SceneData.Item();
+            item.builtIn = prop.getBuiltIn() == null ? null : prop.getBuiltIn().name();
+            item.file = prop.getFile() == null ? null : prop.getFile().getAbsolutePath();
+            item.x = prop.getX();
+            item.z = prop.getZ();
+            item.turn = prop.getTurn();
+            item.size = prop.getSize();
+            scene.objects.add(item);
+        }
+        for (StudioLight light : workspace.lights.getAll()) {
+            SceneData.LightItem item = new SceneData.LightItem();
+            item.equipment = light.getEquipment().name();
+            item.shadows = light.castsShadows();
+            item.angle = light.getAngle();
+            item.height = light.getHeight();
+            item.distance = light.getDistance();
+            item.stops = light.getStops();
+            item.kelvin = light.getKelvin();
+            item.size = light.getSize();
+            scene.lights.add(item);
+        }
+        for (Effect effect : Effect.values()) {
+            SceneData.EffectItem item = new SceneData.EffectItem();
+            item.effect = effect.name();
+            item.on = workspace.post.isEnabled(effect);
+            item.strength = workspace.post.getStrength(effect);
+            scene.effects.add(item);
+        }
+        return scene;
+    }
+
+    /**
+     * Replaces the studio's contents with {@code scene}. Anything that cannot be restored (a model or
+     * picture file that was moved, a name this version does not know) is skipped and listed in the result.
+     */
+    static List<String> apply(Workspace workspace, SceneData scene) {
+        List<String> problems = new ArrayList<>();
+
+        workspace.props.clear();
+        for (SceneData.Item item : scene.objects) {
+            Prop prop = addProp(workspace, item, problems);
+            if (prop != null) {
+                workspace.props.setPlacement(prop, item.x, item.z, item.turn, item.size);
+            }
+        }
+
+        workspace.lights.clear();
+        for (SceneData.LightItem item : scene.lights) {
+            Equipment equipment = enumValue(Equipment.class, item.equipment, problems);
+            if (equipment == null) {
+                continue;
+            }
+            StudioLight light = workspace.lights.add(equipment, item.angle, item.height, item.distance,
+                    item.stops, item.shadows);
+            workspace.lights.setKelvin(light, item.kelvin);
+            workspace.lights.setSize(light, item.size);
+        }
+
+        workspace.backdrop.clear();
+        if (scene.premadeBackdrop != null) {
+            PremadeBackdrop premade = enumValue(PremadeBackdrop.class, scene.premadeBackdrop, problems);
+            if (premade != null) {
+                workspace.backdrop.show(premade);
+            }
+        } else if (scene.backdropFile != null) {
+            File file = new File(scene.backdropFile);
+            try {
+                workspace.backdrop.add(file, ImageImporter.load(file));
+            } catch (IOException e) {
+                problems.add("backdrop " + file.getName());
+            }
+        }
+        workspace.floor.setVisible(scene.floor);
+
+        workspace.camera.setPose(
+                new Vector3f(scene.position[0], scene.position[1], scene.position[2]),
+                new Quaternion(scene.rotation[0], scene.rotation[1], scene.rotation[2], scene.rotation[3]));
+        workspace.camera.setFocalLength(scene.focalLength);
+        workspace.camera.setLocked(scene.locked);
+        workspace.post.setExposure(scene.exposure);
+        workspace.post.setWhiteBalance(scene.whiteBalance);
+        workspace.post.clearEffects();
+        for (SceneData.EffectItem item : scene.effects) {
+            Effect effect = enumValue(Effect.class, item.effect, problems);
+            if (effect != null) {
+                workspace.post.setStrength(effect, item.strength);
+                if (item.on) {
+                    workspace.post.setEnabled(effect, true);
+                }
+            }
+        }
+        AspectRatio aspect = enumValue(AspectRatio.class, scene.aspect, problems);
+        workspace.setFraming(aspect == null ? AspectRatio.FREE : aspect, scene.thirds);
+        return problems;
+    }
+
+    private static Prop addProp(Workspace workspace, SceneData.Item item, List<String> problems) {
+        if (item.builtIn != null) {
+            BuiltInModel model = enumValue(BuiltInModel.class, item.builtIn, problems);
+            return model == null ? null : workspace.props.add(model);
+        }
+        if (item.file != null) {
+            File file = new File(item.file);
+            try {
+                return workspace.props.importFile(file);
+            } catch (IOException e) {
+                problems.add("model " + file.getName());
+            }
+        }
+        return null;
+    }
+
+    // Looks up a name such as "SOFTBOX"; unknown names (from a newer version, or a typo) are reported.
+    private static <T extends Enum<T>> T enumValue(Class<T> type, String name, List<String> problems) {
+        try {
+            return Enum.valueOf(type, name);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            problems.add(type.getSimpleName() + " " + name);
+            return null;
+        }
+    }
+}

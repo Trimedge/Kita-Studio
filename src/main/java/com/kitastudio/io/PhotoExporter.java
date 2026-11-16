@@ -9,6 +9,8 @@ import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.queue.RenderQueue;
 import com.jme3.texture.FrameBuffer;
 import com.jme3.texture.Image;
+import com.jme3.texture.Texture2D;
+import com.jme3.texture.image.ColorSpace;
 import com.jme3.util.BufferUtils;
 import com.jme3.util.Screenshots;
 import java.awt.image.BufferedImage;
@@ -34,6 +36,7 @@ public class PhotoExporter implements SceneProcessor {
     private ViewPort mainView;
     // Where the finished picture ends up: the screen (null) unless the view draws somewhere else.
     private FrameBuffer finishedPicture;
+    private FrameBuffer screenTarget;
     private Renderer renderer;
     private Request pending;
 
@@ -47,6 +50,7 @@ public class PhotoExporter implements SceneProcessor {
     public void attachTo(ViewPort mainView) {
         this.mainView = mainView;
         this.finishedPicture = mainView.getOutputFrameBuffer();
+        this.screenTarget = finishedPicture;
         mainView.addProcessor(this);
     }
 
@@ -60,6 +64,32 @@ public class PhotoExporter implements SceneProcessor {
      */
     public void export(File file, float[] crop, Runnable onCaptured, Consumer<String> onDone) {
         pending = new Request(file, crop.clone(), onCaptured, onDone);
+    }
+
+    /**
+     * For exports bigger than the view: makes the main view draw into an off-screen picture of
+     * {@code width} x {@code height} pixels instead of the window, until {@link #renderToScreen} is called.
+     * Call while the post-processing is taken out of the view (see PostProcessing.changeView).
+     */
+    public void renderOffScreen(int width, int height) {
+        Texture2D colour = new Texture2D(width, height, Image.Format.RGBA8);
+        // Marked as a screen-colour (sRGB) picture, so it ends up with the same colours as the window.
+        colour.getImage().setColorSpace(ColorSpace.sRGB);
+        FrameBuffer target = new FrameBuffer(width, height, 1);
+        target.addColorTarget(FrameBuffer.FrameBufferTarget.newTarget(colour));
+        target.setDepthTarget(FrameBuffer.FrameBufferTarget.newTarget(Image.Format.Depth));
+        mainView.setOutputFrameBuffer(target);
+        finishedPicture = target;
+    }
+
+    /** Makes the main view draw into the window again and frees the off-screen picture. */
+    public void renderToScreen() {
+        FrameBuffer offScreen = finishedPicture;
+        mainView.setOutputFrameBuffer(screenTarget);
+        finishedPicture = screenTarget;
+        if (offScreen != null && offScreen != screenTarget) {
+            offScreen.dispose();
+        }
     }
 
     @Override
@@ -96,9 +126,10 @@ public class PhotoExporter implements SceneProcessor {
         renderer.readFrameBufferWithFormat(finishedPicture, pixels, Image.Format.BGRA8);
         request.onCaptured().run();
 
-        // Writing the file is slow, so do it on another thread to keep the studio responsive.
+        // Writing the file is slow, so do it on another thread to keep the studio responsive. It is not a
+        // daemon thread, so closing the studio mid-export still lets the file finish instead of cutting it off.
         Thread writer = new Thread(() -> request.onDone().accept(write(pixels, w, h, request)), "PhotoExport");
-        writer.setDaemon(true);
+        writer.setDaemon(false);
         writer.start();
     }
 

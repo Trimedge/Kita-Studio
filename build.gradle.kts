@@ -27,6 +27,8 @@ dependencies {
     implementation("org.jmonkeyengine:jme3-effects:$jmeVersion")
     // glTF / GLB and OBJ loaders.
     implementation("org.jmonkeyengine:jme3-plugins:$jmeVersion")
+    // jME's JSON reader (already shipped with jme3-plugins); used to open saved scenes.
+    implementation("org.jmonkeyengine:jme3-plugins-json:$jmeVersion")
     // Studio interface drawn inside the 3D window.
     implementation("com.simsilica:lemur:1.16.0")
 

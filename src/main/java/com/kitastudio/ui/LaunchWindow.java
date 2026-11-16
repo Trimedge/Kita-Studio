@@ -2,6 +2,7 @@ package com.kitastudio.ui;
 
 import com.jme3.system.AppSettings;
 import com.kitastudio.camera.Quality;
+import com.kitastudio.io.SceneFile;
 import com.kitastudio.io.SettingsStore;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -12,6 +13,7 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -23,8 +25,10 @@ import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JFileChooser;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
  * The window shown before the studio opens, in place of the engine's own settings dialog.
@@ -39,12 +43,16 @@ public final class LaunchWindow {
     // Small enough for a laptop screen; the settings card stretches when the window grows.
     private static final Dimension MINIMUM_SIZE = new Dimension(680, 560);
 
-    private final CompletableFuture<AppSettings> result;
+    /** What the user chose: the window settings, and a scene to open (or null for a fresh studio). */
+    public record Launch(AppSettings settings, File scene) {
+    }
+
+    private final CompletableFuture<Launch> result;
     private final AppSettings settings;
     private final List<int[]> sizes;
     private final JFrame frame = new JFrame("Kita Studio");
 
-    private LaunchWindow(CompletableFuture<AppSettings> result) {
+    private LaunchWindow(CompletableFuture<Launch> result) {
         this.result = result;
         this.settings = SettingsStore.load();
         this.sizes = SettingsStore.windowSizesThatFit();
@@ -55,12 +63,12 @@ public final class LaunchWindow {
      * Shows the launch window and waits until the user opens the studio or closes the window.
      * Call this from the program's main thread, not from Swing's.
      *
-     * @return the chosen settings, or null if the user quit
+     * @return the chosen settings and scene, or null if the user quit
      */
-    public static AppSettings choose() throws InterruptedException {
+    public static Launch choose() throws InterruptedException {
         // Smooth text in Swing on every system; must be set before the first window appears.
         System.setProperty("awt.useSystemAAFontSettings", "on");
-        CompletableFuture<AppSettings> result = new CompletableFuture<>();
+        CompletableFuture<Launch> result = new CompletableFuture<>();
         SwingUtilities.invokeLater(() -> new LaunchWindow(result).show());
         try {
             return result.get();
@@ -108,17 +116,37 @@ public final class LaunchWindow {
 
         JPanel recent = verticalPanel(LaunchStyle.CARD);
         recent.add(label("Recent scenes", LaunchStyle.medium(15f), LaunchStyle.INK));
-        recent.add(Box.createVerticalStrut(14));
-        recent.add(label("No saved scenes yet", LaunchStyle.regular(13f), LaunchStyle.INK));
-        recent.add(label("Saving and reopening scenes", LaunchStyle.regular(12f), LaunchStyle.MUTED));
-        recent.add(label("comes in a later version.", LaunchStyle.regular(12f), LaunchStyle.MUTED));
-        recent.add(Box.createVerticalStrut(14));
-        PillButton open = new PillButton("Open scene\u2026", PillButton.Look.SOFT);
-        // Nothing can be saved yet, so there is nothing to open.
-        open.setEnabled(false);
-        recent.add(open);
+        recent.add(Box.createVerticalStrut(10));
+        List<File> scenes = SettingsStore.recentScenes();
+        if (scenes.isEmpty()) {
+            recent.add(label("No saved scenes yet", LaunchStyle.regular(13f), LaunchStyle.INK));
+            recent.add(label("Save one in the studio's top bar.", LaunchStyle.regular(12f), LaunchStyle.MUTED));
+        }
+        for (File scene : scenes) {
+            // Each recent scene opens the studio straight into it.
+            PillButton open = new PillButton(scene.getName().replace(SceneFile.EXTENSION, ""), PillButton.Look.SOFT);
+            open.setAlignmentX(Component.LEFT_ALIGNMENT);
+            open.addActionListener(event -> openStudio(scene));
+            recent.add(open);
+            recent.add(Box.createVerticalStrut(6));
+        }
+        recent.add(Box.createVerticalStrut(8));
+        PillButton browse = new PillButton("Open scene\u2026", PillButton.Look.QUIET);
+        browse.setAlignmentX(Component.LEFT_ALIGNMENT);
+        browse.addActionListener(event -> browseForScene());
+        recent.add(browse);
         column.add(recent);
         return column;
+    }
+
+    // Lets the user pick any saved scene file to open the studio with.
+    private void browseForScene() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Open a scene");
+        chooser.setFileFilter(new FileNameExtensionFilter("Kita Studio scenes (.kita.json)", "json"));
+        if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
+            openStudio(chooser.getSelectedFile());
+        }
     }
 
     private JComponent buildSettingsCard() {
@@ -171,7 +199,7 @@ public final class LaunchWindow {
             result.complete(null);
         });
         PillButton open = new PillButton("Open studio  \u2192", PillButton.Look.PRIMARY);
-        open.addActionListener(event -> openStudio());
+        open.addActionListener(event -> openStudio(null));
         bar.add(quit);
         bar.add(open);
         // Pressing Enter opens the studio.
@@ -221,10 +249,11 @@ public final class LaunchWindow {
 
     // ----- Settings -----
 
-    private void openStudio() {
+    // Opens the studio, with {@code scene} loaded, or fresh when it is null.
+    private void openStudio(File scene) {
         SettingsStore.save(settings);
         frame.dispose();
-        result.complete(settings);
+        result.complete(new Launch(settings, scene));
     }
 
     private int savedSizeIndex() {

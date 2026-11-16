@@ -179,10 +179,20 @@ final class LibraryDock {
         Container stage = Widgets.card(backdrops, "Stage");
         stageChoice = stage.addChild(Widgets.row());
         floorChoice = Widgets.optionsTrack(stage);
-        Widgets.options(floorChoice, new String[] {"Floor shown", "Floor hidden"}, 0,
-                index -> workspace.floor.setVisible(index == 0));
+        showFloorChoice();
         showBackdrops();
         return backdrops;
+    }
+
+    private void showFloorChoice() {
+        Widgets.options(floorChoice, new String[] {"Floor shown", "Floor hidden"},
+                workspace.floor.isVisible() ? 0 : 1, index -> workspace.floor.setVisible(index == 0));
+    }
+
+    /** Redraws everything that depends on the scene, for example after opening a saved scene. */
+    void refresh() {
+        showBackdrops();
+        showFloorChoice();
     }
 
     // Redraws every backdrop choice so the one showing is outlined in purple.
@@ -250,7 +260,7 @@ final class LibraryDock {
     // Runs on the engine thread (FileDialogs hands the file back with enqueue).
     private void importBackdrop(File file) {
         try {
-            workspace.backdrop.add(file.getName(), ImageImporter.load(file));
+            workspace.backdrop.add(file, ImageImporter.load(file));
             showBackdrops();
             importedBackdrops.scrollTo(workspace.backdrop.getImported().size() - 1);
             workspace.status("Backdrop: " + file.getName());
