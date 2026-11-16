@@ -2,7 +2,6 @@ package com.kitastudio;
 
 import com.jme3.app.SimpleApplication;
 import com.jme3.light.AmbientLight;
-import com.jme3.light.DirectionalLight;
 import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
@@ -10,20 +9,19 @@ import com.jme3.renderer.queue.RenderQueue.ShadowMode;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Spatial;
 import com.jme3.scene.shape.Box;
-import com.jme3.shadow.DirectionalLightShadowRenderer;
+import com.kitastudio.lights.KeyLight;
+import com.kitastudio.ui.LightKeyControls;
 import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.Label;
 
 /**
  * Starts Kita Studio. For now it shows one glTF model standing on a floor,
- * lit by a sun that casts shadows, plus a Lemur label.
+ * lit by a key light that casts shadows and moves with the keyboard, plus a Lemur label.
  */
 public class Main extends SimpleApplication {
 
-    // Shadow map size in pixels: bigger is sharper but slower.
-    // Kept in one place so the Low / Medium / High quality setting can change it later.
-    private static final int SHADOW_MAP_SIZE = 2048;
-    private static final int SHADOW_SPLITS = 3;
+    // Where the subject stands; the key light always aims here.
+    private static final Vector3f SUBJECT_CENTRE = new Vector3f(0, 1, 0);
 
     public static void main(String[] args) {
         // The engine's own settings dialog stays on; it replaces a custom launcher for the assignment.
@@ -34,8 +32,10 @@ public class Main extends SimpleApplication {
     public void simpleInitApp() {
         addFloor();
         addModel();
-        DirectionalLight sun = addLights();
-        addShadows(sun);
+        addAmbientLight();
+        KeyLight keyLight = new KeyLight(assetManager, rootNode, viewPort,
+                new Vector3f(-3, 4, 3), SUBJECT_CENTRE);
+        new LightKeyControls(inputManager, keyLight);
         placeCamera();
         addTitleLabel();
     }
@@ -57,36 +57,23 @@ public class Main extends SimpleApplication {
         // Files in src/main/resources are on the classpath, where assetManager looks.
         Spatial model = assetManager.loadModel("Models/DamagedHelmet.glb");
         // The helmet is centred on its origin with a radius of about 1, so lift it to stand on the floor.
-        model.setLocalTranslation(0, 1, 0);
+        model.setLocalTranslation(SUBJECT_CENTRE);
         // The model throws a shadow on the floor and can also shade itself.
         model.setShadowMode(ShadowMode.CastAndReceive);
         rootNode.attachChild(model);
     }
 
-    private DirectionalLight addLights() {
-        DirectionalLight sun = new DirectionalLight();
-        sun.setDirection(new Vector3f(-0.5f, -1f, -0.5f).normalizeLocal());
-        rootNode.addLight(sun);
-
+    private void addAmbientLight() {
         // A little ambient light so the floor's shadowed parts are not pure black.
         AmbientLight ambient = new AmbientLight();
         ambient.setColor(ColorRGBA.White.mult(0.3f));
         rootNode.addLight(ambient);
-        return sun;
-    }
-
-    private void addShadows(DirectionalLight sun) {
-        // Lights alone do not make shadows; this renderer draws them after the scene each frame.
-        DirectionalLightShadowRenderer shadows =
-                new DirectionalLightShadowRenderer(assetManager, SHADOW_MAP_SIZE, SHADOW_SPLITS);
-        shadows.setLight(sun);
-        viewPort.addProcessor(shadows);
     }
 
     private void placeCamera() {
         // Start a few metres back, slightly above, looking at the model.
         cam.setLocation(new Vector3f(0, 2, 6));
-        cam.lookAt(new Vector3f(0, 1, 0), Vector3f.UNIT_Y);
+        cam.lookAt(SUBJECT_CENTRE, Vector3f.UNIT_Y);
         // The default fly camera speed is too fast for a small studio.
         flyCam.setMoveSpeed(5);
     }
