@@ -102,6 +102,7 @@ public final class LaunchWindow {
         frame.setContentPane(root);
         // The left column keeps its width; the settings card in the middle takes the extra room.
         frame.setResizable(true);
+        frame.setIconImages(java.util.Arrays.asList(Logo.windowIcons()));
         // Closing the window means "quit", not "open the studio".
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
@@ -114,7 +115,10 @@ public final class LaunchWindow {
 
     private JComponent buildLeftColumn() {
         JPanel column = verticalPanel(null);
-        column.add(label("Kita Studio", LaunchStyle.medium(26f), LaunchStyle.INK));
+        JLabel title = label("Kita Studio", LaunchStyle.medium(26f), LaunchStyle.INK);
+        title.setIcon(new ImageIcon(Logo.at(36)));
+        title.setIconTextGap(12);
+        column.add(title);
         column.add(label("Virtual photo studio", LaunchStyle.regular(14f), LaunchStyle.MUTED));
         column.add(Box.createVerticalStrut(24));
 

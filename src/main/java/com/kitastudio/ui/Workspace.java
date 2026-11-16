@@ -21,6 +21,10 @@ import com.kitastudio.scene.Floor;
 import com.kitastudio.scene.Prop;
 import com.kitastudio.scene.Props;
 import com.simsilica.lemur.Axis;
+import com.jme3.math.Vector2f;
+import com.jme3.texture.Texture2D;
+import com.jme3.texture.plugins.AWTLoader;
+import com.simsilica.lemur.component.IconComponent;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
 import com.simsilica.lemur.FillMode;
@@ -147,6 +151,11 @@ public class Workspace extends BaseAppState {
                 StudioStyle.TOP_BAR);
         Container titles = topBar.addChild(new Container());
         title = titles.addChild(new Label("Kita Studio", StudioStyle.TITLE));
+        // The logo before the name, drawn at twice its screen size so it stays sharp.
+        Texture2D logo = new Texture2D(new AWTLoader().load(Logo.at(56), true));
+        IconComponent mark = new IconComponent(logo, new Vector2f(0.5f, 0.5f), 0f, 0f, 0.01f, false);
+        mark.setMargin(10f, 0f);
+        title.setIcon(mark);
 
         Button newScene = topBar.addChild(Widgets.iconButton(Icon.NEW_FILE));
         newScene.addClickCommands(source -> newScene());

@@ -37,6 +37,8 @@ public final class SettingsStore {
             System.err.println("Could not read settings: " + e.getMessage());
         }
         settings.setTitle("Kita Studio");
+        // The logo in the title bar and taskbar.
+        settings.setIcons(com.kitastudio.ui.Logo.windowIcons());
         // The docks rearrange themselves, so the window may be resized freely.
         settings.setResizable(true);
         // On Linux Wayland desktops, run the window through XWayland, where keyboard focus and mouse-look
