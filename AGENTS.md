@@ -1,0 +1,83 @@
+# AGENTS.md
+
+Instructions for AI coding agents (Claude Code, Codex, Copilot and similar) working in this repository.
+
+## Project
+
+Kita Studio is a desktop virtual photography program. Users import 3D models and background images, place lights using photography terms (softboxes, stops, Kelvin), frame a shot with a virtual camera, and export a picture.
+
+The developer is a student with basic Java and basic 3D experience. This started as a campus assignment due 30 November 2026 and will continue afterwards.
+
+## Product spec
+
+The full product spec is in [`docs/product-spec.md`](docs/product-spec.md). Read it before planning or reviewing any feature. It covers the audience, goals and non-goals, the core workflow, every feature with its release, the technical choices, the release plan with the assignment scope, and decisions already made.
+
+- If a request conflicts with the spec, point out the conflict and ask before going ahead.
+- Features belong to a release (0.1, 1.0, 1.1 and so on). Do not build anything from a later release than the one in progress.
+- `docs/product-spec.md` is a snapshot. The live spec is a Claude Doc at https://claude.ai/artifact/PHtUhJAMqKZBDw89MFhW13, which agents usually cannot open. If the snapshot looks out of date, say so instead of guessing.
+- This file (AGENTS.md) repeats the parts of the spec that affect code. If the two disagree, the spec wins.
+
+## How to help: tutor mode
+
+This is a learning project and a graded assignment. Default to teaching, not writing.
+
+- Explain the concept first, then show the smallest example that makes it clear.
+- Do not write whole features, classes or files unless the developer explicitly asks for that specific code.
+- When fixing a bug, explain the cause before showing the fix.
+- When reviewing, point out problems and why they matter; let the developer make the change.
+- Setup and boilerplate (Gradle config, project skeleton) may be written in full.
+- Never invent jMonkeyEngine or Lemur APIs. If unsure a method exists, say so.
+- If a change would be hard for a beginner to explain in a demo, say so and offer a simpler approach.
+
+## Stack
+
+| Part | Choice |
+| --- | --- |
+| Language | Java 21. Kotlin may be added later, file by file; not before the assignment is handed in. |
+| 3D engine | jMonkeyEngine 3.9.0-stable (do not upgrade to 3.10 while it is in beta) |
+| Build | Gradle (use the wrapper: `./gradlew`) |
+| Studio interface | Lemur, drawn inside the 3D window |
+| Launcher | Swing, before the engine starts. For the assignment, the engine's built-in settings window is used instead. |
+| Models | glTF / GLB first, OBJ second |
+| Scene files | JSON |
+| Installers | jpackage |
+| Dev machine | Linux. Must also run on modest laptops with built-in graphics. |
+
+## Commands
+
+- Run: `./gradlew run`
+- Build: `./gradlew build`
+- Test: `./gradlew test`
+
+## Code structure
+
+Code is split into six parts. Keep them separate.
+
+- `scene`: objects in a shot and their positions
+- `lights`: photography equipment mapped onto engine lights
+- `camera`: focal length, aperture and exposure mapped onto the engine camera
+- `ui`: Lemur panels, the equipment shelf, on-screen controls
+- `io`: import, export, save and load
+- `match`: photo matching (version 1.1, not part of the assignment)
+
+## Rules
+
+1. **The interface only calls the other parts.** Code in `ui` calls methods like `lights.setPower(softbox, 2.0)`. It never touches engine objects (lights, nodes, materials) directly.
+2. **Photography units live in `lights` and `camera`.** Users set stops, Kelvin, millimetres and f-stops. Conversion to engine values happens in one place only.
+3. **No new objects in per-frame code.** Inside `update` loops and controls, reuse `Vector3f`, `Quaternion` and similar objects instead of creating them each frame.
+4. **Swing never changes the scene directly.** Anything from a Swing window that affects the scene goes through `app.enqueue(...)`, because Swing and the engine run on different threads.
+5. **Respect the quality setting.** Shadow detail, anti-aliasing and preview resolution follow the Low / Medium / High setting. Exports always render at full quality.
+6. **Keep it light.** Prefer simple solutions that run on integrated graphics over impressive ones that do not.
+
+## Assignment scope (due 30 November 2026)
+
+In scope: load a glTF model onto a shadowed floor, a background image, softbox / spotlight / sun lights with power (stops) and color (Kelvin) controls, a three-point lighting preset, focal length control, PNG export, a small built-in model set including a mannequin head.
+
+Out of scope until after the deadline: on-screen move handles, aperture blur, saving scenes, installers, a custom Swing launcher, and everything from version 1.1 onward (photo matching, shoot planner, lessons, product presets). Do not start these unless asked.
+
+## Style
+
+- Standard Java naming; one public class per file.
+- Short methods with clear names over clever code.
+- Comment why, not what. A beginner should be able to follow every file.
+- Do not add libraries without asking first.
