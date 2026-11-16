@@ -50,6 +50,8 @@ public class Workspace extends BaseAppState {
 
     // Taller than its buttons: the extra room shows below them, separating the bar from the docks.
     private static final float TOP_BAR = 60f;
+    // Space between groups of controls in the top bar.
+    private static final float TOP_BAR_GAP = 14f;
     private static final float STATUS_BAR = 28f;
     private static final float RAIL = 56f;
     private static final float LIBRARY = 300f;
@@ -174,18 +176,28 @@ public class Workspace extends BaseAppState {
         Button save = topBar.addChild(Widgets.iconButton(Icon.SAVE));
         save.addClickCommands(source -> saveScene());
 
+        gap();
         Label frame = topBar.addChild(new Label("Frame", StudioStyle.HINT));
         frame.setIcon(Icons.component(Icon.CROP, StudioStyle.MUTED));
         aspectChoice = Widgets.optionsTrack(topBar);
         showAspectChoice();
 
         // The grid toggle lives in its own slot, so it can be swapped for one in the other look in place.
+        gap();
         gridSlot = topBar.addChild(new Container());
         showGridToggle();
 
+        gap();
         Widgets.options(Widgets.optionsTrack(topBar), EXPORT_SIZE_NAMES, 0, index -> exportSize = EXPORT_SIZES[index]);
+        gap();
         Button export = topBar.addChild(Widgets.button(Icon.DOWNLOAD, "Export", StudioStyle.PRIMARY));
         export.addClickCommands(source -> files.savePhoto(this::export));
+    }
+
+    // Empty space between groups of controls in the top bar.
+    private void gap() {
+        Container space = topBar.addChild(new Container());
+        space.setPreferredSize(new Vector3f(TOP_BAR_GAP, 1, 0));
     }
 
     private void showAspectChoice() {
