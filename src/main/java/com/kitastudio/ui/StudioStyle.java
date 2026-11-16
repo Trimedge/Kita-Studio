@@ -5,48 +5,67 @@ import com.jme3.font.BitmapFont;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.simsilica.lemur.GuiGlobals;
+import com.simsilica.lemur.HAlignment;
 import com.simsilica.lemur.Insets3f;
+import com.simsilica.lemur.VAlignment;
 import com.simsilica.lemur.component.QuadBackgroundComponent;
 import com.simsilica.lemur.style.Attributes;
 import com.simsilica.lemur.style.ElementId;
 import com.simsilica.lemur.style.Styles;
 
 /**
- * The studio's look, modelled on clean web dashboards such as krepling.com: a light grey sidebar,
- * white rounded cards, black text in the Inter typeface, grey tabs with the active one in white,
- * a black pill for the main action, and purple for anything selected.
+ * The studio's look, modelled on clean web dashboards such as krepling.com: white bars, light grey docks,
+ * white rounded cards, black text in the Inter typeface, grey switches with the picked option in white
+ * or purple, a black pill for the main action, and purple for anything selected.
  *
  * Lemur looks these settings up by element name when a label, button or slider is created,
- * so {@link #apply} must run before the sidebar is built. Lemur matches names from the end:
+ * so {@link #apply} must run before the interface is built. Lemur matches names from the end:
  * "primary.button" gets everything "button" has, then its own changes on top.
  */
 final class StudioStyle {
 
     static final String NAME = "kita";
 
-    static final ElementId SIDEBAR = new ElementId("sidebar.container");
+    // Panels
+    static final ElementId TOP_BAR = new ElementId("topbar.container");
+    static final ElementId STATUS_BAR = new ElementId("statusbar.container");
+    static final ElementId RAIL = new ElementId("rail.container");
+    static final ElementId DOCK = new ElementId("dock.container");
     static final ElementId CARD = new ElementId("card.container");
     static final ElementId TAB_BAR = new ElementId("tabbar.container");
+    static final ElementId SCRUBBER = new ElementId("scrubber.container");
+    static final ElementId OVERLAY = new ElementId("overlay.panel");
+    // Text
     static final ElementId TITLE = new ElementId("title.label");
+    static final ElementId DOCK_TITLE = new ElementId("docktitle.label");
     static final ElementId CARD_TITLE = new ElementId("cardtitle.label");
     static final ElementId HINT = new ElementId("hint.label");
+    static final ElementId SCRUBBER_NAME = new ElementId("scrubname.label");
+    static final ElementId SCRUBBER_VALUE = new ElementId("scrubvalue.label");
+    static final ElementId BUTTON = new ElementId("button");
+    // Buttons
     static final ElementId PRIMARY = new ElementId("primary.button");
     static final ElementId CHOICE = new ElementId("choice.button");
     static final ElementId CHOSEN = new ElementId("chosen.choice.button");
-    static final ElementId TAB = new ElementId("tab.button");
-    static final ElementId ACTIVE_TAB = new ElementId("active.tab.button");
-    static final ElementId QUIET = new ElementId("quiet.button");
+    static final ElementId SEGMENT = new ElementId("segment.button");
+    static final ElementId CHOSEN_SEGMENT = new ElementId("chosen.segment.button");
+    static final ElementId ICON_BUTTON = new ElementId("icon.button");
+    static final ElementId RAIL_BUTTON = new ElementId("rail.button");
+    static final ElementId CHOSEN_RAIL_BUTTON = new ElementId("chosen.rail.button");
+    static final ElementId THUMB = new ElementId("thumb.button");
+    static final ElementId CHOSEN_THUMB = new ElementId("chosen.thumb.button");
     /** The vertical slider used as a scroll bar; Lemur names its parts "scroll.slider.range" and so on. */
     static final ElementId SCROLL_BAR = new ElementId("scroll.slider");
 
+    static final ColorRGBA WHITE = rgb(0xFFFFFF);
+    static final ColorRGBA INK = rgb(0x141414);
+    static final ColorRGBA MUTED = rgb(0x7A7A7A);
+    static final ColorRGBA ACCENT = rgb(0xB154F9);
     private static final ColorRGBA CANVAS = rgb(0xF2F2F2);
-    private static final ColorRGBA CARD_COLOR = rgb(0xFFFFFF);
-    private static final ColorRGBA INK = rgb(0x141414);
-    private static final ColorRGBA MUTED = rgb(0x7A7A7A);
     private static final ColorRGBA SOFT = rgb(0xEEEEEE);
-    private static final ColorRGBA TAB_TRACK = rgb(0xE4E4E4);
-    private static final ColorRGBA ACCENT = rgb(0xB154F9);
+    private static final ColorRGBA TRACK = rgb(0xE4E4E4);
     private static final ColorRGBA ACCENT_TINT = rgb(0xF4E9FE);
+    private static final ColorRGBA ACCENT_FILL = rgb(0xD7B0FB);
     private static final ColorRGBA CLEAR = new ColorRGBA(0, 0, 0, 0);
 
     private StudioStyle() {
@@ -57,7 +76,7 @@ final class StudioStyle {
         BitmapFont small = FontFactory.create(assetManager, "/Fonts/Inter-Regular.ttf", 12);
         BitmapFont medium = FontFactory.create(assetManager, "/Fonts/Inter-Medium.ttf", 13);
         BitmapFont heading = FontFactory.create(assetManager, "/Fonts/Inter-Medium.ttf", 15);
-        BitmapFont title = FontFactory.create(assetManager, "/Fonts/Inter-Medium.ttf", 20);
+        BitmapFont title = FontFactory.create(assetManager, "/Fonts/Inter-Medium.ttf", 18);
 
         Styles styles = GuiGlobals.getInstance().getStyles();
 
@@ -70,46 +89,65 @@ final class StudioStyle {
         all.set("shadowColor", CLEAR);
         all.set("highlightShadowColor", CLEAR);
         all.set("focusShadowColor", CLEAR);
-        all.set("textVAlignment", com.simsilica.lemur.VAlignment.Center);
+        all.set("textVAlignment", VAlignment.Center);
 
-        styleText(styles, title, heading, small);
-        styleContainers(styles);
+        styleText(styles, title, heading, medium, small);
+        stylePanels(styles);
         styleButtons(styles, medium);
-        styleSlider(styles);
+        styleSliders(styles);
 
         styles.setDefaultStyle(NAME);
     }
 
-    private static void styleText(Styles styles, BitmapFont title, BitmapFont heading, BitmapFont small) {
+    private static void styleText(Styles styles, BitmapFont title, BitmapFont heading, BitmapFont medium,
+                                  BitmapFont small) {
         styles.getSelector("label", NAME).set("insets", new Insets3f(2, 0, 2, 0));
 
         Attributes titleText = styles.getSelector(TITLE.getId(), NAME);
         titleText.set("font", title);
-        titleText.set("fontSize", 20f);
+        titleText.set("fontSize", 18f);
+
+        Attributes dockTitle = styles.getSelector(DOCK_TITLE.getId(), NAME);
+        dockTitle.set("font", heading);
+        dockTitle.set("fontSize", 15f);
 
         Attributes cardTitle = styles.getSelector(CARD_TITLE.getId(), NAME);
-        cardTitle.set("font", heading);
-        cardTitle.set("fontSize", 15f);
-        cardTitle.set("insets", new Insets3f(0, 0, 8, 0));
+        cardTitle.set("font", medium);
+        cardTitle.set("fontSize", 13f);
+        cardTitle.set("insets", new Insets3f(0, 0, 6, 0));
 
         Attributes hint = styles.getSelector(HINT.getId(), NAME);
         hint.set("font", small);
         hint.set("fontSize", 12f);
         hint.set("color", MUTED);
+
+        Attributes scrubName = styles.getSelector(SCRUBBER_NAME.getId(), NAME);
+        scrubName.set("font", small);
+        scrubName.set("fontSize", 12f);
+        scrubName.set("color", MUTED);
+        Attributes scrubValue = styles.getSelector(SCRUBBER_VALUE.getId(), NAME);
+        scrubValue.set("font", medium);
+        scrubValue.set("fontSize", 13f);
     }
 
-    private static void styleContainers(Styles styles) {
-        Attributes sidebar = styles.getSelector(SIDEBAR.getId(), NAME);
-        sidebar.set("background", new QuadBackgroundComponent(CANVAS, 12, 14));
+    private static void stylePanels(Styles styles) {
+        // White bars at the top and bottom and the icon rail on the left, around grey docks.
+        styles.getSelector(TOP_BAR.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 14, 9));
+        styles.getSelector(STATUS_BAR.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 14, 4));
+        styles.getSelector(RAIL.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 8, 10));
+        styles.getSelector(DOCK.getId(), NAME).set("background", new QuadBackgroundComponent(CANVAS, 12, 12));
 
         // White cards with soft corners; the bottom inset is the gap to the next card.
         Attributes card = styles.getSelector(CARD.getId(), NAME);
-        card.set("background", RoundedShapes.filled(CARD_COLOR, 14, 14, 12));
+        card.set("background", RoundedShapes.filled(WHITE, 14, 14, 12));
         card.set("insets", new Insets3f(0, 0, 10, 0));
 
-        Attributes tabBar = styles.getSelector(TAB_BAR.getId(), NAME);
-        tabBar.set("background", RoundedShapes.filled(TAB_TRACK, 12, 4, 4));
-        tabBar.set("insets", new Insets3f(10, 0, 12, 0));
+        // A grey track holding tabs or a set of options.
+        Attributes track = styles.getSelector(TAB_BAR.getId(), NAME);
+        track.set("background", RoundedShapes.filled(TRACK, 11, 3, 3));
+        track.set("insets", new Insets3f(2, 0, 8, 0));
+
+        styles.getSelector(SCRUBBER.getId(), NAME).set("insets", new Insets3f(0, 0, 8, 0));
     }
 
     private static void styleButtons(Styles styles, BitmapFont medium) {
@@ -123,62 +161,64 @@ final class StudioStyle {
 
         // The main action: a black pill with white text, like the "Checkout" button on krepling.com.
         Attributes primary = styles.getSelector(PRIMARY.getId(), NAME);
-        primary.set("background", RoundedShapes.filled(INK, 16, 16, 9));
-        primary.set("color", ColorRGBA.White);
+        primary.set("background", RoundedShapes.filled(INK, 16, 16, 8));
+        primary.set("color", WHITE);
         primary.set("highlightColor", rgb(0xD9B3FC));
-        primary.set("focusColor", ColorRGBA.White);
+        primary.set("focusColor", WHITE);
 
-        // Options to pick from (models, lights): grey until chosen, then purple.
-        styles.getSelector(CHOICE.getId(), NAME).set("background", RoundedShapes.filled(SOFT, 10, 12, 8));
+        // Options to pick from (objects, lights): grey until chosen, then purple.
+        styles.getSelector(CHOICE.getId(), NAME).set("background", RoundedShapes.filled(SOFT, 10, 10, 7));
         Attributes chosen = styles.getSelector(CHOSEN.getId(), NAME);
-        chosen.set("background", RoundedShapes.filled(ACCENT_TINT, 10, 12, 8));
+        chosen.set("background", RoundedShapes.filled(ACCENT_TINT, 10, 10, 7));
         chosen.set("color", ACCENT);
         chosen.set("focusColor", ACCENT);
 
-        // Small text-only buttons such as "Remove".
-        Attributes quiet = styles.getSelector(QUIET.getId(), NAME);
-        quiet.set("background", RoundedShapes.filled(CLEAR, 8, 8, 7));
-        quiet.set("color", MUTED);
-        quiet.set("focusColor", MUTED);
+        // Segmented switches and tabs: plain text on a grey track; the picked one is a white chip.
+        Attributes segment = styles.getSelector(SEGMENT.getId(), NAME);
+        segment.set("background", RoundedShapes.filled(CLEAR, 8, 9, 5));
+        segment.set("color", MUTED);
+        segment.set("focusColor", MUTED);
+        segment.set("textHAlignment", HAlignment.Center);
+        segment.set("insets", new Insets3f(0, 0, 0, 0));
+        Attributes chosenSegment = styles.getSelector(CHOSEN_SEGMENT.getId(), NAME);
+        chosenSegment.set("background", RoundedShapes.filled(WHITE, 8, 9, 5));
+        chosenSegment.set("color", INK);
+        chosenSegment.set("focusColor", INK);
 
-        // Tabs: plain text on the grey track; the open tab is a white chip.
-        Attributes tab = styles.getSelector(TAB.getId(), NAME);
-        tab.set("background", RoundedShapes.filled(CLEAR, 9, 10, 7));
-        tab.set("color", MUTED);
-        tab.set("focusColor", MUTED);
-        tab.set("textHAlignment", com.simsilica.lemur.HAlignment.Center);
-        Attributes activeTab = styles.getSelector(ACTIVE_TAB.getId(), NAME);
-        activeTab.set("background", RoundedShapes.filled(CARD_COLOR, 9, 10, 7));
-        activeTab.set("color", INK);
-        activeTab.set("focusColor", INK);
+        // Icon-only buttons: no background until hovered (the icon turns purple).
+        Attributes icon = styles.getSelector(ICON_BUTTON.getId(), NAME);
+        icon.set("background", RoundedShapes.filled(CLEAR, 8, 6, 5));
+        icon.set("insets", new Insets3f(0, 1, 0, 1));
+
+        // The left rail: big icon buttons; the open dock's button is purple.
+        Attributes rail = styles.getSelector(RAIL_BUTTON.getId(), NAME);
+        rail.set("background", RoundedShapes.filled(CLEAR, 10, 10, 9));
+        rail.set("insets", new Insets3f(2, 0, 2, 0));
+        styles.getSelector(CHOSEN_RAIL_BUTTON.getId(), NAME)
+                .set("background", RoundedShapes.filled(ACCENT_TINT, 10, 10, 9));
+
+        // Backdrop thumbnails: the picture itself, with a purple outline when it is showing.
+        Attributes thumb = styles.getSelector(THUMB.getId(), NAME);
+        thumb.set("background", RoundedShapes.filled(CLEAR, 8, 3, 3));
+        thumb.set("insets", new Insets3f(1, 1, 1, 1));
+        styles.getSelector(CHOSEN_THUMB.getId(), NAME).set("background", RoundedShapes.outlined(ACCENT, 8, 3, 3));
     }
 
-    private static void styleSlider(Styles styles) {
-        // A thin grey track: the insets squeeze the track's background into a narrow line.
-        Attributes range = styles.getSelector("slider.range", NAME);
-        range.set("background", RoundedShapes.filled(TAB_TRACK, 2, 0, 0));
-        range.set("insets", new Insets3f(8, 0, 8, 0));
+    private static void styleSliders(Styles styles) {
+        // The scrubber's bar: a grey rounded track that fills with purple up to the value.
+        styles.getSelector("progress.container", NAME).set("background", RoundedShapes.filled(TRACK, 8, 0, 0));
+        styles.getSelector("progress.value", NAME).set("background", RoundedShapes.filled(ACCENT_FILL, 8, 0, 0));
+        styles.getSelector("progress.label", NAME).set("text", "");
 
-        // A round purple handle.
-        Attributes thumb = styles.getSelector("slider.thumb.button", NAME);
+        // The scroll bar: a thin upright track with a round purple handle, without step buttons.
+        Attributes range = styles.getSelector(SCROLL_BAR.getId() + ".range", NAME);
+        range.set("background", RoundedShapes.filled(TRACK, 2, 0, 0));
+        range.set("insets", new Insets3f(2, 6, 2, 6));
+        Attributes thumb = styles.getSelector(SCROLL_BAR.getId() + ".thumb.button", NAME);
         thumb.set("background", RoundedShapes.filled(ACCENT, 7, 0, 0));
         thumb.set("text", "");
         thumb.set("insets", new Insets3f(0, 0, 0, 0));
         thumb.set("preferredSize", new Vector3f(14, 14, 0));
-
-        // Small grey step buttons at each end.
-        for (String end : new String[] {"slider.left.button", "slider.right.button"}) {
-            Attributes step = styles.getSelector(end, NAME);
-            step.set("background", RoundedShapes.filled(CLEAR, 4, 4, 2));
-            step.set("color", MUTED);
-            step.set("insets", new Insets3f(0, 0, 0, 0));
-        }
-        styles.getSelector("slider.left.button", NAME).set("text", "\u2212");
-        styles.getSelector("slider.right.button", NAME).set("text", "+");
-
-        // The scroll bar: the same thin track and handle, standing upright, without step buttons.
-        Attributes scrollRange = styles.getSelector(SCROLL_BAR.getId() + ".range", NAME);
-        scrollRange.set("insets", new Insets3f(2, 6, 2, 6));
         for (String end : new String[] {"up.button", "down.button"}) {
             Attributes step = styles.getSelector(SCROLL_BAR.getId() + "." + end, NAME);
             step.set("background", RoundedShapes.filled(CLEAR, 2, 0, 0));
@@ -191,7 +231,7 @@ final class StudioStyle {
     // Colours written as hex, the way design tools and websites show them. Those are screen (sRGB) colours,
     // while the engine blends in linear values and converts back for the screen, so convert them first;
     // otherwise black text would come out grey.
-    private static ColorRGBA rgb(int hex) {
+    static ColorRGBA rgb(int hex) {
         return new ColorRGBA().setAsSrgb(
                 ((hex >> 16) & 0xFF) / 255f, ((hex >> 8) & 0xFF) / 255f, (hex & 0xFF) / 255f, 1f);
     }

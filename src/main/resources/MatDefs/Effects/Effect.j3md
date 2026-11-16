@@ -1,0 +1,37 @@
+// Kita Studio's own picture effects. One material for all of them: the Mode number picks which
+// effect the fragment shader runs, so each effect is a few lines in Effect.frag instead of its own files.
+MaterialDef KitaEffect {
+
+    MaterialParameters {
+        // Filled in by the engine's post-processing for every filter.
+        Int BoundDrawBuffer
+        Int NumSamples
+        Int NumSamplesDepth
+        Texture2D Texture
+
+        // 0 = colour grade (exposure and white balance), 1 = dither, 2 = film grain, 3 = vignette,
+        // 4 = black and white, 5 = sepia, 6 = chromatic aberration, 7 = pixelate, 8 = halftone, 9 = scanlines
+        Int Mode
+        // How strongly the effect is applied, from 0 to 1.
+        Float Strength : 0.5
+        // The picture size in pixels, for effects that work per pixel.
+        Vector2 Resolution
+        // Colour multiplier for the grade: exposure and white balance together.
+        Vector3 ColorScale : 1.0 1.0 1.0
+    }
+
+    Technique {
+        VertexShader   GLSL300 GLSL150 GLSL100 : Common/MatDefs/Post/Post.vert
+        FragmentShader GLSL300 GLSL150 GLSL100 : MatDefs/Effects/Effect.frag
+
+        WorldParameters {
+            Time
+        }
+
+        Defines {
+            BOUND_DRAW_BUFFER : BoundDrawBuffer
+            RESOLVE_MS : NumSamples
+            MODE : Mode
+        }
+    }
+}

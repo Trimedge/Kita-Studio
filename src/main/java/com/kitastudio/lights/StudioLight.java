@@ -1,7 +1,7 @@
 package com.kitastudio.lights;
 
 import com.jme3.light.Light;
-import com.jme3.shadow.AbstractShadowRenderer;
+import com.jme3.shadow.AbstractShadowFilter;
 
 /**
  * One piece of lighting equipment in the studio. Other parts of the program only read it;
@@ -13,27 +13,33 @@ import com.jme3.shadow.AbstractShadowRenderer;
 public class StudioLight {
 
     private final Equipment equipment;
+    private final boolean castsShadows;
     private float angle;
     private float height;
     private float distance;
     private float stops;
     private float kelvin;
 
-    // Engine objects stay inside the lights package.
+    // Engine objects stay inside the lights package. The shadow is replaced when the quality changes,
+    // because the size of a shadow picture can only be chosen when it is created.
     final Light engineLight;
-    final AbstractShadowRenderer shadows;
+    AbstractShadowFilter<?> shadow;
 
-    StudioLight(Equipment equipment, float stops, float kelvin,
-                Light engineLight, AbstractShadowRenderer shadows) {
+    StudioLight(Equipment equipment, boolean castsShadows, float stops, float kelvin, Light engineLight) {
         this.equipment = equipment;
+        this.castsShadows = castsShadows;
         this.stops = stops;
         this.kelvin = kelvin;
         this.engineLight = engineLight;
-        this.shadows = shadows;
     }
 
     public Equipment getEquipment() {
         return equipment;
+    }
+
+    /** Whether this light throws shadows; fill lights in setups usually do not. */
+    public boolean castsShadows() {
+        return castsShadows;
     }
 
     /** Degrees around the subject as seen from above: 0 is beside the camera, negative is camera-left. */

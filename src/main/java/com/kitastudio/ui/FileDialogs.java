@@ -44,14 +44,18 @@ class FileDialogs {
         });
     }
 
-    /** Lets the user pick where to save a PNG; {@code onChosen} runs on the engine thread. */
-    void savePng(Consumer<File> onChosen) {
+    /**
+     * Lets the user pick where to save the photo; ending the name with .jpg saves a JPG, anything else
+     * a PNG. {@code onChosen} runs on the engine thread.
+     */
+    void savePhoto(Consumer<File> onChosen) {
         SwingUtilities.invokeLater(() -> {
             JFileChooser chooser = new JFileChooser(lastFolder);
-            chooser.setDialogTitle("Export picture");
+            chooser.setDialogTitle("Export picture (.png or .jpg)");
+            chooser.setFileFilter(new FileNameExtensionFilter("Pictures (PNG, JPG)", "png", "jpg", "jpeg"));
             chooser.setSelectedFile(new File(lastFolder, "kita-studio.png"));
             if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
-                handBack(withPngExtension(chooser.getSelectedFile()), onChosen);
+                handBack(withPictureExtension(chooser.getSelectedFile()), onChosen);
             }
         });
     }
@@ -61,8 +65,8 @@ class FileDialogs {
         app.enqueue(() -> onChosen.accept(file));
     }
 
-    private static File withPngExtension(File file) {
-        if (file.getName().toLowerCase().endsWith(".png")) {
+    private static File withPictureExtension(File file) {
+        if (file.getName().toLowerCase().matches(".*\\.(png|jpe?g)")) {
             return file;
         }
         return new File(file.getParentFile(), file.getName() + ".png");

@@ -3,16 +3,17 @@ package com.kitastudio.lights;
 import com.jme3.asset.AssetManager;
 import com.jme3.light.DirectionalLight;
 import com.jme3.light.Light;
+import com.jme3.light.PointLight;
 import com.jme3.light.SpotLight;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.ViewPort;
 import com.jme3.scene.Node;
-import com.jme3.shadow.AbstractShadowRenderer;
-import com.jme3.shadow.DirectionalLightShadowRenderer;
+import com.jme3.shadow.AbstractShadowFilter;
+import com.jme3.shadow.DirectionalLightShadowFilter;
 import com.jme3.shadow.EdgeFilteringMode;
-import com.jme3.shadow.SpotLightShadowRenderer;
+import com.jme3.shadow.PointLightShadowFilter;
+import com.jme3.shadow.SpotLightShadowFilter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -29,26 +30,29 @@ public class Lights {
     public static final float MIN_DISTANCE = 0.5f;
     public static final float MAX_DISTANCE = 10f;
 
-    // Shadow map size in pixels: bigger is sharper but slower.
-    // Kept in one place so the Low / Medium / High quality setting can change it later.
-    private static final int SHADOW_MAP_SIZE = 2048;
     private static final int SUN_SHADOW_SPLITS = 3;
+    // How far a bulb or spotlight reaches, in metres.
+    private static final float REACH = 30f;
 
     private final AssetManager assetManager;
     private final Node scene;
-    private final ViewPort viewPort;
+    private final ShadowHost shadowHost;
     private final Vector3f subject;
     private final List<StudioLight> lights = new ArrayList<>();
+
+    // Shadow detail, set from the quality setting (AGENTS.md rule 5).
+    private int shadowMapSize = 2048;
+    private boolean smoothShadowEdges = true;
 
     // Reused whenever a light moves or changes, so holding a key or dragging a slider creates no new objects.
     private final Vector3f position = new Vector3f();
     private final Vector3f direction = new Vector3f();
     private final ColorRGBA color = new ColorRGBA();
 
-    public Lights(AssetManager assetManager, Node scene, ViewPort viewPort, Vector3f subject) {
+    public Lights(AssetManager assetManager, Node scene, ShadowHost shadowHost, Vector3f subject) {
         this.assetManager = assetManager;
         this.scene = scene;
-        this.viewPort = viewPort;
+        this.shadowHost = shadowHost;
         this.subject = subject.clone();
     }
 
@@ -62,13 +66,9 @@ public class Lights {
         Light engineLight = createEngineLight(equipment);
         scene.addLight(engineLight);
 
-        AbstractShadowRenderer shadows = castsShadows ? createShadows(equipment, engineLight) : null;
-        if (shadows != null) {
-            viewPort.addProcessor(shadows);
-        }
-
-        StudioLight light = new StudioLight(equipment, stops, DAYLIGHT_KELVIN, engineLight, shadows);
+        StudioLight light = new StudioLight(equipment, castsShadows, stops, DAYLIGHT_KELVIN, engineLight);
         lights.add(light);
+        attachShadow(light);
         setPlacement(light, angle, height, distance);
         applyColor(light);
         return light;
@@ -77,13 +77,11 @@ public class Lights {
     /** Takes one light out of the studio, together with its shadows. */
     public void remove(StudioLight light) {
         scene.removeLight(light.engineLight);
-        if (light.shadows != null) {
-            viewPort.removeProcessor(light.shadows);
-        }
+        detachShadow(light);
         lights.remove(light);
     }
 
-    /** Removes every light, for example before applying a preset. */
+    /** Removes every light, for example before applying a setup. */
     public void clear() {
         // Copy first, because remove() changes the list we would be looping over.
         for (StudioLight light : new ArrayList<>(lights)) {
@@ -125,16 +123,30 @@ public class Lights {
                 light.getDistance() + deltaDistance);
     }
 
-    /**
-     * Classic three-point lighting: a key light to one side, a weaker fill on the other side
-     * to soften the key's shadows, and a rim light behind to separate the subject from the background.
-     */
-    public void applyThreePoint() {
+    /** Replaces every light with a classic setup such as Rembrandt or butterfly lighting. */
+    public void apply(LightingSetup setup) {
         clear();
-        add(Equipment.SOFTBOX, -45f, 3f, 3.5f, 0f, true);
-        // Two stops under the key, and no shadows of its own, so it only lifts the dark side.
-        add(Equipment.SOFTBOX, 50f, 1.6f, 3.5f, -2f, false);
-        add(Equipment.SPOTLIGHT, 150f, 3f, 3.5f, -0.5f, false);
+        for (LightingSetup.Placement place : setup.getPlacements()) {
+            add(place.equipment(), place.angle(), place.height(), place.distance(),
+                    place.stops(), place.castsShadows());
+        }
+    }
+
+    /**
+     * Sets how detailed shadows are. {@code mapSize} is the size in pixels of each shadow picture;
+     * {@code smoothEdges} blends several samples at shadow edges. Every shadow is rebuilt, because
+     * the picture size can only be chosen when a shadow is created.
+     */
+    public void setShadowDetail(int mapSize, boolean smoothEdges) {
+        if (mapSize == shadowMapSize && smoothEdges == smoothShadowEdges) {
+            return;
+        }
+        shadowMapSize = mapSize;
+        smoothShadowEdges = smoothEdges;
+        for (StudioLight light : lights) {
+            detachShadow(light);
+            attachShadow(light);
+        }
     }
 
     // Keeps the angle between -180 and 180 so the slider and the light agree after a full turn.
@@ -149,36 +161,68 @@ public class Lights {
     }
 
     private Light createEngineLight(Equipment equipment) {
-        if (equipment == Equipment.SUN) {
-            return new DirectionalLight();
+        switch (equipment) {
+            case SUN:
+                return new DirectionalLight();
+            case BARE_BULB:
+                PointLight bulb = new PointLight();
+                bulb.setRadius(REACH);
+                return bulb;
+            default:
+                SpotLight spot = new SpotLight();
+                spot.setSpotRange(REACH);
+                if (equipment == Equipment.SOFTBOX) {
+                    // The engine has no area lights, so a softbox is a wide spotlight with a long soft edge.
+                    spot.setSpotInnerAngle(25f * FastMath.DEG_TO_RAD);
+                    spot.setSpotOuterAngle(60f * FastMath.DEG_TO_RAD);
+                } else {
+                    spot.setSpotInnerAngle(12f * FastMath.DEG_TO_RAD);
+                    spot.setSpotOuterAngle(16f * FastMath.DEG_TO_RAD);
+                }
+                return spot;
         }
-        SpotLight spot = new SpotLight();
-        spot.setSpotRange(30f);
-        if (equipment == Equipment.SOFTBOX) {
-            // The engine has no area lights, so a softbox is a wide spotlight with a long soft edge.
-            spot.setSpotInnerAngle(25f * FastMath.DEG_TO_RAD);
-            spot.setSpotOuterAngle(60f * FastMath.DEG_TO_RAD);
-        } else {
-            spot.setSpotInnerAngle(12f * FastMath.DEG_TO_RAD);
-            spot.setSpotOuterAngle(16f * FastMath.DEG_TO_RAD);
-        }
-        return spot;
     }
 
-    private AbstractShadowRenderer createShadows(Equipment equipment, Light engineLight) {
-        if (equipment == Equipment.SUN) {
-            DirectionalLightShadowRenderer sunShadows =
-                    new DirectionalLightShadowRenderer(assetManager, SHADOW_MAP_SIZE, SUN_SHADOW_SPLITS);
-            sunShadows.setLight((DirectionalLight) engineLight);
-            return sunShadows;
+    private void attachShadow(StudioLight light) {
+        if (!light.castsShadows()) {
+            return;
         }
-        SpotLightShadowRenderer spotShadows = new SpotLightShadowRenderer(assetManager, SHADOW_MAP_SIZE);
-        spotShadows.setLight((SpotLight) engineLight);
-        // A softbox should give soft-edged shadows; a spotlight keeps the default crisp edge.
-        if (equipment == Equipment.SOFTBOX) {
-            spotShadows.setEdgeFilteringMode(EdgeFilteringMode.PCFPOISSON);
+        light.shadow = createShadow(light.getEquipment(), light.engineLight);
+        shadowHost.addShadow(light.shadow);
+    }
+
+    private void detachShadow(StudioLight light) {
+        if (light.shadow != null) {
+            shadowHost.removeShadow(light.shadow);
+            light.shadow = null;
         }
-        return spotShadows;
+    }
+
+    private AbstractShadowFilter<?> createShadow(Equipment equipment, Light engineLight) {
+        AbstractShadowFilter<?> shadow;
+        if (engineLight instanceof DirectionalLight sun) {
+            DirectionalLightShadowFilter sunShadow =
+                    new DirectionalLightShadowFilter(assetManager, shadowMapSize, SUN_SHADOW_SPLITS);
+            sunShadow.setLight(sun);
+            shadow = sunShadow;
+        } else if (engineLight instanceof PointLight bulb) {
+            // A bulb shines every way, so its shadow needs six pictures (one per cube face): the costliest.
+            PointLightShadowFilter bulbShadow = new PointLightShadowFilter(assetManager, shadowMapSize);
+            bulbShadow.setLight(bulb);
+            shadow = bulbShadow;
+        } else {
+            SpotLightShadowFilter spotShadow = new SpotLightShadowFilter(assetManager, shadowMapSize);
+            spotShadow.setLight((SpotLight) engineLight);
+            shadow = spotShadow;
+        }
+        // A softbox gives soft-edged shadows; the others keep crisper edges. Low quality uses cheaper blending.
+        boolean soft = equipment == Equipment.SOFTBOX;
+        if (smoothShadowEdges) {
+            shadow.setEdgeFilteringMode(soft ? EdgeFilteringMode.PCFPOISSON : EdgeFilteringMode.PCF4);
+        } else {
+            shadow.setEdgeFilteringMode(soft ? EdgeFilteringMode.PCF4 : EdgeFilteringMode.Bilinear);
+        }
+        return shadow;
     }
 
     private void applyPosition(StudioLight light) {
@@ -195,6 +239,9 @@ public class Lights {
         if (light.engineLight instanceof SpotLight spot) {
             spot.setPosition(position);
             spot.setDirection(direction);
+        } else if (light.engineLight instanceof PointLight bulb) {
+            // A bulb shines every way, so only its position matters.
+            bulb.setPosition(position);
         } else if (light.engineLight instanceof DirectionalLight sun) {
             // The sun has no position; only the angle its rays arrive at matters.
             sun.setDirection(direction);

@@ -5,14 +5,15 @@ import com.jme3.math.FastMath;
 
 /**
  * The one place where photography units become engine values (AGENTS.md rule 2).
+ * Public because the camera's white balance uses the same colour temperature scale as the lights.
  */
-final class PhotoUnits {
+public final class PhotoUnits {
 
     private PhotoUnits() {
     }
 
     /** One stop doubles the light, so +2 stops is 4x and -1 stop is half. */
-    static float stopsToMultiplier(float stops) {
+    public static float stopsToMultiplier(float stops) {
         return FastMath.pow(2f, stops);
     }
 
@@ -21,7 +22,7 @@ final class PhotoUnits {
      * Uses Tanner Helland's curve fit of black-body colours, valid from about 1000 K to 40000 K.
      * Low Kelvin is warm (orange, like a tungsten bulb), high Kelvin is cool (blue, like shade).
      */
-    static ColorRGBA kelvinToColor(float kelvin, ColorRGBA store) {
+    public static ColorRGBA kelvinToColor(float kelvin, ColorRGBA store) {
         float t = kelvin / 100f;
         float red;
         float green;

@@ -1,114 +1,152 @@
 package com.kitastudio.scene;
 
 import com.jme3.asset.AssetManager;
+import com.jme3.material.Material;
+import com.jme3.math.Vector4f;
 import com.jme3.renderer.Camera;
-import com.jme3.renderer.RenderManager;
-import com.jme3.renderer.ViewPort;
 import com.jme3.renderer.queue.RenderQueue.Bucket;
+import com.jme3.renderer.queue.RenderQueue.ShadowMode;
+import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
+import com.jme3.scene.Spatial.CullHint;
+import com.jme3.scene.shape.Quad;
 import com.jme3.texture.Image;
 import com.jme3.texture.Texture2D;
-import com.jme3.ui.Picture;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * A flat picture drawn behind the whole 3D scene, like a printed backdrop in a studio.
- * It is drawn in its own view before the main one, so the props always appear in front of it.
+ * A picture behind everything in the shot, like a printed backdrop in a studio: one of the premade ones,
+ * one the user imported, or none (plain studio black).
  *
- * Every imported picture is kept in a small library, so the user can switch between them;
- * one (or none) is shown at a time.
+ * It is drawn as part of the 3D scene, in the "sky" layer that always sits behind every object, so the
+ * picture effects apply to it too. The picture is cropped to cover the view without stretching.
  */
 public class Backdrop {
 
     private final AssetManager assetManager;
     private final Camera mainCamera;
-    private final Node node = new Node("Backdrop");
-    private final Picture picture = new Picture("BackdropPicture");
-    private final List<BackdropImage> library = new ArrayList<>();
-    private BackdropImage current;
+    private final Node scene;
+    private final Geometry screen;
+    private final Material material;
+    private final List<BackdropImage> imported = new ArrayList<>();
+    // Premade pictures are loaded the first time they are shown, then kept.
+    private final Map<PremadeBackdrop, Texture2D> premadeTextures = new EnumMap<>(PremadeBackdrop.class);
+    // Reused when the view changes size.
+    private final Vector4f crop = new Vector4f(1, 1, 0, 0);
 
-    public Backdrop(AssetManager assetManager, RenderManager renderManager, ViewPort mainView) {
+    private Texture2D shownTexture;
+    private PremadeBackdrop shownPremade;
+    private BackdropImage shownImported;
+
+    public Backdrop(AssetManager assetManager, Node scene, Camera mainCamera) {
         this.assetManager = assetManager;
-        this.mainCamera = mainView.getCamera();
+        this.scene = scene;
+        this.mainCamera = mainCamera;
 
-        // The Gui bucket draws flat, in pixels, ignoring the 3D camera.
-        node.setQueueBucket(Bucket.Gui);
-        ViewPort backgroundView = renderManager.createPreView("Backdrop", mainCamera.clone());
-        backgroundView.setClearFlags(true, true, true);
-        backgroundView.attachScene(node);
-
-        // The main view must not wipe the colour the backdrop just drew; it still clears depth.
-        mainView.setClearFlags(false, true, true);
-        refresh();
+        material = new Material(assetManager, "MatDefs/Backdrop.j3md");
+        screen = new Geometry("Backdrop", new Quad(2, 2));
+        screen.setMaterial(material);
+        // The sky layer is drawn behind everything else.
+        screen.setQueueBucket(Bucket.Sky);
+        // The shader puts it in front of the camera wherever the camera looks, so never skip drawing it.
+        screen.setCullHint(CullHint.Never);
+        screen.setShadowMode(ShadowMode.Off);
     }
 
-    /** Adds a picture to the library and shows it. */
+    /** Shows one of the premade backdrops. */
+    public void show(PremadeBackdrop premade) {
+        Texture2D texture = premadeTextures.computeIfAbsent(premade, key -> key.load(assetManager));
+        display(texture);
+        shownPremade = premade;
+    }
+
+    /** Adds an imported picture to the library and shows it. */
     public BackdropImage add(String name, Image image) {
         BackdropImage added = new BackdropImage(name, new Texture2D(image));
-        library.add(added);
+        imported.add(added);
         show(added);
         return added;
     }
 
-    /** Shows a picture from the library behind the scene, or nothing (plain studio black) when null. */
+    /** Shows a picture the user imported earlier. */
     public void show(BackdropImage image) {
-        current = image;
-        if (image == null) {
-            picture.removeFromParent();
-        } else {
-            picture.setTexture(assetManager, image.texture, false);
-            node.attachChild(picture);
-            fitView();
-        }
-        refresh();
+        display(image.texture);
+        shownImported = image;
     }
 
-    /** Takes a picture out of the library; if it was showing, the backdrop goes back to plain black. */
+    /** Shows no picture: plain studio black. */
+    public void showNone() {
+        screen.removeFromParent();
+        shownTexture = null;
+        shownPremade = null;
+        shownImported = null;
+    }
+
+    /** Takes an imported picture out of the library; if it was showing, the backdrop goes back to black. */
     public void remove(BackdropImage image) {
-        library.remove(image);
-        if (image == current) {
-            show(null);
+        imported.remove(image);
+        if (image == shownImported) {
+            showNone();
         }
     }
 
-    /** The imported pictures, in the order they were added. */
-    public List<BackdropImage> getAll() {
-        return Collections.unmodifiableList(library);
+    /** The pictures the user imported, in the order they were added. */
+    public List<BackdropImage> getImported() {
+        return Collections.unmodifiableList(imported);
     }
 
-    /** The picture showing now, or null for none. */
-    public BackdropImage getCurrent() {
-        return current;
+    public boolean isShowing(PremadeBackdrop premade) {
+        return premade == shownPremade;
+    }
+
+    public boolean isShowing(BackdropImage image) {
+        return image == shownImported;
+    }
+
+    public boolean isEmpty() {
+        return shownTexture == null;
     }
 
     /**
-     * Scales the picture so it covers the part of the window the 3D view uses, cropping the edges
-     * that stick out, like "cover" on a phone wallpaper. Call again whenever the 3D view changes size,
-     * for example when the sidebar opens or closes.
+     * Crops the picture so it covers the 3D view without stretching, like "cover" on a phone wallpaper.
+     * Call again whenever the view changes shape (docks opened or closed, window resized).
      */
     public void fitView() {
-        if (current == null) {
+        if (shownTexture == null) {
             return;
         }
-        Image image = current.texture.getImage();
-        float viewLeft = mainCamera.getViewPortLeft() * mainCamera.getWidth();
         float viewWidth = (mainCamera.getViewPortRight() - mainCamera.getViewPortLeft()) * mainCamera.getWidth();
-        float viewHeight = mainCamera.getHeight();
-        float scale = Math.max(viewWidth / image.getWidth(), viewHeight / image.getHeight());
-        float width = image.getWidth() * scale;
-        float height = image.getHeight() * scale;
-        picture.setWidth(width);
-        picture.setHeight(height);
-        // Anything sticking out to the left ends up under the sidebar.
-        picture.setPosition(viewLeft + (viewWidth - width) / 2f, (viewHeight - height) / 2f);
-        refresh();
+        float viewHeight = (mainCamera.getViewPortTop() - mainCamera.getViewPortBottom()) * mainCamera.getHeight();
+        if (viewWidth <= 0 || viewHeight <= 0) {
+            return;
+        }
+        Image image = shownTexture.getImage();
+        float viewShape = viewWidth / viewHeight;
+        float pictureShape = (float) image.getWidth() / image.getHeight();
+        if (pictureShape > viewShape) {
+            // The picture is wider than the view: show its middle part, full height.
+            float part = viewShape / pictureShape;
+            crop.set(part, 1f, (1f - part) / 2f, 0f);
+        } else {
+            // The picture is taller than the view: show its middle part, full width.
+            float part = pictureShape / viewShape;
+            crop.set(1f, part, 0f, (1f - part) / 2f);
+        }
+        material.setVector4("Crop", crop);
     }
 
-    // Extra views are not updated by the application, so the node must be refreshed after each change.
-    private void refresh() {
-        node.updateLogicalState(0f);
-        node.updateGeometricState();
+    private void display(Texture2D texture) {
+        shownTexture = texture;
+        shownPremade = null;
+        shownImported = null;
+        material.setTexture("ColorMap", texture);
+        if (screen.getParent() == null) {
+            scene.attachChild(screen);
+        }
+        fitView();
     }
 }

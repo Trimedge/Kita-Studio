@@ -1,0 +1,351 @@
+package com.kitastudio.ui;
+
+import com.jme3.app.Application;
+import com.jme3.app.SimpleApplication;
+import com.jme3.app.state.BaseAppState;
+import com.jme3.math.Vector3f;
+import com.jme3.scene.Node;
+import com.jme3.system.AppSettings;
+import com.kitastudio.camera.AspectRatio;
+import com.kitastudio.camera.PostProcessing;
+import com.kitastudio.camera.Quality;
+import com.kitastudio.camera.StudioCamera;
+import com.kitastudio.io.PhotoExporter;
+import com.kitastudio.io.SettingsStore;
+import com.kitastudio.lights.Lights;
+import com.kitastudio.lights.StudioLight;
+import com.kitastudio.scene.Backdrop;
+import com.kitastudio.scene.Floor;
+import com.kitastudio.scene.Prop;
+import com.kitastudio.scene.Props;
+import com.simsilica.lemur.Axis;
+import com.simsilica.lemur.Button;
+import com.simsilica.lemur.Container;
+import com.simsilica.lemur.FillMode;
+import com.simsilica.lemur.Label;
+import com.simsilica.lemur.Panel;
+import com.simsilica.lemur.component.SpringGridLayout;
+import com.simsilica.lemur.event.DefaultMouseListener;
+import com.simsilica.lemur.event.MouseEventControl;
+import java.io.File;
+
+/**
+ * The studio's interface, laid out like the docked panels of Krita or Adobe's apps:
+ * a bar along the top (framing and export), an icon rail on the left that opens the library dock
+ * (objects, backdrops, lighting, settings), an inspector dock on the right (the scene, the selected
+ * item's properties, camera and effects), a status bar at the bottom, and the 3D view in the middle.
+ * Both docks can be folded away. Everything rearranges itself when the window changes size.
+ *
+ * It only calls the other parts; it never touches engine lights, nodes or materials (AGENTS.md rule 1).
+ */
+public class Workspace extends BaseAppState {
+
+    private static final float TOP_BAR = 52f;
+    private static final float STATUS_BAR = 28f;
+    private static final float RAIL = 56f;
+    private static final float LIBRARY = 300f;
+    private static final float INSPECTOR = 330f;
+    private static final float FOLDED_INSPECTOR = 40f;
+    // Docks sit in front of the framing aids.
+    private static final float DOCK_DEPTH = 10f;
+
+    final Props props;
+    final Lights lights;
+    final StudioCamera camera;
+    final PostProcessing post;
+    final Backdrop backdrop;
+    final Floor floor;
+    private final PhotoExporter exporter;
+    private final AppSettings settings;
+    private Quality quality;
+
+    FileDialogs files;
+    private Node gui;
+    private Container topBar;
+    private Container statusBar;
+    private Container rail;
+    private Container inspectorStrip;
+    private Label status;
+    private FramingOverlay framing;
+    private LibraryDock library;
+    private InspectorDock inspector;
+    private Container aspectChoice;
+    private Container gridSlot;
+    private boolean libraryOpen = true;
+    private boolean inspectorOpen = true;
+    private int lastWidth;
+    private int lastHeight;
+
+    // The one item the inspector shows: a Prop, a StudioLight, or nothing.
+    private Object selected;
+
+    public Workspace(Props props, Lights lights, StudioCamera camera, PostProcessing post, Backdrop backdrop,
+                     Floor floor, PhotoExporter exporter, AppSettings settings) {
+        this.props = props;
+        this.lights = lights;
+        this.camera = camera;
+        this.post = post;
+        this.backdrop = backdrop;
+        this.floor = floor;
+        this.exporter = exporter;
+        this.settings = settings;
+        this.quality = Quality.readFrom(settings);
+    }
+
+    /** The light the keyboard moves: the selected item if it is a light, otherwise none. */
+    public StudioLight getSelectedLight() {
+        return selected instanceof StudioLight light ? light : null;
+    }
+
+    @Override
+    protected void initialize(Application app) {
+        files = new FileDialogs(app);
+        gui = ((SimpleApplication) app).getGuiNode();
+        // The style (fonts, colours, shapes) must exist before the first element is created.
+        StudioStyle.apply(app.getAssetManager());
+
+        framing = new FramingOverlay(gui);
+        buildTopBar();
+        buildStatusBar();
+        library = new LibraryDock(this);
+        rail = library.buildRail();
+        inspector = new InspectorDock(this);
+        buildInspectorStrip();
+        for (Panel panel : new Panel[] {topBar, statusBar, rail, library.panel(), inspector.panel(), inspectorStrip}) {
+            // Clicks on any dock or bar stop there, so they never turn the camera behind it.
+            MouseEventControl.addListenersToSpatial(panel, new DefaultMouseListener());
+        }
+
+        applyQuality(quality);
+        select(props.getAll().isEmpty() ? null : props.getAll().get(0));
+    }
+
+    // ----- Bars -----
+
+    private void buildTopBar() {
+        topBar = new Container(new SpringGridLayout(Axis.X, Axis.Y, FillMode.First, FillMode.None),
+                StudioStyle.TOP_BAR);
+        Container titles = topBar.addChild(new Container());
+        titles.addChild(new Label("Kita Studio", StudioStyle.TITLE));
+
+        Label frame = topBar.addChild(new Label("Frame", StudioStyle.HINT));
+        frame.setIcon(Icons.component(Icon.CROP, StudioStyle.MUTED));
+        aspectChoice = topBar.addChild(new Container(
+                new SpringGridLayout(Axis.X, Axis.Y, FillMode.Even, FillMode.Even), StudioStyle.TAB_BAR));
+        AspectRatio[] ratios = AspectRatio.values();
+        String[] names = new String[ratios.length];
+        for (int i = 0; i < ratios.length; i++) {
+            names[i] = ratios[i].getDisplayName();
+        }
+        Widgets.options(aspectChoice, names, 0, index -> {
+            framing.setAspect(ratios[index]);
+            layout();
+        });
+
+        // The grid toggle lives in its own slot, so it can be swapped for one in the other look in place.
+        gridSlot = topBar.addChild(new Container());
+        showGridToggle();
+
+        Button export = topBar.addChild(Widgets.button(Icon.DOWNLOAD, "Export", StudioStyle.PRIMARY));
+        export.addClickCommands(source -> files.savePhoto(this::export));
+    }
+
+    // The rule-of-thirds button: purple while the grid shows.
+    private void showGridToggle() {
+        gridSlot.clearChildren();
+        Button toggle = gridSlot.addChild(Widgets.button(Icon.GRID, "Thirds",
+                framing.isGridOn() ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
+        toggle.addClickCommands(source -> {
+            framing.setGrid(!framing.isGridOn());
+            showGridToggle();
+            layout();
+        });
+    }
+
+    private void buildStatusBar() {
+        statusBar = new Container(new SpringGridLayout(Axis.X, Axis.Y, FillMode.First, FillMode.None),
+                StudioStyle.STATUS_BAR);
+        status = statusBar.addChild(new Label("Ready", StudioStyle.HINT));
+        statusBar.addChild(new Label(
+                "W A S D move  \u00B7  arrows look  \u00B7  J L I K U O move the selected light", StudioStyle.HINT));
+    }
+
+    // What the inspector folds into: a slim strip with a button to open it again.
+    private void buildInspectorStrip() {
+        inspectorStrip = new Container(StudioStyle.DOCK);
+        Button open = inspectorStrip.addChild(Widgets.iconButton(Icon.PANEL_RIGHT_OPEN));
+        open.addClickCommands(source -> setInspectorOpen(true));
+    }
+
+    // ----- Shared services for the docks -----
+
+    void status(String message) {
+        status.setText(message);
+    }
+
+    Object selected() {
+        return selected;
+    }
+
+    /** Shows {@code item} (a Prop, a StudioLight, or null) in the inspector and marks it in the scene list. */
+    void select(Object item) {
+        selected = item;
+        inspector.showSelection();
+    }
+
+    /** Call after anything is added to or removed from the scene. */
+    void sceneChanged() {
+        if (selected instanceof Prop prop && !props.getAll().contains(prop)
+                || selected instanceof StudioLight light && !lights.getAll().contains(light)) {
+            selected = null;
+        }
+        inspector.showSelection();
+    }
+
+    Quality quality() {
+        return quality;
+    }
+
+    /** Changes the preview quality right away and remembers it for next time. */
+    void setQuality(Quality newQuality) {
+        quality = newQuality;
+        quality.writeTo(settings);
+        SettingsStore.save(settings);
+        applyQuality(quality);
+    }
+
+    AppSettings settings() {
+        return settings;
+    }
+
+    /** Applies new window settings (size, full screen, vertical sync) by restarting the display. */
+    void applyDisplay() {
+        SettingsStore.save(settings);
+        getApplication().setSettings(settings);
+        getApplication().restart();
+        status("Display settings applied");
+    }
+
+    void setLibraryOpen(boolean open) {
+        libraryOpen = open;
+        layout();
+    }
+
+    boolean isLibraryOpen() {
+        return libraryOpen;
+    }
+
+    void setInspectorOpen(boolean open) {
+        inspectorOpen = open;
+        layout();
+    }
+
+    void setFrameRateShown(boolean shown) {
+        ((SimpleApplication) getApplication()).setDisplayFps(shown);
+    }
+
+    // Shadow detail goes to the lights; edge smoothing to the picture processing (AGENTS.md rule 5).
+    private void applyQuality(Quality q) {
+        lights.setShadowDetail(q.getShadowMapSize(), q.hasSmoothShadowEdges());
+        post.setAntiAliasing(q.hasAntiAliasing());
+    }
+
+    // ----- Export -----
+
+    // Runs on the engine thread. Exports always use full quality (AGENTS.md rule 5): switch to High for the
+    // frame that is captured, then straight back to the chosen preview quality.
+    private void export(File file) {
+        status("Exporting\u2026");
+        Quality preview = quality;
+        applyQuality(Quality.HIGH);
+        exporter.export(file, framing.getCrop(),
+                () -> getApplication().enqueue(() -> applyQuality(preview)),
+                message -> getApplication().enqueue(() -> status(message)));
+    }
+
+    // ----- Layout -----
+
+    @Override
+    public void update(float tpf) {
+        // The window can be resized at any time; rearrange the docks when it is.
+        int width = getApplication().getCamera().getWidth();
+        int height = getApplication().getCamera().getHeight();
+        if (width != lastWidth || height != lastHeight) {
+            lastWidth = width;
+            lastHeight = height;
+            layout();
+        }
+        inspector.update();
+        library.update();
+    }
+
+    /** Places every bar and dock for the current window size, then fits the 3D view into the space left. */
+    void layout() {
+        float width = getApplication().getCamera().getWidth();
+        float height = getApplication().getCamera().getHeight();
+        float middleHeight = height - TOP_BAR - STATUS_BAR;
+        if (width <= 0 || middleHeight <= 0) {
+            return;
+        }
+
+        place(topBar, 0, height, width, TOP_BAR);
+        place(statusBar, 0, STATUS_BAR, width, STATUS_BAR);
+        place(rail, 0, height - TOP_BAR, RAIL, middleHeight);
+        library.markRail();
+
+        float viewLeft = RAIL;
+        if (libraryOpen) {
+            place(library.panel(), RAIL, height - TOP_BAR, LIBRARY, middleHeight);
+            viewLeft += LIBRARY;
+        } else {
+            library.panel().removeFromParent();
+        }
+
+        float viewRight;
+        if (inspectorOpen) {
+            inspectorStrip.removeFromParent();
+            place(inspector.panel(), width - INSPECTOR, height - TOP_BAR, INSPECTOR, middleHeight);
+            viewRight = width - INSPECTOR;
+        } else {
+            inspector.panel().removeFromParent();
+            place(inspectorStrip, width - FOLDED_INSPECTOR, height - TOP_BAR, FOLDED_INSPECTOR, middleHeight);
+            viewRight = width - FOLDED_INSPECTOR;
+        }
+
+        float left = viewLeft / width;
+        float right = viewRight / width;
+        float bottom = STATUS_BAR / height;
+        float top = (height - TOP_BAR) / height;
+        post.changeView(() -> camera.setViewArea(left, right, bottom, top));
+        // Restarting the picture processing resets the picture's shape; set the lens again.
+        camera.setFocalLength(camera.getFocalLength());
+        backdrop.fitView();
+        framing.layout(viewLeft, STATUS_BAR, viewRight - viewLeft, middleHeight);
+    }
+
+    // Lemur panels hang down from their top-left corner; y counts up from the bottom of the window.
+    private void place(Panel panel, float x, float top, float panelWidth, float panelHeight) {
+        panel.setPreferredSize(new Vector3f(panelWidth, panelHeight, 0));
+        panel.setLocalTranslation(x, top, DOCK_DEPTH);
+        if (panel.getParent() == null) {
+            gui.attachChild(panel);
+        }
+    }
+
+    @Override
+    protected void onEnable() {
+        layout();
+    }
+
+    @Override
+    protected void onDisable() {
+        for (Panel panel : new Panel[] {topBar, statusBar, rail, library.panel(), inspector.panel(), inspectorStrip}) {
+            panel.removeFromParent();
+        }
+    }
+
+    @Override
+    protected void cleanup(Application app) {
+        // Nothing to release; the panels are detached in onDisable.
+    }
+}

@@ -1,13 +1,14 @@
 package com.kitastudio.ui;
 
 import com.jme3.system.AppSettings;
+import com.kitastudio.camera.Quality;
+import com.kitastudio.io.SettingsStore;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
-import java.awt.DisplayMode;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GraphicsEnvironment;
 import java.awt.GridLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -16,7 +17,6 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.function.IntConsumer;
-import java.util.prefs.BackingStoreException;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -29,16 +29,15 @@ import javax.swing.SwingUtilities;
 /**
  * The window shown before the studio opens, in place of the engine's own settings dialog.
  * On the left: recent scenes (saving scenes comes in a later version, so this is empty for now).
- * On the right: window size, full screen and vertical sync. The choices are remembered for next time.
+ * On the right: window size, full screen, vertical sync and quality. The choices are remembered for next
+ * time, and can also be changed later in the studio's Settings dock. The window can be resized.
  *
  * It runs before the engine starts, so it can be plain Swing without worrying about the engine's thread.
  */
 public final class LaunchWindow {
 
-    // Where the choices are stored between runs (Java Preferences, handled by the engine's AppSettings).
-    private static final String PREFERENCES_KEY = "KitaStudio";
-    // The sidebar and a usable 3D view need at least 1280 x 720.
-    private static final int[][] WINDOW_SIZES = {{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}};
+    // Small enough for a laptop screen; the settings card stretches when the window grows.
+    private static final Dimension MINIMUM_SIZE = new Dimension(680, 560);
 
     private final CompletableFuture<AppSettings> result;
     private final AppSettings settings;
@@ -47,8 +46,8 @@ public final class LaunchWindow {
 
     private LaunchWindow(CompletableFuture<AppSettings> result) {
         this.result = result;
-        this.settings = loadSettings();
-        this.sizes = sizesThatFit();
+        this.settings = SettingsStore.load();
+        this.sizes = SettingsStore.windowSizesThatFit();
         build();
     }
 
@@ -72,6 +71,8 @@ public final class LaunchWindow {
 
     private void show() {
         frame.pack();
+        frame.setMinimumSize(MINIMUM_SIZE);
+        frame.setSize(Math.max(frame.getWidth(), MINIMUM_SIZE.width), Math.max(frame.getHeight(), MINIMUM_SIZE.height));
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
     }
@@ -87,7 +88,8 @@ public final class LaunchWindow {
         root.add(buildButtonBar(), BorderLayout.SOUTH);
 
         frame.setContentPane(root);
-        frame.setResizable(false);
+        // The left column keeps its width; the settings card in the middle takes the extra room.
+        frame.setResizable(true);
         // Closing the window means "quit", not "open the studio".
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
@@ -142,6 +144,18 @@ public final class LaunchWindow {
         card.add(options(new String[] {"On", "Off"}, settings.isVSync() ? 0 : 1, 2,
                 index -> settings.setVSync(index == 0)));
         card.add(label("On stops tearing; off can feel smoother on fast screens.",
+                LaunchStyle.regular(12f), LaunchStyle.MUTED));
+        card.add(Box.createVerticalStrut(14));
+
+        card.add(label("Quality", LaunchStyle.medium(13f), LaunchStyle.INK));
+        Quality[] qualities = Quality.values();
+        String[] qualityNames = new String[qualities.length];
+        for (int i = 0; i < qualities.length; i++) {
+            qualityNames[i] = qualities[i].getDisplayName();
+        }
+        card.add(options(qualityNames, Quality.readFrom(settings).ordinal(), qualities.length,
+                index -> qualities[index].writeTo(settings)));
+        card.add(label("Shadow detail and edge smoothing. Low suits laptops; exports always use High.",
                 LaunchStyle.regular(12f), LaunchStyle.MUTED));
         return card;
     }
@@ -208,44 +222,9 @@ public final class LaunchWindow {
     // ----- Settings -----
 
     private void openStudio() {
-        try {
-            settings.save(PREFERENCES_KEY);
-        } catch (BackingStoreException e) {
-            // Not being able to remember the choices is no reason to stop the user from working.
-            System.err.println("Could not save launch settings: " + e.getMessage());
-        }
+        SettingsStore.save(settings);
         frame.dispose();
         result.complete(settings);
-    }
-
-    // Starts from the engine's defaults, then the choices from last time, then the studio's fixed settings.
-    private static AppSettings loadSettings() {
-        AppSettings loaded = new AppSettings(true);
-        loaded.setResolution(1280, 720);
-        loaded.setVSync(true);
-        try {
-            loaded.load(PREFERENCES_KEY);
-        } catch (BackingStoreException e) {
-            System.err.println("Could not read launch settings: " + e.getMessage());
-        }
-        loaded.setTitle("Kita Studio");
-        // On Linux Wayland desktops, run the window through XWayland, where keyboard focus and mouse-look
-        // are more reliable. Has no effect on Windows or macOS.
-        loaded.setX11PlatformPreferred(true);
-        return loaded;
-    }
-
-    // Only offer sizes that fit on this screen; 1280 x 720 is always offered as the minimum.
-    private static List<int[]> sizesThatFit() {
-        DisplayMode screen = GraphicsEnvironment.getLocalGraphicsEnvironment()
-                .getDefaultScreenDevice().getDisplayMode();
-        List<int[]> fitting = new ArrayList<>();
-        for (int[] size : WINDOW_SIZES) {
-            if (fitting.isEmpty() || (size[0] <= screen.getWidth() && size[1] <= screen.getHeight())) {
-                fitting.add(size);
-            }
-        }
-        return fitting;
     }
 
     private int savedSizeIndex() {

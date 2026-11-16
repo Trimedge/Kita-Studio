@@ -56,11 +56,12 @@ public class StudioCamera {
     }
 
     /**
-     * Keeps the 3D view to the right of a sidebar. {@code left} is the share of the window width
-     * the sidebar takes, from 0 to 1. The picture is reshaped so nothing looks stretched.
+     * Keeps the 3D view inside the space the docks and bars leave free. Each edge is a share of the
+     * window from 0 to 1 (left/right across, bottom/top up). The picture is reshaped so nothing looks
+     * stretched; call again after the window changes size.
      */
-    public void setViewArea(float left) {
-        camera.setViewPort(left, 1f, 0f, 1f);
+    public void setViewArea(float left, float right, float bottom, float top) {
+        camera.setViewPort(left, right, bottom, top);
         setFocalLength(focalLength);
     }
 

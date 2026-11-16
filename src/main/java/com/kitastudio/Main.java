@@ -2,29 +2,27 @@ package com.kitastudio;
 
 import com.jme3.app.SimpleApplication;
 import com.jme3.light.AmbientLight;
-import com.jme3.material.Material;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
-import com.jme3.renderer.queue.RenderQueue.ShadowMode;
-import com.jme3.scene.Geometry;
-import com.jme3.scene.shape.Box;
 import com.jme3.system.AppSettings;
+import com.kitastudio.camera.PostProcessing;
 import com.kitastudio.camera.StudioCamera;
-import com.kitastudio.io.PngExporter;
+import com.kitastudio.io.PhotoExporter;
 import com.kitastudio.lights.Equipment;
 import com.kitastudio.lights.Lights;
 import com.kitastudio.scene.Backdrop;
 import com.kitastudio.scene.BuiltInModel;
+import com.kitastudio.scene.Floor;
 import com.kitastudio.scene.Props;
 import com.kitastudio.ui.CameraKeys;
 import com.kitastudio.ui.LaunchWindow;
 import com.kitastudio.ui.LightKeyControls;
-import com.kitastudio.ui.Sidebar;
+import com.kitastudio.ui.Workspace;
 import com.simsilica.lemur.GuiGlobals;
 
 /**
- * Starts Kita Studio: builds the stage, creates each part of the program and connects them.
- * One glTF model stands on a shadowed floor; the sidebar controls props, lights, camera and export.
+ * Starts Kita Studio: shows the launch window, builds the stage, creates each part of the program and
+ * connects them. The docked workspace then controls objects, backdrops, lights, camera, effects and export.
  */
 public class Main extends SimpleApplication {
 
@@ -47,41 +45,33 @@ public class Main extends SimpleApplication {
 
     @Override
     public void simpleInitApp() {
-        addFloor();
-        // Files in src/main/resources are on the classpath, where assetManager looks.
+        placeCamera();
+        addAmbientLight();
+
+        // The stage.
+        Floor floor = new Floor(assetManager, rootNode);
+        Backdrop backdrop = new Backdrop(assetManager, rootNode, cam);
         Props props = new Props(assetManager, rootNode);
         // The bust first: it is the model for portrait lighting practice.
         props.add(BuiltInModel.MARBLE_BUST);
-        addAmbientLight();
-        placeCamera();
 
-        Backdrop backdrop = new Backdrop(assetManager, renderManager, viewPort);
+        // The picture processing comes first in the view's list, then the exporter, so the exporter copies
+        // the finished picture with shadows and effects.
+        PostProcessing post = new PostProcessing(assetManager, renderManager, viewPort);
+        PhotoExporter exporter = new PhotoExporter();
+        exporter.attachTo(viewPort);
+
         StudioCamera studioCamera = new StudioCamera(cam, flyCam);
-        Lights lights = new Lights(assetManager, rootNode, viewPort, SUBJECT_CENTRE);
+        Lights lights = new Lights(assetManager, rootNode, post, SUBJECT_CENTRE);
         // One softbox to start with: front-left of the subject, 3.5 m up, 4 m away.
         lights.add(Equipment.SOFTBOX, -45f, 3.5f, 4f, 0f, true);
-        PngExporter exporter = new PngExporter();
-        exporter.attachTo(viewPort);
 
         // Lemur must be initialised before any Lemur element is created; it sets up styles and input.
         GuiGlobals.initialize(this);
-        Sidebar sidebar = new Sidebar(props, lights, studioCamera, backdrop, exporter);
-        stateManager.attach(sidebar);
+        Workspace workspace = new Workspace(props, lights, studioCamera, post, backdrop, floor, exporter, settings);
+        stateManager.attach(workspace);
         stateManager.attach(new CameraKeys(studioCamera));
-        new LightKeyControls(inputManager, lights, sidebar::getSelected);
-    }
-
-    private void addFloor() {
-        // A very flat box works as a floor; its top surface sits at height 0.
-        Geometry floor = new Geometry("Floor", new Box(10, 0.05f, 10));
-        floor.setLocalTranslation(0, -0.05f, 0);
-        Material material = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
-        material.setBoolean("UseMaterialColors", true);
-        material.setColor("Diffuse", ColorRGBA.LightGray);
-        floor.setMaterial(material);
-        // The floor only needs to show shadows, not cast them.
-        floor.setShadowMode(ShadowMode.Receive);
-        rootNode.attachChild(floor);
+        new LightKeyControls(inputManager, lights, workspace::getSelectedLight);
     }
 
     private void addAmbientLight() {
@@ -97,7 +87,7 @@ public class Main extends SimpleApplication {
         cam.lookAt(SUBJECT_CENTRE, Vector3f.UNIT_Y);
         // The default fly camera speed is too fast for a small studio.
         flyCam.setMoveSpeed(5);
-        // Keep the mouse pointer free for the panel; hold the left button and drag to look around.
+        // Keep the mouse pointer free for the docks; hold the left button and drag to look around.
         flyCam.setDragToRotate(true);
         // The engine's debug counters would cover the shot; they never appear in exports anyway.
         setDisplayStatView(false);

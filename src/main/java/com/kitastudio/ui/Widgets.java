@@ -1,0 +1,106 @@
+package com.kitastudio.ui;
+
+import com.kitastudio.lights.Equipment;
+import com.simsilica.lemur.Axis;
+import com.simsilica.lemur.Button;
+import com.simsilica.lemur.Container;
+import com.simsilica.lemur.FillMode;
+import com.simsilica.lemur.Label;
+import com.simsilica.lemur.Panel;
+import com.simsilica.lemur.component.SpringGridLayout;
+import com.simsilica.lemur.style.ElementId;
+import java.util.function.IntConsumer;
+
+/**
+ * Small building blocks shared by the docks: cards, icon buttons, list rows and option switches,
+ * so every panel looks and behaves the same.
+ */
+final class Widgets {
+
+    private Widgets() {
+    }
+
+    /** A left-to-right row; the first child takes any spare width. */
+    static Container row() {
+        return new Container(new SpringGridLayout(Axis.X, Axis.Y, FillMode.First, FillMode.Even));
+    }
+
+    /** A left-to-right row whose children share the width equally. */
+    static Container evenRow() {
+        return new Container(new SpringGridLayout(Axis.X, Axis.Y, FillMode.Even, FillMode.Even));
+    }
+
+    /** A white card with a title, added to {@code parent}. */
+    static Container card(Container parent, String title) {
+        Container card = parent.addChild(new Container(StudioStyle.CARD));
+        card.addChild(new Label(title, StudioStyle.CARD_TITLE));
+        return card;
+    }
+
+    static Label hint(Container parent, String text) {
+        return parent.addChild(new Label(text, StudioStyle.HINT));
+    }
+
+    /** A small square button showing only an icon. */
+    static Button iconButton(Icon icon) {
+        Button button = new Button("", StudioStyle.ICON_BUTTON);
+        button.setIcon(Icons.component(icon, StudioStyle.MUTED));
+        return button;
+    }
+
+    /** A button with an icon before its text. */
+    static Button button(Icon icon, String text, ElementId look) {
+        Button button = new Button(text, look);
+        button.setIcon(Icons.component(icon, look == StudioStyle.PRIMARY ? StudioStyle.WHITE
+                : look == StudioStyle.CHOSEN ? StudioStyle.ACCENT : StudioStyle.INK));
+        return button;
+    }
+
+    /**
+     * A list row: an icon and a name to click (purple when chosen), and a bin icon to remove it.
+     * Pass a null {@code onRemove} for rows that cannot be removed.
+     */
+    static Panel listRow(Icon icon, String name, boolean chosen, Runnable onChoose, Runnable onRemove) {
+        Container row = row();
+        Button choose = row.addChild(button(icon, name, chosen ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
+        choose.addClickCommands(source -> onChoose.run());
+        if (onRemove != null) {
+            Button remove = row.addChild(iconButton(Icon.TRASH));
+            remove.addClickCommands(source -> onRemove.run());
+        }
+        return row;
+    }
+
+    /**
+     * A set of options where exactly one is picked, shown in purple, like a segmented switch.
+     * Clicking an option rebuilds the switch and tells {@code onPick} its index.
+     */
+    static void options(Container target, String[] names, int picked, IntConsumer onPick) {
+        target.clearChildren();
+        for (int i = 0; i < names.length; i++) {
+            int index = i;
+            Button option = target.addChild(new Button(names[i],
+                    i == picked ? StudioStyle.CHOSEN_SEGMENT : StudioStyle.SEGMENT));
+            option.addClickCommands(source -> {
+                options(target, names, index, onPick);
+                onPick.accept(index);
+            });
+        }
+    }
+
+    /** An {@link #options} switch inside a grey track, added to {@code parent}. */
+    static Container optionsTrack(Container parent) {
+        return parent.addChild(new Container(new SpringGridLayout(Axis.X, Axis.Y, FillMode.Even, FillMode.Even),
+                StudioStyle.TAB_BAR));
+    }
+
+    /** The icon that stands for a piece of lighting equipment. */
+    static Icon iconFor(Equipment equipment) {
+        return switch (equipment) {
+            case SOFTBOX -> Icon.SQUARE;
+            case SPOTLIGHT -> Icon.FLASHLIGHT;
+            case BARE_BULB -> Icon.LIGHTBULB;
+            case SUN -> Icon.SUN;
+        };
+    }
+}

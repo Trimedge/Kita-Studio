@@ -1,0 +1,349 @@
+package com.kitastudio.ui;
+
+import com.jme3.math.Vector2f;
+import com.jme3.texture.Texture;
+import com.jme3.texture.Texture2D;
+import com.jme3.texture.plugins.AWTLoader;
+import com.kitastudio.camera.Quality;
+import com.kitastudio.io.ImageImporter;
+import com.kitastudio.io.SettingsStore;
+import com.kitastudio.lights.Equipment;
+import com.kitastudio.lights.LightingSetup;
+import com.kitastudio.lights.StudioLight;
+import com.kitastudio.scene.BackdropImage;
+import com.kitastudio.scene.BuiltInModel;
+import com.kitastudio.scene.PremadeBackdrop;
+import com.kitastudio.scene.Prop;
+import com.simsilica.lemur.Axis;
+import com.simsilica.lemur.Button;
+import com.simsilica.lemur.Container;
+import com.simsilica.lemur.FillMode;
+import com.simsilica.lemur.HAlignment;
+import com.simsilica.lemur.Label;
+import com.simsilica.lemur.component.IconComponent;
+import com.simsilica.lemur.component.SpringGridLayout;
+import java.io.File;
+import java.io.IOException;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The left dock: a library of things to bring into the shot, opened from the icon rail beside it.
+ * Pages: Objects (built-in models and imports), Backdrops (premade and imported pictures),
+ * Lighting (equipment and classic setups) and Settings (quality and window).
+ */
+final class LibraryDock {
+
+    private enum Page {
+        OBJECTS("Objects", Icon.BOX),
+        BACKDROPS("Backdrops", Icon.IMAGE),
+        LIGHTING("Lighting", Icon.LIGHTBULB),
+        SETTINGS("Settings", Icon.SETTINGS);
+
+        final String title;
+        final Icon icon;
+
+        Page(String title, Icon icon) {
+            this.title = title;
+            this.icon = icon;
+        }
+    }
+
+    // Backdrop thumbnails: drawn at twice their screen size for sharpness.
+    private static final int THUMB_WIDTH = 144;
+    private static final int THUMB_HEIGHT = 80;
+
+    private final Workspace workspace;
+    private final Container panel;
+    private final Label title;
+    private final Container pageHolder;
+    private final Map<Page, Container> pages = new EnumMap<>(Page.class);
+    private final Map<PremadeBackdrop, Texture2D> thumbnails = new EnumMap<>(PremadeBackdrop.class);
+    private Container rail;
+    private Page page = Page.OBJECTS;
+
+    private Container studioThumbs;
+    private Container placeThumbs;
+    private ScrollingList importedBackdrops;
+    private Container stageChoice;
+    private Container floorChoice;
+    private Container sizeChoice;
+
+    LibraryDock(Workspace workspace) {
+        this.workspace = workspace;
+        panel = new Container(new SpringGridLayout(Axis.Y, Axis.X, FillMode.None, FillMode.Even), StudioStyle.DOCK);
+        Container header = panel.addChild(Widgets.row());
+        title = header.addChild(new Label("", StudioStyle.DOCK_TITLE));
+        Button fold = header.addChild(Widgets.iconButton(Icon.PANEL_LEFT_CLOSE));
+        fold.addClickCommands(source -> workspace.setLibraryOpen(false));
+        pageHolder = panel.addChild(new Container());
+
+        pages.put(Page.OBJECTS, buildObjects());
+        pages.put(Page.BACKDROPS, buildBackdrops());
+        pages.put(Page.LIGHTING, buildLighting());
+        pages.put(Page.SETTINGS, buildSettings());
+        showPage(Page.OBJECTS);
+    }
+
+    Container panel() {
+        return panel;
+    }
+
+    /** The column of big icons on the far left; each opens its page, clicking the open one folds the dock. */
+    Container buildRail() {
+        rail = new Container(new SpringGridLayout(Axis.Y, Axis.X, FillMode.None, FillMode.Even), StudioStyle.RAIL);
+        markRail();
+        return rail;
+    }
+
+    /** Redraws the rail so the open page's icon is purple. */
+    void markRail() {
+        rail.clearChildren();
+        for (Page each : Page.values()) {
+            boolean open = workspace.isLibraryOpen() && each == page;
+            Button button = rail.addChild(new Button("",
+                    open ? StudioStyle.CHOSEN_RAIL_BUTTON : StudioStyle.RAIL_BUTTON));
+            button.setIcon(Icons.component(each.icon, open ? StudioStyle.ACCENT : StudioStyle.MUTED));
+            button.addClickCommands(source -> {
+                if (workspace.isLibraryOpen() && page == each) {
+                    workspace.setLibraryOpen(false);
+                } else {
+                    showPage(each);
+                    workspace.setLibraryOpen(true);
+                }
+            });
+        }
+    }
+
+    void update() {
+        importedBackdrops.update();
+    }
+
+    private void showPage(Page newPage) {
+        page = newPage;
+        title.setText(newPage.title);
+        pageHolder.clearChildren();
+        pageHolder.addChild(pages.get(newPage));
+    }
+
+    // ----- Objects -----
+
+    private Container buildObjects() {
+        Container objects = new Container();
+        Container builtIn = Widgets.card(objects, "Built-in models");
+        Widgets.hint(builtIn, "Click to add; add as many as you like");
+        Container grid = builtIn.addChild(grid());
+        for (BuiltInModel model : BuiltInModel.values()) {
+            int index = model.ordinal();
+            Button add = grid.addChild(Widgets.button(Icon.PLUS, model.getDisplayName(), StudioStyle.BUTTON),
+                    index / 2, index % 2);
+            add.addClickCommands(source -> propAdded(workspace.props.add(model)));
+        }
+
+        Container yours = Widgets.card(objects, "Your models");
+        Button importModel = yours.addChild(Widgets.button(Icon.UPLOAD, "Import 3D model\u2026", StudioStyle.BUTTON));
+        importModel.addClickCommands(source -> workspace.files.openModel(this::importModel));
+        Widgets.hint(yours, "glTF, GLB or OBJ files");
+        Widgets.hint(yours, "Textures beside the file load too");
+        return objects;
+    }
+
+    private void propAdded(Prop prop) {
+        workspace.sceneChanged();
+        workspace.select(prop);
+        workspace.status("Added " + prop.getName());
+    }
+
+    // Runs on the engine thread (FileDialogs hands the file back with enqueue).
+    private void importModel(File file) {
+        try {
+            propAdded(workspace.props.importFile(file));
+        } catch (IOException e) {
+            workspace.status(e.getMessage());
+        }
+    }
+
+    // ----- Backdrops -----
+
+    private Container buildBackdrops() {
+        Container backdrops = new Container();
+        studioThumbs = Widgets.card(backdrops, "Studio paper").addChild(grid());
+        placeThumbs = Widgets.card(backdrops, "Places").addChild(grid());
+
+        Container yours = Widgets.card(backdrops, "Your pictures");
+        importedBackdrops = new ScrollingList(yours, 2);
+        Button importImage = yours.addChild(Widgets.button(Icon.IMAGE_PLUS, "Import picture\u2026", StudioStyle.BUTTON));
+        importImage.addClickCommands(source -> workspace.files.openImage(this::importBackdrop));
+
+        Container stage = Widgets.card(backdrops, "Stage");
+        stageChoice = stage.addChild(Widgets.row());
+        floorChoice = Widgets.optionsTrack(stage);
+        Widgets.options(floorChoice, new String[] {"Floor shown", "Floor hidden"}, 0,
+                index -> workspace.floor.setVisible(index == 0));
+        showBackdrops();
+        return backdrops;
+    }
+
+    // Redraws every backdrop choice so the one showing is outlined in purple.
+    private void showBackdrops() {
+        studioThumbs.clearChildren();
+        placeThumbs.clearChildren();
+        int studio = 0;
+        int place = 0;
+        for (PremadeBackdrop premade : PremadeBackdrop.values()) {
+            boolean studioPaper = premade.getCategory() == PremadeBackdrop.Category.STUDIO;
+            Container target = studioPaper ? studioThumbs : placeThumbs;
+            int index = studioPaper ? studio++ : place++;
+            target.addChild(thumbnail(premade), index / 3, index % 3);
+        }
+
+        List<BackdropImage> imported = workspace.backdrop.getImported();
+        if (imported.isEmpty()) {
+            importedBackdrops.show(1, index -> new Label("None imported yet", StudioStyle.HINT));
+        } else {
+            importedBackdrops.show(imported.size(), index -> {
+                BackdropImage image = imported.get(index);
+                return Widgets.listRow(Icon.IMAGE, image.getName(), workspace.backdrop.isShowing(image),
+                        () -> {
+                            workspace.backdrop.show(image);
+                            showBackdrops();
+                        },
+                        () -> {
+                            workspace.backdrop.remove(image);
+                            showBackdrops();
+                        });
+            });
+        }
+
+        stageChoice.clearChildren();
+        Button none = stageChoice.addChild(Widgets.button(Icon.CLOSE, "No backdrop",
+                workspace.backdrop.isEmpty() ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
+        none.addClickCommands(source -> {
+            workspace.backdrop.showNone();
+            showBackdrops();
+        });
+    }
+
+    // A small picture of a premade backdrop; clicking shows it.
+    private Button thumbnail(PremadeBackdrop premade) {
+        Button button = new Button("", workspace.backdrop.isShowing(premade) ? StudioStyle.CHOSEN_THUMB
+                : StudioStyle.THUMB);
+        Texture2D texture = thumbnails.computeIfAbsent(premade, this::makeThumbnail);
+        IconComponent picture = new IconComponent(texture, new Vector2f(0.5f, 0.5f), 0f, 0f, 0.01f, false);
+        picture.setHAlignment(HAlignment.Center);
+        button.setIcon(picture);
+        button.addClickCommands(source -> {
+            workspace.backdrop.show(premade);
+            workspace.status("Backdrop: " + premade.getDisplayName());
+            showBackdrops();
+        });
+        return button;
+    }
+
+    private Texture2D makeThumbnail(PremadeBackdrop premade) {
+        Texture2D texture = new Texture2D(new AWTLoader().load(premade.preview(THUMB_WIDTH, THUMB_HEIGHT), true));
+        texture.setMinFilter(Texture.MinFilter.BilinearNoMipMaps);
+        return texture;
+    }
+
+    // Runs on the engine thread (FileDialogs hands the file back with enqueue).
+    private void importBackdrop(File file) {
+        try {
+            workspace.backdrop.add(file.getName(), ImageImporter.load(file));
+            showBackdrops();
+            importedBackdrops.scrollTo(workspace.backdrop.getImported().size() - 1);
+            workspace.status("Backdrop: " + file.getName());
+        } catch (IOException e) {
+            workspace.status("Could not open: " + e.getMessage());
+        }
+    }
+
+    // ----- Lighting -----
+
+    private Container buildLighting() {
+        Container lighting = new Container();
+        Container equipment = Widgets.card(lighting, "Add a light");
+        Container grid = equipment.addChild(grid());
+        for (Equipment each : Equipment.values()) {
+            int index = each.ordinal();
+            Button add = grid.addChild(Widgets.button(Widgets.iconFor(each), each.getDisplayName(), StudioStyle.BUTTON),
+                    index / 2, index % 2);
+            add.addClickCommands(source -> {
+                StudioLight light = workspace.lights.add(each, -45f, 3f, 4f, 0f, true);
+                workspace.sceneChanged();
+                workspace.select(light);
+                workspace.status("Added a " + each.getDisplayName().toLowerCase());
+            });
+        }
+
+        Container setups = Widgets.card(lighting, "Classic setups");
+        Widgets.hint(setups, "Replaces the lights in the scene");
+        for (LightingSetup setup : LightingSetup.values()) {
+            Button apply = setups.addChild(Widgets.button(Icon.WAND, setup.getDisplayName(), StudioStyle.CHOICE));
+            apply.addClickCommands(source -> {
+                workspace.lights.apply(setup);
+                workspace.sceneChanged();
+                workspace.select(workspace.lights.getAll().get(0));
+                workspace.status(setup.getDisplayName() + " lighting: " + setup.getDescription());
+            });
+        }
+        return lighting;
+    }
+
+    // ----- Settings -----
+
+    private Container buildSettings() {
+        Container settingsPage = new Container();
+
+        Container quality = Widgets.card(settingsPage, "Quality");
+        Quality[] qualities = Quality.values();
+        String[] names = new String[qualities.length];
+        for (int i = 0; i < qualities.length; i++) {
+            names[i] = qualities[i].getDisplayName();
+        }
+        Widgets.options(Widgets.optionsTrack(quality), names, workspace.quality().ordinal(),
+                index -> workspace.setQuality(qualities[index]));
+        Widgets.hint(quality, "Shadow detail and edge smoothing.");
+        Widgets.hint(quality, "Exports always use High.");
+
+        Container window = Widgets.card(settingsPage, "Window");
+        sizeChoice = window.addChild(grid());
+        showSizes();
+        Widgets.options(Widgets.optionsTrack(window), new String[] {"Window", "Full screen"},
+                workspace.settings().isFullscreen() ? 1 : 0,
+                index -> workspace.settings().setFullscreen(index == 1));
+        Widgets.options(Widgets.optionsTrack(window), new String[] {"V-sync on", "V-sync off"},
+                workspace.settings().isVSync() ? 0 : 1,
+                index -> workspace.settings().setVSync(index == 0));
+        Button apply = window.addChild(Widgets.button(Icon.MONITOR, "Apply window settings", StudioStyle.PRIMARY));
+        apply.addClickCommands(source -> workspace.applyDisplay());
+        Widgets.hint(window, "You can also drag the window's edges.");
+
+        Container extras = Widgets.card(settingsPage, "Frame rate counter");
+        Widgets.options(Widgets.optionsTrack(extras), new String[] {"Hidden", "Shown"}, 0,
+                index -> workspace.setFrameRateShown(index == 1));
+        return settingsPage;
+    }
+
+    // Window sizes in a 2 x 2 grid, the current one in purple. Applied with "Apply window settings".
+    private void showSizes() {
+        sizeChoice.clearChildren();
+        List<int[]> sizes = SettingsStore.windowSizesThatFit();
+        for (int i = 0; i < sizes.size(); i++) {
+            int[] size = sizes.get(i);
+            boolean current = size[0] == workspace.settings().getWidth() && size[1] == workspace.settings().getHeight();
+            Button choose = sizeChoice.addChild(new Button(size[0] + " \u00D7 " + size[1],
+                    current ? StudioStyle.CHOSEN : StudioStyle.CHOICE), i / 2, i % 2);
+            choose.addClickCommands(source -> {
+                workspace.settings().setResolution(size[0], size[1]);
+                showSizes();
+            });
+        }
+    }
+
+    // A grid where children are placed with (row, column).
+    private static Container grid() {
+        return new Container(new SpringGridLayout(Axis.Y, Axis.X, FillMode.Even, FillMode.Even));
+    }
+}

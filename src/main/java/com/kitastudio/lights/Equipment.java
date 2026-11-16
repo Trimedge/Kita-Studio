@@ -9,6 +9,8 @@ public enum Equipment {
     SOFTBOX("Softbox", 2.5f),
     // Narrow, hard-edged beam with crisp shadows.
     SPOTLIGHT("Spotlight", 3f),
+    // A bulb with no modifier: light spreads in every direction and gives hard shadows.
+    BARE_BULB("Bare bulb", 2f),
     // Very far away, so its rays are parallel and its position only sets the angle.
     SUN("Sun", 1.2f);
 
