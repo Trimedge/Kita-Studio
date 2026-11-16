@@ -1,0 +1,39 @@
+# Kita Studio
+
+A desktop virtual photo studio. Put 3D models in front of a backdrop, light them with real photography gear (softboxes, spotlights, sun), frame the shot with a virtual camera, and export a picture.
+
+Lights are set the way photographers talk: power in stops, colour in Kelvin, lenses in millimetres.
+
+## Features
+
+- Built-in models (marble bust, camera, vase, apple) and your own glTF / GLB / OBJ files
+- Premade and imported backdrops, on a shadowed floor
+- Softbox, spotlight and sun lights, plus a three-point lighting preset
+- Focal length, exposure, white balance and crop shapes (1:1, 4:5, 3:2, 16:9)
+- 16 picture effects you can stack and reorder
+- PNG export at view size, HD or 4K
+- Scenes saved as `.kitas` files that bundle their models and pictures
+
+## Running
+
+Needs Java 21. On Linux, macOS or Windows:
+
+```sh
+./gradlew run      # start the studio
+./gradlew build    # compile and test
+```
+
+## Controls
+
+| Input | Action |
+|---|---|
+| Drag an object | Slide it across the floor |
+| Drag empty space / arrow keys | Look around |
+| W A S D, Q Z | Move the camera |
+| J L I K U O | Move the selected light |
+
+## Built with
+
+Java 21, [jMonkeyEngine](https://jmonkeyengine.org) 3.9, [Lemur](https://github.com/jMonkeyEngine-Contributions/Lemur) for the interface, [Lucide](https://lucide.dev) icons, the Inter font, and CC0 models and backdrops from [Poly Haven](https://polyhaven.com).
+
+The plan and feature list are in [`docs/product-spec.md`](docs/product-spec.md).
