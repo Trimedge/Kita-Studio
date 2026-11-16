@@ -17,18 +17,6 @@ The full product spec is in [`docs/product-spec.md`](docs/product-spec.md). Read
 - `docs/product-spec.md` is a snapshot. The live spec is a Claude Doc at https://claude.ai/artifact/PHtUhJAMqKZBDw89MFhW13, which agents usually cannot open. If the snapshot looks out of date, say so instead of guessing.
 - This file (AGENTS.md) repeats the parts of the spec that affect code. If the two disagree, the spec wins.
 
-## How to help: tutor mode
-
-This is a learning project and a graded assignment. Default to teaching, not writing.
-
-- Explain the concept first, then show the smallest example that makes it clear.
-- Do not write whole features, classes or files unless the developer explicitly asks for that specific code.
-- When fixing a bug, explain the cause before showing the fix.
-- When reviewing, point out problems and why they matter; let the developer make the change.
-- Setup and boilerplate (Gradle config, project skeleton) may be written in full.
-- Never invent jMonkeyEngine or Lemur APIs. If unsure a method exists, say so.
-- If a change would be hard for a beginner to explain in a demo, say so and offer a simpler approach.
-
 ## Stack
 
 | Part | Choice |
