@@ -4,10 +4,12 @@ import com.jme3.input.InputManager;
 import com.jme3.input.KeyInput;
 import com.jme3.input.controls.AnalogListener;
 import com.jme3.input.controls.KeyTrigger;
-import com.kitastudio.lights.KeyLight;
+import com.kitastudio.lights.Lights;
+import com.kitastudio.lights.StudioLight;
+import java.util.function.Supplier;
 
 /**
- * Moves the key light with the keyboard: J/L left and right, I/K away and closer, U/O up and down.
+ * Moves the selected light with the keyboard: J/L left and right, I/K away and closer, U/O up and down.
  * These keys are free; the fly camera already uses W, A, S, D, Q and Z.
  */
 public class LightKeyControls implements AnalogListener {
@@ -22,10 +24,12 @@ public class LightKeyControls implements AnalogListener {
     private static final String UP = "LightUp";
     private static final String DOWN = "LightDown";
 
-    private final KeyLight light;
+    private final Lights lights;
+    private final Supplier<StudioLight> selected;
 
-    public LightKeyControls(InputManager inputManager, KeyLight light) {
-        this.light = light;
+    public LightKeyControls(InputManager inputManager, Lights lights, Supplier<StudioLight> selected) {
+        this.lights = lights;
+        this.selected = selected;
         inputManager.addMapping(LEFT, new KeyTrigger(KeyInput.KEY_J));
         inputManager.addMapping(RIGHT, new KeyTrigger(KeyInput.KEY_L));
         inputManager.addMapping(AWAY, new KeyTrigger(KeyInput.KEY_I));
@@ -38,14 +42,18 @@ public class LightKeyControls implements AnalogListener {
     /** Called every frame while a key is held; for keys, value is the frame time in seconds. */
     @Override
     public void onAnalog(String name, float value, float tpf) {
+        StudioLight light = selected.get();
+        if (light == null) {
+            return;
+        }
         float step = SPEED * value;
         switch (name) {
-            case LEFT -> light.move(-step, 0, 0);
-            case RIGHT -> light.move(step, 0, 0);
-            case AWAY -> light.move(0, 0, -step);
-            case CLOSER -> light.move(0, 0, step);
-            case UP -> light.move(0, step, 0);
-            case DOWN -> light.move(0, -step, 0);
+            case LEFT -> lights.move(light, -step, 0, 0);
+            case RIGHT -> lights.move(light, step, 0, 0);
+            case AWAY -> lights.move(light, 0, 0, -step);
+            case CLOSER -> lights.move(light, 0, 0, step);
+            case UP -> lights.move(light, 0, step, 0);
+            case DOWN -> lights.move(light, 0, -step, 0);
             default -> { }
         }
     }

@@ -9,18 +9,22 @@ import com.jme3.renderer.queue.RenderQueue.ShadowMode;
 import com.jme3.scene.Geometry;
 import com.jme3.scene.Spatial;
 import com.jme3.scene.shape.Box;
-import com.kitastudio.lights.KeyLight;
+import com.kitastudio.camera.StudioCamera;
+import com.kitastudio.io.PngExporter;
+import com.kitastudio.lights.Equipment;
+import com.kitastudio.lights.Lights;
+import com.kitastudio.scene.Backdrop;
 import com.kitastudio.ui.LightKeyControls;
+import com.kitastudio.ui.StudioPanel;
 import com.simsilica.lemur.GuiGlobals;
-import com.simsilica.lemur.Label;
 
 /**
- * Starts Kita Studio. For now it shows one glTF model standing on a floor,
- * lit by a key light that casts shadows and moves with the keyboard, plus a Lemur label.
+ * Starts Kita Studio: builds the stage, creates each part of the program and connects them.
+ * One glTF model stands on a shadowed floor; the side panel controls lights, camera and export.
  */
 public class Main extends SimpleApplication {
 
-    // Where the subject stands; the key light always aims here.
+    // Where the subject stands; lights always aim here.
     private static final Vector3f SUBJECT_CENTRE = new Vector3f(0, 1, 0);
 
     public static void main(String[] args) {
@@ -33,11 +37,20 @@ public class Main extends SimpleApplication {
         addFloor();
         addModel();
         addAmbientLight();
-        KeyLight keyLight = new KeyLight(assetManager, rootNode, viewPort,
-                new Vector3f(-3, 4, 3), SUBJECT_CENTRE);
-        new LightKeyControls(inputManager, keyLight);
         placeCamera();
-        addTitleLabel();
+
+        Backdrop backdrop = new Backdrop(assetManager, renderManager, viewPort);
+        StudioCamera studioCamera = new StudioCamera(cam);
+        Lights lights = new Lights(assetManager, rootNode, viewPort, SUBJECT_CENTRE);
+        lights.add(Equipment.SOFTBOX, new Vector3f(-3, 4, 3), 0f, true);
+        PngExporter exporter = new PngExporter();
+        exporter.attachTo(viewPort);
+
+        // Lemur must be initialised before any Lemur element is created; it sets up styles and input.
+        GuiGlobals.initialize(this);
+        StudioPanel panel = new StudioPanel(lights, studioCamera, backdrop, exporter);
+        stateManager.attach(panel);
+        new LightKeyControls(inputManager, lights, panel::getSelected);
     }
 
     private void addFloor() {
@@ -72,19 +85,14 @@ public class Main extends SimpleApplication {
 
     private void placeCamera() {
         // Start a few metres back, slightly above, looking at the model.
-        cam.setLocation(new Vector3f(0, 2, 6));
+        cam.setLocation(new Vector3f(0, 2, 9));
         cam.lookAt(SUBJECT_CENTRE, Vector3f.UNIT_Y);
         // The default fly camera speed is too fast for a small studio.
         flyCam.setMoveSpeed(5);
-    }
-
-    private void addTitleLabel() {
-        // Lemur must be initialised before any Lemur element is created; it sets up styles and input.
-        GuiGlobals.initialize(this);
-
-        Label title = new Label("Kita Studio");
-        // guiNode uses pixels with (0, 0) at the bottom-left, and labels hang down from their top-left corner.
-        title.setLocalTranslation(10, cam.getHeight() - 10, 0);
-        guiNode.attachChild(title);
+        // Keep the mouse pointer free for the panel; hold the left button and drag to look around.
+        flyCam.setDragToRotate(true);
+        // The engine's debug counters would cover the shot; they never appear in exports anyway.
+        setDisplayStatView(false);
+        setDisplayFps(false);
     }
 }

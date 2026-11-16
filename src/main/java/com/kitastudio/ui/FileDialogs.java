@@ -1,0 +1,58 @@
+package com.kitastudio.ui;
+
+import com.jme3.app.Application;
+import java.io.File;
+import java.util.function.Consumer;
+import javax.swing.JFileChooser;
+import javax.swing.SwingUtilities;
+import javax.swing.filechooser.FileNameExtensionFilter;
+
+/**
+ * Open and save windows for files. They are Swing windows, so they run on Swing's thread,
+ * and the chosen file is handed back to the engine thread with app.enqueue (AGENTS.md rule 4).
+ */
+class FileDialogs {
+
+    private final Application app;
+    private File lastFolder = new File(System.getProperty("user.home"));
+
+    FileDialogs(Application app) {
+        this.app = app;
+    }
+
+    /** Lets the user pick a JPG or PNG; {@code onChosen} runs on the engine thread. */
+    void openImage(Consumer<File> onChosen) {
+        SwingUtilities.invokeLater(() -> {
+            JFileChooser chooser = new JFileChooser(lastFolder);
+            chooser.setDialogTitle("Choose a background image");
+            chooser.setFileFilter(new FileNameExtensionFilter("Images (JPG, PNG)", "jpg", "jpeg", "png"));
+            if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
+                handBack(chooser.getSelectedFile(), onChosen);
+            }
+        });
+    }
+
+    /** Lets the user pick where to save a PNG; {@code onChosen} runs on the engine thread. */
+    void savePng(Consumer<File> onChosen) {
+        SwingUtilities.invokeLater(() -> {
+            JFileChooser chooser = new JFileChooser(lastFolder);
+            chooser.setDialogTitle("Export picture");
+            chooser.setSelectedFile(new File(lastFolder, "kita-studio.png"));
+            if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
+                handBack(withPngExtension(chooser.getSelectedFile()), onChosen);
+            }
+        });
+    }
+
+    private void handBack(File file, Consumer<File> onChosen) {
+        lastFolder = file.getParentFile();
+        app.enqueue(() -> onChosen.accept(file));
+    }
+
+    private static File withPngExtension(File file) {
+        if (file.getName().toLowerCase().endsWith(".png")) {
+            return file;
+        }
+        return new File(file.getParentFile(), file.getName() + ".png");
+    }
+}
