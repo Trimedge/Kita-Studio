@@ -14,7 +14,7 @@ import com.kitastudio.scene.Prop;
 
 /**
  * Click an object in the 3D view to select it; hold the button and drag to slide it across the floor.
- * Dragging anywhere else still turns the camera, as before.
+ * Looking around is on the right mouse button (see {@link CameraKeys}), so the two never clash.
  *
  * This listens to the mouse before the camera does. The engine hands every mouse event first to
  * "raw" listeners like this one, in the order they were added, and only then to the camera's
@@ -60,7 +60,7 @@ final class PropDragging implements RawInputListener {
         workspace.camera.rayThrough(event.getX(), event.getY(), ray);
         Prop prop = workspace.props.pick(ray);
         if (prop == null) {
-            // Empty space or the floor: leave the click to the camera.
+            // Empty space or the floor: nothing to pick.
             return;
         }
         event.setConsumed();

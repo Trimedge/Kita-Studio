@@ -7,12 +7,15 @@ import com.jme3.input.InputManager;
 import com.jme3.input.KeyInput;
 import com.jme3.input.controls.AnalogListener;
 import com.jme3.input.controls.KeyTrigger;
+import com.jme3.input.MouseInput;
+import com.jme3.input.controls.MouseButtonTrigger;
 import com.jme3.math.FastMath;
 import com.kitastudio.camera.StudioCamera;
 
 /**
  * Camera keys for the studio. The engine's fly camera keeps W A S D (move) and Q Z (up and down),
- * and dragging with the mouse still looks around. The arrow keys look around too.
+ * and dragging with the right mouse button looks around; the left button is for picking and dragging
+ * objects (see {@link PropDragging}). The arrow keys look around too.
  *
  * The fly camera's own arrow-key look only works while a mouse button is held, because the studio
  * keeps the mouse pointer free for the panel; so the arrows are handled here instead.
@@ -42,6 +45,10 @@ public class CameraKeys extends BaseAppState implements AnalogListener {
         // Zooming would change the field of view behind the focal length slider's back.
         input.deleteMapping(CameraInput.FLYCAM_ZOOMIN);
         input.deleteMapping(CameraInput.FLYCAM_ZOOMOUT);
+
+        // Look around with the right button instead of the left, which belongs to the objects.
+        input.deleteTrigger(CameraInput.FLYCAM_ROTATEDRAG, new MouseButtonTrigger(MouseInput.BUTTON_LEFT));
+        input.addMapping(CameraInput.FLYCAM_ROTATEDRAG, new MouseButtonTrigger(MouseInput.BUTTON_RIGHT));
 
         takeKey(input, KeyInput.KEY_LEFT, CameraInput.FLYCAM_LEFT, LOOK_LEFT);
         takeKey(input, KeyInput.KEY_RIGHT, CameraInput.FLYCAM_RIGHT, LOOK_RIGHT);

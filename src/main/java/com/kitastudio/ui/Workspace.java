@@ -229,7 +229,7 @@ public class Workspace extends BaseAppState {
                 StudioStyle.STATUS_BAR);
         status = statusBar.addChild(new Label("Ready", StudioStyle.HINT));
         statusBar.addChild(new Label(
-                "Drag objects to move them  \u00B7  W A S D move  \u00B7  arrows look  \u00B7  J L I K U O move the light",
+                "Drag objects to move them  \u00B7  right-drag or arrows look  \u00B7  W A S D move  \u00B7  J L I K U O move the light",
                 StudioStyle.HINT));
     }
 

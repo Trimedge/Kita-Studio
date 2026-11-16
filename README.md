@@ -28,7 +28,7 @@ Needs Java 21. On Linux, macOS or Windows:
 | Input | Action |
 |---|---|
 | Drag an object | Slide it across the floor |
-| Drag empty space / arrow keys | Look around |
+| Right-drag / arrow keys | Look around |
 | W A S D, Q Z | Move the camera |
 | J L I K U O | Move the selected light |
 
