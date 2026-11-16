@@ -4,7 +4,8 @@ plugins {
 }
 
 group = "com.kitastudio"
-version = "1.0-SNAPSHOT"
+// The prototype release (see docs/product-spec.md); shown in the studio's About window.
+version = "0.1.0"
 
 java {
     toolchain {
@@ -43,4 +44,12 @@ application {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+// Writes the version above into kitastudio.properties, so the program can show it.
+tasks.processResources {
+    inputs.property("version", project.version)
+    filesMatching("kitastudio.properties") {
+        expand("version" to project.version)
+    }
 }

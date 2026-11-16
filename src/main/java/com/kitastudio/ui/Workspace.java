@@ -33,6 +33,10 @@ import com.simsilica.lemur.Panel;
 import com.simsilica.lemur.component.SpringGridLayout;
 import com.simsilica.lemur.event.DefaultMouseListener;
 import com.simsilica.lemur.event.MouseEventControl;
+import com.simsilica.lemur.GuiGlobals;
+import com.simsilica.lemur.event.DefaultRawInputListener;
+import com.jme3.input.RawInputListener;
+import com.jme3.input.event.KeyInputEvent;
 import com.simsilica.lemur.Insets3f;
 import java.io.File;
 import java.io.IOException;
@@ -99,6 +103,17 @@ public class Workspace extends BaseAppState {
     private File startScene;
     // Clicking and dragging objects in the 3D view.
     private final PropDragging propDragging = new PropDragging(this);
+    // While a menu or window (Help, bug report) is open, typing must not move the camera or a light.
+    // Text boxes see each key first (Lemur listens before us); presses left over are stopped here.
+    // Releases still get through, so a key held down when the window opened is not left "stuck".
+    private final RawInputListener popupKeyGuard = new DefaultRawInputListener() {
+        @Override
+        public void onKeyEvent(KeyInputEvent event) {
+            if (event.isPressed() && GuiGlobals.getInstance().getPopupState().hasActivePopups()) {
+                event.setConsumed();
+            }
+        }
+    };
     // The picture shape a new scene starts with, when no scene is opened.
     private final AspectRatio startAspect;
 
@@ -146,6 +161,7 @@ public class Workspace extends BaseAppState {
         }
         // Added after the interface's own mouse listener, so clicks on panels never reach it.
         app.getInputManager().addRawInputListener(propDragging);
+        app.getInputManager().addRawInputListener(popupKeyGuard);
 
         applyQuality(quality);
         select(props.getAll().isEmpty() ? null : props.getAll().get(0));
@@ -197,6 +213,12 @@ public class Workspace extends BaseAppState {
         gap();
         Button export = topBar.addChild(Widgets.button(Icon.DOWNLOAD, "Export", StudioStyle.PRIMARY));
         export.addClickCommands(source -> files.savePhoto(this::export));
+
+        // Help sits at the far right, as in most programs: controls, bug report, credits, version.
+        HelpMenu helpMenu = new HelpMenu(this);
+        gap();
+        Button help = topBar.addChild(Widgets.iconButton(Icon.HELP));
+        help.addClickCommands(source -> helpMenu.open(help));
     }
 
     // An options track for the top bar. Tracks normally keep a gap below them (they sit above cards in
@@ -453,11 +475,11 @@ public class Workspace extends BaseAppState {
 
     // The window's size, read from the interface's own camera: the 3D camera is temporarily resized
     // during large exports, but the interface camera always matches the window.
-    private int windowWidth() {
+    int windowWidth() {
         return getApplication().getGuiViewPort().getCamera().getWidth();
     }
 
-    private int windowHeight() {
+    int windowHeight() {
         return getApplication().getGuiViewPort().getCamera().getHeight();
     }
 
@@ -559,5 +581,6 @@ public class Workspace extends BaseAppState {
     @Override
     protected void cleanup(Application app) {
         app.getInputManager().removeRawInputListener(propDragging);
+        app.getInputManager().removeRawInputListener(popupKeyGuard);
     }
 }

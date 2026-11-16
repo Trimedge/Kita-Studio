@@ -35,6 +35,8 @@ final class StudioStyle {
     static final ElementId TAB_BAR = new ElementId("tabbar.container");
     static final ElementId SCRUBBER = new ElementId("scrubber.container");
     static final ElementId OVERLAY = new ElementId("overlay.panel");
+    static final ElementId DIALOG = new ElementId("dialog.container");
+    static final ElementId MENU = new ElementId("menu.container");
     // Text
     static final ElementId TITLE = new ElementId("title.label");
     static final ElementId DOCK_TITLE = new ElementId("docktitle.label");
@@ -52,6 +54,7 @@ final class StudioStyle {
     static final ElementId ICON_BUTTON = new ElementId("icon.button");
     static final ElementId RAIL_BUTTON = new ElementId("rail.button");
     static final ElementId CHOSEN_RAIL_BUTTON = new ElementId("chosen.rail.button");
+    static final ElementId MENU_ITEM = new ElementId("menuitem.button");
     static final ElementId THUMB = new ElementId("thumb.button");
     static final ElementId CHOSEN_THUMB = new ElementId("chosen.thumb.button");
     /** The vertical slider used as a scroll bar; Lemur names its parts "scroll.slider.range" and so on. */
@@ -148,6 +151,17 @@ final class StudioStyle {
         track.set("insets", new Insets3f(2, 0, 8, 0));
 
         styles.getSelector(SCRUBBER.getId(), NAME).set("insets", new Insets3f(0, 0, 8, 0));
+
+        // Windows that open over the studio (help, bug report, credits) and the small Help menu.
+        styles.getSelector(DIALOG.getId(), NAME).set("background", RoundedShapes.filled(WHITE, 18, 22, 18));
+        styles.getSelector(MENU.getId(), NAME).set("background", RoundedShapes.filled(WHITE, 12, 6, 6));
+
+        // Text the user types: a light grey box, like the other inputs.
+        Attributes field = styles.getSelector("textField", NAME);
+        field.set("background", RoundedShapes.filled(SOFT, 8, 10, 8));
+        field.set("insets", new Insets3f(4, 0, 10, 0));
+        // Typing starts at the top of a box, as in any text editor (the style's default is centred).
+        field.set("textVAlignment", VAlignment.Top);
     }
 
     private static void styleButtons(Styles styles, BitmapFont medium) {
@@ -202,6 +216,11 @@ final class StudioStyle {
         thumb.set("background", RoundedShapes.filled(CLEAR, 8, 3, 3));
         thumb.set("insets", new Insets3f(1, 1, 1, 1));
         styles.getSelector(CHOSEN_THUMB.getId(), NAME).set("background", RoundedShapes.outlined(ACCENT, 8, 3, 3));
+
+        // Help menu entries: plain rows, purple text under the mouse.
+        Attributes menuItem = styles.getSelector(MENU_ITEM.getId(), NAME);
+        menuItem.set("background", RoundedShapes.filled(CLEAR, 8, 10, 8));
+        menuItem.set("insets", new Insets3f(0, 0, 0, 0));
     }
 
     private static void styleSliders(Styles styles) {
