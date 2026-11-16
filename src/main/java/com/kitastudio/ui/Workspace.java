@@ -33,6 +33,7 @@ import com.simsilica.lemur.Panel;
 import com.simsilica.lemur.component.SpringGridLayout;
 import com.simsilica.lemur.event.DefaultMouseListener;
 import com.simsilica.lemur.event.MouseEventControl;
+import com.simsilica.lemur.Insets3f;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
@@ -159,7 +160,9 @@ public class Workspace extends BaseAppState {
     // ----- Bars -----
 
     private void buildTopBar() {
-        topBar = new Container(new SpringGridLayout(Axis.X, Axis.Y, FillMode.First, FillMode.None),
+        // Every control is stretched to the bar's full inner height; with text centred vertically (the
+        // style's default), switches, buttons and the title all line up on the same middle line.
+        topBar = new Container(new SpringGridLayout(Axis.X, Axis.Y, FillMode.First, FillMode.Even),
                 StudioStyle.TOP_BAR);
         Container titles = topBar.addChild(new Container());
         title = titles.addChild(new Label("Kita Studio", StudioStyle.TITLE));
@@ -179,7 +182,9 @@ public class Workspace extends BaseAppState {
         gap();
         Label frame = topBar.addChild(new Label("Frame", StudioStyle.HINT));
         frame.setIcon(Icons.component(Icon.CROP, StudioStyle.MUTED));
-        aspectChoice = Widgets.optionsTrack(topBar);
+        // A little room between the word and the switch it names.
+        frame.setInsets(new Insets3f(0, 0, 0, 8));
+        aspectChoice = barTrack();
         showAspectChoice();
 
         // The grid toggle lives in its own slot, so it can be swapped for one in the other look in place.
@@ -188,10 +193,18 @@ public class Workspace extends BaseAppState {
         showGridToggle();
 
         gap();
-        Widgets.options(Widgets.optionsTrack(topBar), EXPORT_SIZE_NAMES, 0, index -> exportSize = EXPORT_SIZES[index]);
+        Widgets.options(barTrack(), EXPORT_SIZE_NAMES, 0, index -> exportSize = EXPORT_SIZES[index]);
         gap();
         Button export = topBar.addChild(Widgets.button(Icon.DOWNLOAD, "Export", StudioStyle.PRIMARY));
         export.addClickCommands(source -> files.savePhoto(this::export));
+    }
+
+    // An options track for the top bar. Tracks normally keep a gap below them (they sit above cards in
+    // the docks); here they get the same small edge as buttons, so every control is the same height.
+    private Container barTrack() {
+        Container track = Widgets.optionsTrack(topBar);
+        track.setInsets(new Insets3f(2, 0, 2, 0));
+        return track;
     }
 
     // Empty space between groups of controls in the top bar.

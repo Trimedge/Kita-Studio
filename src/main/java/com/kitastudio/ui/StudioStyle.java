@@ -132,7 +132,7 @@ final class StudioStyle {
 
     private static void stylePanels(Styles styles) {
         // White bars at the top and bottom and the icon rail on the left, around grey docks.
-        styles.getSelector(TOP_BAR.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 14, 9));
+        styles.getSelector(TOP_BAR.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 14, 10));
         styles.getSelector(STATUS_BAR.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 14, 4));
         styles.getSelector(RAIL.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 8, 10));
         styles.getSelector(DOCK.getId(), NAME).set("background", new QuadBackgroundComponent(CANVAS, 12, 12));
