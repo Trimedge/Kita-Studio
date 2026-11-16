@@ -49,8 +49,19 @@ public class StudioCamera {
         // The sensor and the lens form a triangle: half the sensor height over the focal length
         // is the tangent of half the viewing angle.
         float fovRadians = 2f * FastMath.atan(SENSOR_HEIGHT_MM / (2f * focalLength));
-        float aspect = (float) camera.getWidth() / camera.getHeight();
+        // The picture's shape: the part of the window the 3D view uses, not the whole window.
+        float aspect = (camera.getWidth() * (camera.getViewPortRight() - camera.getViewPortLeft()))
+                / (camera.getHeight() * (camera.getViewPortTop() - camera.getViewPortBottom()));
         camera.setFrustumPerspective(fovRadians * FastMath.RAD_TO_DEG, aspect, NEAR, FAR);
+    }
+
+    /**
+     * Keeps the 3D view to the right of a sidebar. {@code left} is the share of the window width
+     * the sidebar takes, from 0 to 1. The picture is reshaped so nothing looks stretched.
+     */
+    public void setViewArea(float left) {
+        camera.setViewPort(left, 1f, 0f, 1f);
+        setFocalLength(focalLength);
     }
 
     public boolean isLocked() {

@@ -36,27 +36,29 @@ public class Backdrop {
         refresh();
     }
 
-    /** Shows the image behind the scene, filling the window without stretching it. */
+    /** Shows the image behind the scene, filling the 3D view without stretching it. */
     public void show(Image image) {
         picture.setTexture(assetManager, new Texture2D(image), false);
-        coverWindow(image.getWidth(), image.getHeight());
+        coverView(image.getWidth(), image.getHeight());
         if (picture.getParent() == null) {
             node.attachChild(picture);
         }
         refresh();
     }
 
-    // Scales the picture so it covers the whole window, cropping the edges that stick out,
-    // like "cover" on a phone wallpaper.
-    private void coverWindow(int imageWidth, int imageHeight) {
-        float windowWidth = mainCamera.getWidth();
-        float windowHeight = mainCamera.getHeight();
-        float scale = Math.max(windowWidth / imageWidth, windowHeight / imageHeight);
+    // Scales the picture so it covers the part of the window the 3D view uses, cropping the edges
+    // that stick out, like "cover" on a phone wallpaper. Anything sticking out to the left ends up
+    // under the sidebar.
+    private void coverView(int imageWidth, int imageHeight) {
+        float viewLeft = mainCamera.getViewPortLeft() * mainCamera.getWidth();
+        float viewWidth = (mainCamera.getViewPortRight() - mainCamera.getViewPortLeft()) * mainCamera.getWidth();
+        float viewHeight = mainCamera.getHeight();
+        float scale = Math.max(viewWidth / imageWidth, viewHeight / imageHeight);
         float width = imageWidth * scale;
         float height = imageHeight * scale;
         picture.setWidth(width);
         picture.setHeight(height);
-        picture.setPosition((windowWidth - width) / 2f, (windowHeight - height) / 2f);
+        picture.setPosition(viewLeft + (viewWidth - width) / 2f, (viewHeight - height) / 2f);
     }
 
     // Extra views are not updated by the application, so the node must be refreshed after each change.

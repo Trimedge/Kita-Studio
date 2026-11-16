@@ -2,6 +2,7 @@ package com.kitastudio.io;
 
 import com.jme3.post.SceneProcessor;
 import com.jme3.profile.AppProfiler;
+import com.jme3.renderer.Camera;
 import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.Renderer;
 import com.jme3.renderer.ViewPort;
@@ -78,12 +79,14 @@ public class PngExporter implements SceneProcessor {
         pendingCallback = null;
 
         // Reading pixels must happen here on the engine thread; it only runs once per export.
-        ByteBuffer pixels = BufferUtils.createByteBuffer(width * height * 4);
+        // The engine reads the main view's own rectangle, which leaves out the sidebar.
+        Camera camera = mainView.getCamera();
+        int w = Math.round((camera.getViewPortRight() - camera.getViewPortLeft()) * width);
+        int h = Math.round((camera.getViewPortTop() - camera.getViewPortBottom()) * height);
+        ByteBuffer pixels = BufferUtils.createByteBuffer(w * h * 4);
         // Ask for blue-green-red-alpha order, which is what the conversion below expects;
         // the default order swaps red and blue in the saved file.
         renderer.readFrameBufferWithFormat(out, pixels, Image.Format.BGRA8);
-        int w = width;
-        int h = height;
 
         // Writing the file is slow, so do it on another thread to keep the studio responsive.
         Thread writer = new Thread(() -> onDone.accept(writePng(pixels, w, h, file)), "PngExport");

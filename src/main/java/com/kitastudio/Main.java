@@ -18,7 +18,7 @@ import com.kitastudio.scene.BuiltInModel;
 import com.kitastudio.scene.Subject;
 import com.kitastudio.ui.CameraKeys;
 import com.kitastudio.ui.LightKeyControls;
-import com.kitastudio.ui.StudioPanel;
+import com.kitastudio.ui.Sidebar;
 import com.simsilica.lemur.GuiGlobals;
 
 /**
@@ -64,10 +64,10 @@ public class Main extends SimpleApplication {
 
         // Lemur must be initialised before any Lemur element is created; it sets up styles and input.
         GuiGlobals.initialize(this);
-        StudioPanel panel = new StudioPanel(subject, lights, studioCamera, backdrop, exporter);
-        stateManager.attach(panel);
+        Sidebar sidebar = new Sidebar(subject, lights, studioCamera, backdrop, exporter);
+        stateManager.attach(sidebar);
         stateManager.attach(new CameraKeys(studioCamera));
-        new LightKeyControls(inputManager, lights, panel::getSelected);
+        new LightKeyControls(inputManager, lights, sidebar::getSelected);
     }
 
     private void addFloor() {
