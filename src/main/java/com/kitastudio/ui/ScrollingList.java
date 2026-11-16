@@ -1,5 +1,6 @@
 package com.kitastudio.ui;
 
+import com.jme3.input.MouseInput;
 import com.jme3.input.event.MouseButtonEvent;
 import com.jme3.input.event.MouseMotionEvent;
 import com.jme3.scene.Node;
@@ -15,6 +16,7 @@ import com.simsilica.lemur.component.SpringGridLayout;
 import com.simsilica.lemur.core.VersionedReference;
 import com.simsilica.lemur.event.MouseEventControl;
 import com.simsilica.lemur.event.MouseListener;
+import java.util.function.BiConsumer;
 import java.util.function.IntFunction;
 
 /**
@@ -33,6 +35,10 @@ final class ScrollingList {
     // Lemur sliders do not call us back; update() checks each frame whether it moved.
     private final VersionedReference<Double> scrolled;
     private final MouseListener wheel = new WheelListener();
+    // Called with (from, to) row indexes when a row is dragged onto another; null if rows cannot be dragged.
+    private BiConsumer<Integer, Integer> onDrag;
+    // The row the mouse button went down on, or -1.
+    private int dragFrom = -1;
 
     private int count;
     private IntFunction<Panel> rowMaker = index -> null;
@@ -49,6 +55,11 @@ final class ScrollingList {
         scrolled = position.createReference();
         MouseEventControl.addListenersToSpatial(box, wheel);
         listenForWheel(scrollBar);
+    }
+
+    /** Lets the user drag a row onto another; {@code onDrag} gets both row indexes and should reorder. */
+    void setOnDrag(BiConsumer<Integer, Integer> onDrag) {
+        this.onDrag = onDrag;
     }
 
     /**
@@ -118,7 +129,7 @@ final class ScrollingList {
 
     // Lemur hands a mouse event to the nearest part under the pointer that listens for mouse events.
     // Buttons listen (for clicks), so a wheel turned over a button would never reach the list itself;
-    // the wheel listener is therefore added to every listening part inside the list as well.
+    // the list's listener (wheel and row dragging) is therefore added to every listening part inside it.
     private void listenForWheel(Spatial spatial) {
         MouseEventControl control = spatial.getControl(MouseEventControl.class);
         if (control != null) {
@@ -131,7 +142,23 @@ final class ScrollingList {
         }
     }
 
-    // Scrolls one row per click of the wheel. Wheel up (a positive change) shows earlier rows.
+    // The row under a point on the screen (Lemur measures from the bottom left), or -1.
+    private int rowAt(float y) {
+        int index = first;
+        for (Spatial child : rows.getChildren()) {
+            if (child instanceof Panel row) {
+                float top = row.getWorldTranslation().y;
+                if (y <= top && y >= top - row.getSize().y) {
+                    return index;
+                }
+                index++;
+            }
+        }
+        return -1;
+    }
+
+    // Scrolls one row per click of the wheel (wheel up, a positive change, shows earlier rows),
+    // and notices a row being dragged onto another.
     private final class WheelListener implements MouseListener {
 
         @Override
@@ -144,7 +171,20 @@ final class ScrollingList {
 
         @Override
         public void mouseButtonEvent(MouseButtonEvent event, Spatial target, Spatial capture) {
-            // Clicks are left to the rows' buttons.
+            // Not consumed: the rows' buttons still get their clicks.
+            if (onDrag == null || event.getButtonIndex() != MouseInput.BUTTON_LEFT) {
+                return;
+            }
+            if (event.isPressed()) {
+                dragFrom = rowAt(event.getY());
+                return;
+            }
+            int from = dragFrom;
+            dragFrom = -1;
+            int to = rowAt(event.getY());
+            if (from >= 0 && to >= 0 && from != to) {
+                onDrag.accept(from, to);
+            }
         }
 
         @Override

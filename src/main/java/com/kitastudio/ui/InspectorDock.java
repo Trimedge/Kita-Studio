@@ -236,14 +236,20 @@ final class InspectorDock {
         Container page = new Container();
         Container listCard = Widgets.card(page, "Picture effects");
         effectList = new ScrollingList(listCard, 5);
-        Widgets.hint(listCard, "Applied top to bottom; the arrows reorder");
+        // Dropping a row onto another moves that effect to its place in the order.
+        effectList.setOnDrag((from, to) -> {
+            Effect effect = workspace.post.getEffectOrder().get(from);
+            workspace.post.moveEffect(effect, to - from);
+            chosenEffect = effect;
+            showEffects();
+        });
+        Widgets.hint(listCard, "Applied top to bottom; drag a row to reorder");
         effectCard = page.addChild(new Container(StudioStyle.CARD));
         showEffects();
         return page;
     }
 
     // Each row: the effect's name to pick it for adjusting, and an eye to switch it on or off.
-    // The picked effect also gets arrows to move it earlier or later in the order.
     private void showEffects() {
         List<Effect> effects = workspace.post.getEffectOrder();
         PostProcessing post = workspace.post;
@@ -256,13 +262,6 @@ final class InspectorDock {
                 chosenEffect = effect;
                 showEffects();
             });
-            if (effect == chosenEffect) {
-                Widgets.moveButtons(row, steps -> {
-                    post.moveEffect(effect, steps);
-                    showEffects();
-                    effectList.scrollTo(post.getEffectOrder().indexOf(effect));
-                });
-            }
             Button eye = row.addChild(Widgets.iconButton(post.isEnabled(effect) ? Icon.EYE : Icon.EYE_OFF));
             eye.addClickCommands(source -> {
                 post.setEnabled(effect, !post.isEnabled(effect));
