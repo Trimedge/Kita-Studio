@@ -17,30 +17,31 @@ import com.kitastudio.scene.Backdrop;
 import com.kitastudio.scene.BuiltInModel;
 import com.kitastudio.scene.Subject;
 import com.kitastudio.ui.CameraKeys;
+import com.kitastudio.ui.LaunchWindow;
 import com.kitastudio.ui.LightKeyControls;
 import com.kitastudio.ui.Sidebar;
 import com.simsilica.lemur.GuiGlobals;
 
 /**
  * Starts Kita Studio: builds the stage, creates each part of the program and connects them.
- * One glTF model stands on a shadowed floor; the side panel controls lights, camera and export.
+ * One glTF model stands on a shadowed floor; the sidebar controls props, lights, camera and export.
  */
 public class Main extends SimpleApplication {
 
     // Where the subject stands; lights always aim here.
     private static final Vector3f SUBJECT_CENTRE = new Vector3f(0, 1, 0);
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws InterruptedException {
+        // Our own launch window replaces the engine's settings dialog.
+        AppSettings settings = LaunchWindow.choose();
+        if (settings == null) {
+            // The user quit from the launch window.
+            return;
+        }
         Main app = new Main();
-        // Defaults for the engine's settings dialog, which stays on as the assignment's launcher.
-        // 1280 x 720 leaves room for the side panel; the user can still pick another size.
-        AppSettings settings = new AppSettings(true);
-        settings.setTitle("Kita Studio");
-        settings.setResolution(1280, 720);
-        // On Linux Wayland desktops, run the window through XWayland: the settings dialog already does,
-        // and keyboard focus and mouse-look are more reliable there. Has no effect on Windows or macOS.
-        settings.setX11PlatformPreferred(true);
         app.setSettings(settings);
+        app.setShowSettings(false);
+        // Started from the main thread, which some systems (macOS) require for the OpenGL window.
         app.start();
     }
 

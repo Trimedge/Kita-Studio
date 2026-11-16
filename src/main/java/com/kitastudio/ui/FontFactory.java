@@ -140,7 +140,8 @@ final class FontFactory {
         return characters.append(EXTRA_CHARACTERS).toString();
     }
 
-    private static Font loadTrueType(String resource) {
+    /** Reads a .ttf file from the classpath at size 1; call deriveFont for the size you need. */
+    static Font loadTrueType(String resource) {
         try (InputStream in = FontFactory.class.getResourceAsStream(resource)) {
             if (in == null) {
                 throw new IOException("Font not found on the classpath: " + resource);

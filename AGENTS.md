@@ -25,7 +25,7 @@ The full product spec is in [`docs/product-spec.md`](docs/product-spec.md). Read
 | 3D engine | jMonkeyEngine 3.9.0-stable (do not upgrade to 3.10 while it is in beta) |
 | Build | Gradle (use the wrapper: `./gradlew`) |
 | Studio interface | Lemur, drawn inside the 3D window |
-| Launcher | Swing, before the engine starts. For the assignment, the engine's built-in settings window is used instead. |
+| Launcher | Swing, before the engine starts (`ui/LaunchWindow`): window size, full screen, vertical sync. The engine's built-in settings window is no longer used. Recent scenes waits for saving scenes. |
 | Models | glTF / GLB first, OBJ second |
 | Scene files | JSON |
 | Installers | jpackage |
@@ -61,7 +61,7 @@ Code is split into six parts. Keep them separate.
 
 In scope: load a glTF model onto a shadowed floor, a background image, softbox / spotlight / sun lights with power (stops) and color (Kelvin) controls, a three-point lighting preset, focal length control, PNG export, a small built-in model set including a mannequin head.
 
-Out of scope until after the deadline: on-screen move handles, aperture blur, saving scenes, installers, a custom Swing launcher, and everything from version 1.1 onward (photo matching, shoot planner, lessons, product presets). Do not start these unless asked.
+Out of scope until after the deadline: on-screen move handles, aperture blur, saving scenes (so the launcher's recent scenes stay empty), installers, and everything from version 1.1 onward (photo matching, shoot planner, lessons, product presets). Do not start these unless asked.
 
 ## Style
 

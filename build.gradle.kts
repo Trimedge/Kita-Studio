@@ -22,8 +22,6 @@ val jmeVersion = "3.9.0-stable"
 dependencies {
     implementation("org.jmonkeyengine:jme3-core:$jmeVersion")
     implementation("org.jmonkeyengine:jme3-desktop:$jmeVersion")
-    // The engine's settings dialog lives in its own module since jME 3.7.
-    implementation("org.jmonkeyengine:jme3-awt-dialogs:$jmeVersion")
     implementation("org.jmonkeyengine:jme3-lwjgl3:$jmeVersion")
     // Shadow filters for the floor and lights.
     implementation("org.jmonkeyengine:jme3-effects:$jmeVersion")
