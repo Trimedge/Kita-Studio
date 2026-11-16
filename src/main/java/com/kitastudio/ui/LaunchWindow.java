@@ -13,6 +13,7 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,10 +23,11 @@ import java.util.function.IntConsumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
 import javax.swing.JComponent;
+import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JFileChooser;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -42,6 +44,8 @@ public final class LaunchWindow {
 
     // Small enough for a laptop screen; the settings card stretches when the window grows.
     private static final Dimension MINIMUM_SIZE = new Dimension(680, 560);
+    // Width of the scene previews in the recent list, in pixels.
+    private static final int THUMBNAIL_WIDTH = 72;
 
     /** What the user chose: the window settings, and a scene to open (or null for a fresh studio). */
     public record Launch(AppSettings settings, File scene) {
@@ -123,11 +127,7 @@ public final class LaunchWindow {
             recent.add(label("Save one in the studio's top bar.", LaunchStyle.regular(12f), LaunchStyle.MUTED));
         }
         for (File scene : scenes) {
-            // Each recent scene opens the studio straight into it.
-            PillButton open = new PillButton(scene.getName().replace(SceneFile.EXTENSION, ""), PillButton.Look.SOFT);
-            open.setAlignmentX(Component.LEFT_ALIGNMENT);
-            open.addActionListener(event -> openStudio(scene));
-            recent.add(open);
+            recent.add(recentRow(scene));
             recent.add(Box.createVerticalStrut(6));
         }
         recent.add(Box.createVerticalStrut(8));
@@ -139,11 +139,30 @@ public final class LaunchWindow {
         return column;
     }
 
+    // One recent scene: its preview picture and its name; either opens the studio straight into it.
+    private JComponent recentRow(File scene) {
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        row.setOpaque(false);
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+        BufferedImage preview = SceneFile.readThumbnail(scene);
+        if (preview != null) {
+            int height = Math.max(1, preview.getHeight() * THUMBNAIL_WIDTH / preview.getWidth());
+            JLabel picture = new JLabel(new ImageIcon(
+                    preview.getScaledInstance(THUMBNAIL_WIDTH, height, java.awt.Image.SCALE_SMOOTH)));
+            row.add(picture);
+        }
+        PillButton open = new PillButton(scene.getName().replace(SceneFile.EXTENSION, ""), PillButton.Look.SOFT);
+        open.addActionListener(event -> openStudio(scene));
+        row.add(open);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+        return row;
+    }
+
     // Lets the user pick any saved scene file to open the studio with.
     private void browseForScene() {
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("Open a scene");
-        chooser.setFileFilter(new FileNameExtensionFilter("Kita Studio scenes (.kita.json)", "json"));
+        chooser.setFileFilter(new FileNameExtensionFilter("Kita Studio scenes (.kitas)", "kitas"));
         if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
             openStudio(chooser.getSelectedFile());
         }

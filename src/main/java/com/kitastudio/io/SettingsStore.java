@@ -73,7 +73,8 @@ public final class SettingsStore {
         List<File> scenes = new ArrayList<>();
         for (int i = 0; i < MAX_RECENT; i++) {
             String path = store.get(String.valueOf(i), null);
-            if (path != null && new File(path).isFile()) {
+            // Only current scene packages; files of other kinds are skipped.
+            if (path != null && path.endsWith(SceneFile.EXTENSION) && new File(path).isFile()) {
                 scenes.add(new File(path));
             }
         }

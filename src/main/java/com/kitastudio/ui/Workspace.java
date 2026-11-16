@@ -237,15 +237,27 @@ public class Workspace extends BaseAppState {
         }
     }
 
+    // Runs on the engine thread. The scene is noted down now, a small preview of the view is taken from
+    // the next frame, and the package (which copies imported models and pictures) is written on another
+    // thread, so a big scene does not freeze the studio.
     private void saveSceneAs(File file) {
-        try {
-            SceneFile.save(SceneSession.capture(this), file);
-            SettingsStore.rememberScene(file);
-            setSceneFile(file);
-            status("Saved " + file.getName());
-        } catch (IOException e) {
-            status("Could not save: " + e.getMessage());
-        }
+        status("Saving\u2026");
+        SceneData scene = SceneSession.capture(this);
+        exporter.capture(framing.getCrop(), preview -> {
+            Thread writer = new Thread(() -> {
+                try {
+                    SceneFile.save(scene, preview, file);
+                    SettingsStore.rememberScene(file);
+                    getApplication().enqueue(() -> {
+                        setSceneFile(file);
+                        status("Saved " + file.getName());
+                    });
+                } catch (IOException e) {
+                    getApplication().enqueue(() -> status("Could not save: " + e.getMessage()));
+                }
+            }, "SceneSave");
+            writer.start();
+        });
     }
 
     private List<String> setScene(SceneData scene, File file) {

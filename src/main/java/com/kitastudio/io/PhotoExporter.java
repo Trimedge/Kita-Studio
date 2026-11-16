@@ -29,8 +29,12 @@ import javax.imageio.ImageIO;
  */
 public class PhotoExporter implements SceneProcessor {
 
-    /** A request for the next frame. Only touched on the engine thread. */
-    private record Request(File file, float[] crop, Runnable onCaptured, Consumer<String> onDone) {
+    /**
+     * A request for the next frame: either a file to write, or (when {@code file} is null) someone who
+     * wants the picture itself. Only touched on the engine thread.
+     */
+    private record Request(File file, float[] crop, Runnable onCaptured, Consumer<String> onDone,
+                           Consumer<BufferedImage> onPicture) {
     }
 
     private ViewPort mainView;
@@ -63,7 +67,15 @@ public class PhotoExporter implements SceneProcessor {
      * @param onDone     receives a short message for the user; runs on a background thread
      */
     public void export(File file, float[] crop, Runnable onCaptured, Consumer<String> onDone) {
-        pending = new Request(file, crop.clone(), onCaptured, onDone);
+        pending = new Request(file, crop.clone(), onCaptured, onDone, null);
+    }
+
+    /**
+     * Asks for the next frame as a picture, cut to {@code crop} (as in {@link #export}). {@code onPicture}
+     * runs on the engine thread. Used for the small preview stored in scene files.
+     */
+    public void capture(float[] crop, Consumer<BufferedImage> onPicture) {
+        pending = new Request(null, crop.clone(), () -> { }, message -> { }, onPicture);
     }
 
     /**
@@ -126,6 +138,10 @@ public class PhotoExporter implements SceneProcessor {
         renderer.readFrameBufferWithFormat(finishedPicture, pixels, Image.Format.BGRA8);
         request.onCaptured().run();
 
+        if (request.file() == null) {
+            request.onPicture().accept(cropped(pixels, w, h, request.crop(), BufferedImage.TYPE_INT_RGB));
+            return;
+        }
         // Writing the file is slow, so do it on another thread to keep the studio responsive. It is not a
         // daemon thread, so closing the studio mid-export still lets the file finish instead of cutting it off.
         Thread writer = new Thread(() -> request.onDone().accept(write(pixels, w, h, request)), "PhotoExport");
@@ -134,28 +150,31 @@ public class PhotoExporter implements SceneProcessor {
     }
 
     private static String write(ByteBuffer pixels, int w, int h, Request request) {
+        File file = request.file();
+        boolean jpg = file.getName().toLowerCase().matches(".*\\.jpe?g");
+        // JPG has no transparency, so it needs a plain red-green-blue picture.
+        BufferedImage picture = cropped(pixels, w, h, request.crop(),
+                jpg ? BufferedImage.TYPE_INT_RGB : BufferedImage.TYPE_INT_ARGB);
+        try {
+            ImageIO.write(picture, jpg ? "jpg" : "png", file);
+            return "Saved " + file.getName() + " (" + picture.getWidth() + " \u00D7 " + picture.getHeight() + ")";
+        } catch (IOException e) {
+            return "Could not save: " + e.getMessage();
+        }
+    }
+
+    // Turns the copied pixels into a picture and cuts it to the crop.
+    private static BufferedImage cropped(ByteBuffer pixels, int w, int h, float[] crop, int type) {
         BufferedImage view = new BufferedImage(w, h, BufferedImage.TYPE_4BYTE_ABGR);
         // Also flips the rows, because the engine stores them bottom to top.
         Screenshots.convertScreenShot(pixels, view);
-
-        float[] crop = request.crop();
         int x = Math.round(crop[0] * w);
         int y = Math.round(crop[1] * h);
         int cropWidth = Math.max(1, Math.min(w - x, Math.round(crop[2] * w)));
         int cropHeight = Math.max(1, Math.min(h - y, Math.round(crop[3] * h)));
-
-        File file = request.file();
-        boolean jpg = file.getName().toLowerCase().matches(".*\\.jpe?g");
-        // JPG has no transparency, so it needs a plain red-green-blue picture.
-        BufferedImage picture = new BufferedImage(cropWidth, cropHeight,
-                jpg ? BufferedImage.TYPE_INT_RGB : BufferedImage.TYPE_INT_ARGB);
+        BufferedImage picture = new BufferedImage(cropWidth, cropHeight, type);
         picture.getGraphics().drawImage(view.getSubimage(x, y, cropWidth, cropHeight), 0, 0, null);
-        try {
-            ImageIO.write(picture, jpg ? "jpg" : "png", file);
-            return "Saved " + file.getName() + " (" + cropWidth + " \u00D7 " + cropHeight + ")";
-        } catch (IOException e) {
-            return "Could not save: " + e.getMessage();
-        }
+        return picture;
     }
 
     @Override

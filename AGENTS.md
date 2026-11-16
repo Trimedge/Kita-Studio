@@ -61,7 +61,7 @@ Code is split into six parts. Keep them separate.
 
 In scope: load a glTF model onto a shadowed floor, a background image, softbox / spotlight / sun lights with power (stops) and color (Kelvin) controls, a three-point lighting preset, focal length control, PNG export, a small built-in model set including a mannequin head.
 
-Out of scope until after the deadline: on-screen move handles, aperture blur, installers, and everything from version 1.1 onward (photo matching, shoot planner, lessons, product presets). Do not start these unless asked. Saving scenes was brought forward on request (`io/SceneFile`, JSON).
+Out of scope until after the deadline: on-screen move handles, aperture blur, installers, and everything from version 1.1 onward (photo matching, shoot planner, lessons, product presets). Do not start these unless asked. Saving scenes was brought forward on request: `.kitas` files (`io/SceneFile`) are zip packages holding `scene.json`, a thumbnail and copies of imported assets.
 
 ## Style
 
