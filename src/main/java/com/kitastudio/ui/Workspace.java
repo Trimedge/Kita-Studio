@@ -53,7 +53,6 @@ public class Workspace extends BaseAppState {
     private static final float RAIL = 56f;
     private static final float LIBRARY = 300f;
     private static final float INSPECTOR = 330f;
-    private static final float FOLDED_INSPECTOR = 40f;
     // Docks sit in front of the framing aids.
     private static final float DOCK_DEPTH = 10f;
     // Export sizes: the longest side in pixels, or 0 for "the size of the view on screen".
@@ -76,7 +75,7 @@ public class Workspace extends BaseAppState {
     private Container topBar;
     private Container statusBar;
     private Container rail;
-    private Container inspectorStrip;
+    private Container inspectorRail;
     private Label title;
     private Label status;
     private FramingOverlay framing;
@@ -136,7 +135,7 @@ public class Workspace extends BaseAppState {
         library = new LibraryDock(this);
         rail = library.buildRail();
         inspector = new InspectorDock(this);
-        buildInspectorStrip();
+        inspectorRail = inspector.buildRail();
         for (Panel panel : allPanels()) {
             // Clicks on any dock or bar stop there, so they never turn the camera behind it.
             MouseEventControl.addListenersToSpatial(panel, new DefaultMouseListener());
@@ -219,13 +218,6 @@ public class Workspace extends BaseAppState {
         statusBar.addChild(new Label(
                 "Drag objects to move them  \u00B7  W A S D move  \u00B7  arrows look  \u00B7  J L I K U O move the light",
                 StudioStyle.HINT));
-    }
-
-    // What the inspector folds into: a slim strip with a button to open it again.
-    private void buildInspectorStrip() {
-        inspectorStrip = new Container(StudioStyle.DOCK);
-        Button open = inspectorStrip.addChild(Widgets.iconButton(Icon.PANEL_RIGHT_OPEN));
-        open.addClickCommands(source -> setInspectorOpen(true));
     }
 
     // ----- Scene files -----
@@ -375,6 +367,10 @@ public class Workspace extends BaseAppState {
         layout();
     }
 
+    boolean isInspectorOpen() {
+        return inspectorOpen;
+    }
+
     void setFrameRateShown(boolean shown) {
         ((SimpleApplication) getApplication()).setDisplayFps(shown);
     }
@@ -482,15 +478,15 @@ public class Workspace extends BaseAppState {
             library.panel().removeFromParent();
         }
 
-        float viewRight;
+        // The right side mirrors the left: an icon rail at the window's edge, the dock just inside it.
+        place(inspectorRail, width - RAIL, height - TOP_BAR, RAIL, middleHeight);
+        inspector.markRail();
+        float viewRight = width - RAIL;
         if (inspectorOpen) {
-            inspectorStrip.removeFromParent();
-            place(inspector.panel(), width - INSPECTOR, height - TOP_BAR, INSPECTOR, middleHeight);
-            viewRight = width - INSPECTOR;
+            place(inspector.panel(), viewRight - INSPECTOR, height - TOP_BAR, INSPECTOR, middleHeight);
+            viewRight -= INSPECTOR;
         } else {
             inspector.panel().removeFromParent();
-            place(inspectorStrip, width - FOLDED_INSPECTOR, height - TOP_BAR, FOLDED_INSPECTOR, middleHeight);
-            viewRight = width - FOLDED_INSPECTOR;
         }
 
         float left = viewLeft / width;
@@ -519,7 +515,7 @@ public class Workspace extends BaseAppState {
     }
 
     private Panel[] allPanels() {
-        return new Panel[] {topBar, statusBar, rail, library.panel(), inspector.panel(), inspectorStrip};
+        return new Panel[] {topBar, statusBar, rail, library.panel(), inspector.panel(), inspectorRail};
     }
 
     @Override

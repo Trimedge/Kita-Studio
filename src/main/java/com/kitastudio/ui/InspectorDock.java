@@ -21,16 +21,28 @@ import java.util.List;
 /**
  * The right dock. At the top, everything in the scene (objects and lights), like a layers panel;
  * below it three tabs: Properties of the selected item, Camera (lens, exposure, white balance, tripod)
- * and Effects.
+ * and Effects. An icon rail along the window's right edge mirrors the library's rail on the left:
+ * one icon per tab, which opens the dock on that tab, or folds it away when that tab is already open.
  */
 final class InspectorDock {
 
-    private enum Tab { PROPERTIES, CAMERA, EFFECTS }
+    private enum Tab {
+        PROPERTIES(Icon.SLIDERS),
+        CAMERA(Icon.APERTURE),
+        EFFECTS(Icon.WAND);
+
+        final Icon icon;
+
+        Tab(Icon icon) {
+            this.icon = icon;
+        }
+    }
 
     private final Workspace workspace;
     private final Container panel;
     private final ScrollingList sceneList;
     private final Container tabs;
+    private Container rail;
     private final Container pageHolder;
     private final Container propertiesPage = new Container();
     private final Container cameraPage;
@@ -71,6 +83,36 @@ final class InspectorDock {
 
     Container panel() {
         return panel;
+    }
+
+    /** Builds the icon rail for the window's right edge. */
+    Container buildRail() {
+        rail = new Container(new SpringGridLayout(Axis.Y, Axis.X, FillMode.None, FillMode.Even), StudioStyle.RAIL);
+        markRail();
+        return rail;
+    }
+
+    /** Redraws the rail so the open tab's icon is purple; with the dock folded, none is. */
+    void markRail() {
+        if (rail == null) {
+            return;
+        }
+        rail.clearChildren();
+        for (Tab each : Tab.values()) {
+            boolean open = workspace.isInspectorOpen() && each == tab;
+            Button button = rail.addChild(new Button("",
+                    open ? StudioStyle.CHOSEN_RAIL_BUTTON : StudioStyle.RAIL_BUTTON));
+            button.setIcon(Icons.component(each.icon, open ? StudioStyle.ACCENT : StudioStyle.MUTED));
+            button.addClickCommands(source -> {
+                if (workspace.isInspectorOpen() && tab == each) {
+                    workspace.setInspectorOpen(false);
+                } else {
+                    showTab(each);
+                    showTabs();
+                    workspace.setInspectorOpen(true);
+                }
+            });
+        }
     }
 
     // ----- The scene list and the selected item -----
@@ -145,6 +187,7 @@ final class InspectorDock {
             case CAMERA -> cameraPage;
             case EFFECTS -> effectsPage;
         });
+        markRail();
     }
 
     // ----- Properties -----
