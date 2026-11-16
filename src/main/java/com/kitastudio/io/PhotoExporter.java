@@ -32,12 +32,21 @@ public class PhotoExporter implements SceneProcessor {
     }
 
     private ViewPort mainView;
+    // Where the finished picture ends up: the screen (null) unless the view draws somewhere else.
+    private FrameBuffer finishedPicture;
     private Renderer renderer;
     private Request pending;
 
-    /** Hooks the exporter into the main view; call after adding the post-processing. */
+    /**
+     * Hooks the exporter into the main view; call after adding the post-processing, before the first frame.
+     *
+     * Once the picture effects are running, the view draws the bare scene into the effects' own buffer,
+     * and only the effects' last step draws the finished picture to the view's real target. So the real
+     * target is remembered here, before the effects take the view over, and the export reads from it.
+     */
     public void attachTo(ViewPort mainView) {
         this.mainView = mainView;
+        this.finishedPicture = mainView.getOutputFrameBuffer();
         mainView.addProcessor(this);
     }
 
@@ -69,7 +78,7 @@ public class PhotoExporter implements SceneProcessor {
     }
 
     @Override
-    public void postFrame(FrameBuffer out) {
+    public void postFrame(FrameBuffer sceneBuffer) {
         if (pending == null) {
             return;
         }
@@ -84,7 +93,7 @@ public class PhotoExporter implements SceneProcessor {
         ByteBuffer pixels = BufferUtils.createByteBuffer(w * h * 4);
         // Ask for blue-green-red-alpha order, which is what the conversion below expects;
         // the default order swaps red and blue in the saved file.
-        renderer.readFrameBufferWithFormat(out, pixels, Image.Format.BGRA8);
+        renderer.readFrameBufferWithFormat(finishedPicture, pixels, Image.Format.BGRA8);
         request.onCaptured().run();
 
         // Writing the file is slow, so do it on another thread to keep the studio responsive.
