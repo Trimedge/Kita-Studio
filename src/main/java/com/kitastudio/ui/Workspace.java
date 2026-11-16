@@ -48,7 +48,8 @@ import java.util.List;
  */
 public class Workspace extends BaseAppState {
 
-    private static final float TOP_BAR = 52f;
+    // Taller than its buttons: the extra room shows below them, separating the bar from the docks.
+    private static final float TOP_BAR = 60f;
     private static final float STATUS_BAR = 28f;
     private static final float RAIL = 56f;
     private static final float LIBRARY = 300f;
