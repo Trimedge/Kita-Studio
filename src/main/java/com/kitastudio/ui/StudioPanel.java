@@ -10,6 +10,8 @@ import com.kitastudio.lights.Equipment;
 import com.kitastudio.lights.Lights;
 import com.kitastudio.lights.StudioLight;
 import com.kitastudio.scene.Backdrop;
+import com.kitastudio.scene.BuiltInModel;
+import com.kitastudio.scene.Subject;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
 import com.simsilica.lemur.Insets3f;
@@ -20,13 +22,14 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * The studio's side panel, in the order of the workflow: backdrop, lights, camera, export.
+ * The studio's side panel, in the order of the workflow: backdrop, subject, lights, camera, export.
  * It only calls the other parts; it never touches engine lights, nodes or materials (AGENTS.md rule 1).
  */
 public class StudioPanel extends BaseAppState {
 
     private static final float MARGIN = 10f;
 
+    private final Subject subject;
     private final Lights lights;
     private final StudioCamera camera;
     private final Backdrop backdrop;
@@ -35,6 +38,8 @@ public class StudioPanel extends BaseAppState {
     private FileDialogs fileDialogs;
     private Container panel;
     private Container lightList;
+    // One button per built-in model, in the same order as BuiltInModel.values().
+    private final Button[] subjectButtons = new Button[BuiltInModel.values().length];
     private Label selectedHeader;
     private Button lockButton;
     private Label status;
@@ -48,7 +53,9 @@ public class StudioPanel extends BaseAppState {
 
     private StudioLight selected;
 
-    public StudioPanel(Lights lights, StudioCamera camera, Backdrop backdrop, PngExporter exporter) {
+    public StudioPanel(Subject subject, Lights lights, StudioCamera camera, Backdrop backdrop,
+                       PngExporter exporter) {
+        this.subject = subject;
         this.lights = lights;
         this.camera = camera;
         this.backdrop = backdrop;
@@ -71,6 +78,7 @@ public class StudioPanel extends BaseAppState {
         panel.setInsets(new Insets3f(8, 10, 10, 10));
 
         addBackdropSection();
+        addSubjectSection();
         addLightSection();
         addSelectedLightSection();
         addCameraSection();
@@ -84,6 +92,28 @@ public class StudioPanel extends BaseAppState {
         header("BACKDROP");
         Button choose = panel.addChild(new Button("Choose background image..."));
         choose.addClickCommands(source -> fileDialogs.openImage(this::loadBackground));
+    }
+
+    private void addSubjectSection() {
+        header("SUBJECT");
+        Container row = panel.addChild(new Container());
+        for (BuiltInModel model : BuiltInModel.values()) {
+            Button choose = row.addChild(new Button(""), 0, model.ordinal());
+            choose.addClickCommands(source -> {
+                subject.show(model);
+                showSubjectChoice();
+            });
+            subjectButtons[model.ordinal()] = choose;
+        }
+        showSubjectChoice();
+    }
+
+    // Marks the model that is in the studio now with ">".
+    private void showSubjectChoice() {
+        for (BuiltInModel model : BuiltInModel.values()) {
+            String marker = model == subject.getCurrentModel() ? "> " : "";
+            subjectButtons[model.ordinal()].setText(marker + model.getDisplayName());
+        }
     }
 
     private void addLightSection() {

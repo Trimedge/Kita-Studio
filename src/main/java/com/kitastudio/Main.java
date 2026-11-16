@@ -7,7 +7,6 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.queue.RenderQueue.ShadowMode;
 import com.jme3.scene.Geometry;
-import com.jme3.scene.Spatial;
 import com.jme3.scene.shape.Box;
 import com.jme3.system.AppSettings;
 import com.kitastudio.camera.StudioCamera;
@@ -15,6 +14,8 @@ import com.kitastudio.io.PngExporter;
 import com.kitastudio.lights.Equipment;
 import com.kitastudio.lights.Lights;
 import com.kitastudio.scene.Backdrop;
+import com.kitastudio.scene.BuiltInModel;
+import com.kitastudio.scene.Subject;
 import com.kitastudio.ui.CameraKeys;
 import com.kitastudio.ui.LightKeyControls;
 import com.kitastudio.ui.StudioPanel;
@@ -46,7 +47,10 @@ public class Main extends SimpleApplication {
     @Override
     public void simpleInitApp() {
         addFloor();
-        addModel();
+        // Files in src/main/resources are on the classpath, where assetManager looks.
+        Subject subject = new Subject(assetManager, rootNode);
+        // The bust first: it is the model for portrait lighting practice.
+        subject.show(BuiltInModel.MARBLE_BUST);
         addAmbientLight();
         placeCamera();
 
@@ -60,7 +64,7 @@ public class Main extends SimpleApplication {
 
         // Lemur must be initialised before any Lemur element is created; it sets up styles and input.
         GuiGlobals.initialize(this);
-        StudioPanel panel = new StudioPanel(lights, studioCamera, backdrop, exporter);
+        StudioPanel panel = new StudioPanel(subject, lights, studioCamera, backdrop, exporter);
         stateManager.attach(panel);
         stateManager.attach(new CameraKeys(studioCamera));
         new LightKeyControls(inputManager, lights, panel::getSelected);
@@ -77,16 +81,6 @@ public class Main extends SimpleApplication {
         // The floor only needs to show shadows, not cast them.
         floor.setShadowMode(ShadowMode.Receive);
         rootNode.attachChild(floor);
-    }
-
-    private void addModel() {
-        // Files in src/main/resources are on the classpath, where assetManager looks.
-        Spatial model = assetManager.loadModel("Models/DamagedHelmet.glb");
-        // The helmet is centred on its origin with a radius of about 1, so lift it to stand on the floor.
-        model.setLocalTranslation(SUBJECT_CENTRE);
-        // The model throws a shadow on the floor and can also shade itself.
-        model.setShadowMode(ShadowMode.CastAndReceive);
-        rootNode.attachChild(model);
     }
 
     private void addAmbientLight() {
