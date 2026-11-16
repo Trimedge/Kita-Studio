@@ -1,6 +1,8 @@
 package com.kitastudio.ui;
 
+import com.kitastudio.camera.ColourFilter;
 import com.kitastudio.camera.Effect;
+import com.kitastudio.camera.EffectLayer;
 import com.kitastudio.camera.PostProcessing;
 import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.lights.Equipment;
@@ -21,8 +23,9 @@ import java.util.List;
 /**
  * The right dock. At the top, everything in the scene (objects and lights), like a layers panel;
  * below it three tabs: Properties of the selected item, Camera (lens, exposure, white balance, tripod)
- * and Effects. An icon rail along the window's right edge mirrors the library's rail on the left:
- * one icon per tab, which opens the dock on that tab, or folds it away when that tab is already open.
+ * and Effects, a stack of effect and colour filter layers. An icon rail along the window's right edge
+ * mirrors the library's rail on the left: one icon per tab, which opens the dock on that tab, or folds
+ * it away when that tab is already open.
  */
 final class InspectorDock {
 
@@ -57,10 +60,13 @@ final class InspectorDock {
     private Scrubber whiteBalance;
     private Container tripodChoice;
 
-    private ScrollingList effectList;
-    private Container effectCard;
-    private Effect chosenEffect = Effect.values()[0];
-    private Scrubber effectStrength;
+    private ScrollingList layerList;
+    // Below the layer list: the effect picker while adding, otherwise the chosen layer's settings.
+    private Container layerDetail;
+    private EffectLayer chosenLayer;
+    private boolean pickingEffect;
+    // The chosen layer's strength; null while no layer is chosen.
+    private Scrubber layerStrength;
 
     InspectorDock(Workspace workspace) {
         this.workspace = workspace;
@@ -273,61 +279,130 @@ final class InspectorDock {
         showEffects();
     }
 
-    // ----- Effects -----
+    // ----- Effects: a stack of layers -----
 
     private Container buildEffects() {
         Container page = new Container();
-        Container listCard = Widgets.card(page, "Picture effects");
-        effectList = new ScrollingList(listCard, 5);
-        // Dropping a row onto another moves that effect to its place in the order.
-        effectList.setOnDrag((from, to) -> {
-            Effect effect = workspace.post.getEffectOrder().get(from);
-            workspace.post.moveEffect(effect, to - from);
-            chosenEffect = effect;
+        Container listCard = Widgets.card(page, "Layers");
+        layerList = new ScrollingList(listCard, 5);
+        // Dropping a row onto another moves that layer to its place in the stack.
+        layerList.setOnDrag((from, to) -> {
+            EffectLayer layer = workspace.post.getLayers().get(stackIndex(from));
+            workspace.post.moveLayer(layer, stackIndex(to));
+            chosenLayer = layer;
             showEffects();
         });
-        Widgets.hint(listCard, "Applied top to bottom; drag a row to reorder");
-        effectCard = page.addChild(new Container(StudioStyle.CARD));
+        Container add = listCard.addChild(Widgets.evenRow());
+        Button addEffect = add.addChild(Widgets.button(Icon.PLUS, "Effect", StudioStyle.CHOICE));
+        addEffect.addClickCommands(source -> {
+            pickingEffect = !pickingEffect;
+            showEffects();
+        });
+        Button addFilter = add.addChild(Widgets.button(Icon.PALETTE, "Colour filter", StudioStyle.CHOICE));
+        addFilter.addClickCommands(source -> {
+            chosenLayer = workspace.post.addColourFilter(ColourFilter.WARM);
+            pickingEffect = false;
+            showEffects();
+        });
+        Widgets.hint(listCard, "Drag to reorder; upper layers go on top");
+        layerDetail = page.addChild(new Container());
         showEffects();
         return page;
     }
 
-    // Each row: the effect's name to pick it for adjusting, and an eye to switch it on or off.
-    private void showEffects() {
-        List<Effect> effects = workspace.post.getEffectOrder();
-        PostProcessing post = workspace.post;
-        effectList.show(effects.size(), index -> {
-            Effect effect = effects.get(index);
-            Container row = Widgets.row();
-            Button name = row.addChild(Widgets.button(Icon.SPARKLES, effect.getDisplayName(),
-                    effect == chosenEffect ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
-            name.addClickCommands(source -> {
-                chosenEffect = effect;
-                showEffects();
-            });
-            Button eye = row.addChild(Widgets.iconButton(post.isEnabled(effect) ? Icon.EYE : Icon.EYE_OFF));
-            eye.addClickCommands(source -> {
-                post.setEnabled(effect, !post.isEnabled(effect));
-                chosenEffect = effect;
-                showEffects();
-            });
-            return (Panel) row;
-        });
-        showChosenEffect();
+    // The list shows the top layer first, like a photo editor; the stack itself starts at the bottom.
+    private int stackIndex(int row) {
+        return workspace.post.getLayers().size() - 1 - row;
     }
 
-    private void showChosenEffect() {
+    private void showEffects() {
+        List<EffectLayer> layers = workspace.post.getLayers();
+        if (!layers.contains(chosenLayer)) {
+            chosenLayer = layers.isEmpty() ? null : layers.get(layers.size() - 1);
+        }
+        if (layers.isEmpty()) {
+            layerList.show(1, row -> new Label("No layers yet", StudioStyle.HINT));
+        } else {
+            layerList.show(layers.size(), row -> layerRow(layers.get(stackIndex(row))));
+        }
+
+        layerDetail.clearChildren();
+        layerStrength = null;
+        if (pickingEffect) {
+            showEffectPicker();
+        } else if (chosenLayer != null) {
+            showChosenLayer();
+        }
+    }
+
+    // One layer: its name to choose it, an eye to hide or show it, and a bin to remove it.
+    private Panel layerRow(EffectLayer layer) {
         PostProcessing post = workspace.post;
-        effectCard.clearChildren();
-        String state = post.isEnabled(chosenEffect) ? "  \u00B7  on" : "  \u00B7  off";
-        effectCard.addChild(new Label(chosenEffect.getDisplayName() + state, StudioStyle.CARD_TITLE));
-        Widgets.hint(effectCard, chosenEffect.getDescription());
-        effectStrength = new Scrubber(effectCard, "Strength", "%.0f%%", 0, 100,
-                PostProcessing.DEFAULT_STRENGTH * 100, 5);
-        effectStrength.show(post.getStrength(chosenEffect) * 100);
-        Button allOff = effectCard.addChild(Widgets.button(Icon.RESET, "Turn all effects off", StudioStyle.CHOICE));
-        allOff.addClickCommands(source -> {
-            post.clearEffects();
+        Container row = Widgets.row();
+        Button name = row.addChild(Widgets.button(layer.isColourFilter() ? Icon.PALETTE : Icon.SPARKLES,
+                layer.getName(), layer == chosenLayer ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
+        name.addClickCommands(source -> {
+            chosenLayer = layer;
+            pickingEffect = false;
+            showEffects();
+        });
+        Button eye = row.addChild(Widgets.iconButton(layer.isVisible() ? Icon.EYE : Icon.EYE_OFF));
+        eye.addClickCommands(source -> {
+            post.setVisible(layer, !layer.isVisible());
+            showEffects();
+        });
+        Button remove = row.addChild(Widgets.iconButton(Icon.TRASH));
+        remove.addClickCommands(source -> {
+            post.removeLayer(layer);
+            showEffects();
+        });
+        return row;
+    }
+
+    // Every effect, two to a row; clicking one puts it on top of the stack.
+    private void showEffectPicker() {
+        Container card = Widgets.card(layerDetail, "Add an effect");
+        Widgets.hint(card, "Goes on top; any effect can be added again");
+        Container row = null;
+        for (Effect effect : Effect.values()) {
+            if (row == null || row.getLayout().getChildren().size() == 2) {
+                row = card.addChild(Widgets.evenRow());
+            }
+            Button button = row.addChild(new Button(effect.getDisplayName(), StudioStyle.CHOICE));
+            button.addClickCommands(source -> {
+                chosenLayer = workspace.post.addEffect(effect);
+                pickingEffect = false;
+                showEffects();
+            });
+        }
+    }
+
+    private void showChosenLayer() {
+        PostProcessing post = workspace.post;
+        EffectLayer layer = chosenLayer;
+        Container card = Widgets.card(layerDetail, layer.getName() + (layer.isVisible() ? "" : "  \u00B7  hidden"));
+        Widgets.hint(card, layer.getDescription());
+        if (layer.isColourFilter()) {
+            // The filter colours as swatches, two to a row; the chosen one in purple.
+            Container row = null;
+            for (ColourFilter colourFilter : ColourFilter.values()) {
+                if (row == null || row.getLayout().getChildren().size() == 2) {
+                    row = card.addChild(Widgets.evenRow());
+                }
+                Button swatch = row.addChild(new Button(colourFilter.getDisplayName(),
+                        colourFilter == layer.getColourFilter() ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
+                swatch.setIcon(Widgets.swatch(colourFilter.getColour()));
+                swatch.addClickCommands(source -> {
+                    post.setColourFilter(layer, colourFilter);
+                    showEffects();
+                });
+            }
+        }
+        layerStrength = new Scrubber(card, "Strength", "%.0f%%", 0, 100, PostProcessing.DEFAULT_STRENGTH * 100, 5);
+        layerStrength.show(layer.getStrength() * 100);
+        Button clear = card.addChild(Widgets.button(Icon.RESET, "Remove all layers", StudioStyle.CHOICE));
+        clear.addClickCommands(source -> {
+            post.clearLayers();
             showEffects();
         });
     }
@@ -336,7 +411,7 @@ final class InspectorDock {
 
     void update() {
         sceneList.update();
-        effectList.update();
+        layerList.update();
         readItemScrubbers();
 
         if (focalLength.changed()) {
@@ -348,8 +423,8 @@ final class InspectorDock {
         if (whiteBalance.changed()) {
             workspace.post.setWhiteBalance(whiteBalance.value());
         }
-        if (effectStrength.changed()) {
-            workspace.post.setStrength(chosenEffect, effectStrength.value() / 100f);
+        if (layerStrength != null && layerStrength.changed()) {
+            workspace.post.setStrength(chosenLayer, layerStrength.value() / 100f);
         }
     }
 

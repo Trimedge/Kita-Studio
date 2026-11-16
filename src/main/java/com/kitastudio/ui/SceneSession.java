@@ -3,7 +3,9 @@ package com.kitastudio.ui;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 import com.kitastudio.camera.AspectRatio;
+import com.kitastudio.camera.ColourFilter;
 import com.kitastudio.camera.Effect;
+import com.kitastudio.camera.EffectLayer;
 import com.kitastudio.io.ImageImporter;
 import com.kitastudio.io.SceneData;
 import com.kitastudio.lights.Equipment;
@@ -93,13 +95,14 @@ final class SceneSession {
             item.size = light.getSize();
             scene.lights.add(item);
         }
-        // Saved in the order they are applied, so a reopened scene keeps the user's arrangement.
-        for (Effect effect : workspace.post.getEffectOrder()) {
-            SceneData.EffectItem item = new SceneData.EffectItem();
-            item.effect = effect.name();
-            item.on = workspace.post.isEnabled(effect);
-            item.strength = workspace.post.getStrength(effect);
-            scene.effects.add(item);
+        // Bottom layer first, the order they are applied in.
+        for (EffectLayer layer : workspace.post.getLayers()) {
+            SceneData.LayerItem item = new SceneData.LayerItem();
+            item.effect = layer.isColourFilter() ? "" : layer.getEffect().name();
+            item.colourFilter = layer.isColourFilter() ? layer.getColourFilter().name() : "";
+            item.visible = layer.isVisible();
+            item.strength = layer.getStrength();
+            scene.layers.add(item);
         }
         return scene;
     }
@@ -154,19 +157,21 @@ final class SceneSession {
         workspace.camera.setLocked(scene.locked);
         workspace.post.setExposure(scene.exposure);
         workspace.post.setWhiteBalance(scene.whiteBalance);
-        workspace.post.clearEffects();
-        List<Effect> order = new ArrayList<>();
-        for (SceneData.EffectItem item : scene.effects) {
-            Effect effect = enumValue(Effect.class, item.effect, problems);
-            if (effect != null) {
-                order.add(effect);
-                workspace.post.setStrength(effect, item.strength);
-                if (item.on) {
-                    workspace.post.setEnabled(effect, true);
-                }
+        workspace.post.clearLayers();
+        for (SceneData.LayerItem item : scene.layers) {
+            EffectLayer layer = null;
+            if (!item.colourFilter.isEmpty()) {
+                ColourFilter colourFilter = enumValue(ColourFilter.class, item.colourFilter, problems);
+                layer = colourFilter == null ? null : workspace.post.addColourFilter(colourFilter);
+            } else {
+                Effect effect = enumValue(Effect.class, item.effect, problems);
+                layer = effect == null ? null : workspace.post.addEffect(effect);
+            }
+            if (layer != null) {
+                workspace.post.setStrength(layer, item.strength);
+                workspace.post.setVisible(layer, item.visible);
             }
         }
-        workspace.post.setEffectOrder(order);
         AspectRatio aspect = enumValue(AspectRatio.class, scene.aspect, problems);
         workspace.setFraming(aspect == null ? AspectRatio.FREE : aspect, scene.thirds);
         return problems;

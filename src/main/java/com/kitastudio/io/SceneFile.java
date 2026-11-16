@@ -206,7 +206,7 @@ public final class SceneFile {
             copy.objects.add(each);
         }
         copy.lights.addAll(scene.lights);
-        copy.effects.addAll(scene.effects);
+        copy.layers.addAll(scene.layers);
         return copy;
     }
 

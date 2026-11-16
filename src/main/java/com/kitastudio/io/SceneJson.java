@@ -71,15 +71,16 @@ final class SceneJson {
         }
         json.append(scene.lights.isEmpty() ? "],\n" : "\n  ],\n");
 
-        json.append("  \"effects\": [");
-        for (int i = 0; i < scene.effects.size(); i++) {
-            SceneData.EffectItem effect = scene.effects.get(i);
+        json.append("  \"layers\": [");
+        for (int i = 0; i < scene.layers.size(); i++) {
+            SceneData.LayerItem layer = scene.layers.get(i);
             json.append(i == 0 ? "\n" : ",\n").append("    {")
-                    .append("\"effect\": ").append(text(effect.effect))
-                    .append(", \"on\": ").append(effect.on)
-                    .append(", \"strength\": ").append(number(effect.strength)).append("}");
+                    .append("\"effect\": ").append(text(layer.effect))
+                    .append(", \"colourFilter\": ").append(text(layer.colourFilter))
+                    .append(", \"visible\": ").append(layer.visible)
+                    .append(", \"strength\": ").append(number(layer.strength)).append("}");
         }
-        json.append(scene.effects.isEmpty() ? "]\n" : "\n  ]\n");
+        json.append(scene.layers.isEmpty() ? "]\n" : "\n  ]\n");
         json.append("}\n");
 
         return json.toString();
@@ -135,12 +136,13 @@ final class SceneJson {
             light.size = number(object, "size", 1);
             scene.lights.add(light);
         }
-        for (JsonObject object : objects(root, "effects")) {
-            SceneData.EffectItem effect = new SceneData.EffectItem();
-            effect.effect = text(object, "effect", "");
-            effect.on = flag(object, "on", false);
-            effect.strength = number(object, "strength", 0.5f);
-            scene.effects.add(effect);
+        for (JsonObject object : objects(root, "layers")) {
+            SceneData.LayerItem layer = new SceneData.LayerItem();
+            layer.effect = text(object, "effect", "");
+            layer.colourFilter = text(object, "colourFilter", "");
+            layer.visible = flag(object, "visible", true);
+            layer.strength = number(object, "strength", 0.5f);
+            scene.layers.add(layer);
         }
         return scene;
     }

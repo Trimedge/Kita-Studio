@@ -32,10 +32,11 @@ public class SceneData {
         public float size;
     }
 
-    /** One picture effect and how strong it is. */
-    public static class EffectItem {
+    /** One effect layer: an effect or a colour filter (the other name is empty), bottom layer first. */
+    public static class LayerItem {
         public String effect;
-        public boolean on;
+        public String colourFilter;
+        public boolean visible;
         public float strength;
     }
 
@@ -56,5 +57,5 @@ public class SceneData {
 
     public final List<Item> objects = new ArrayList<>();
     public final List<LightItem> lights = new ArrayList<>();
-    public final List<EffectItem> effects = new ArrayList<>();
+    public final List<LayerItem> layers = new ArrayList<>();
 }

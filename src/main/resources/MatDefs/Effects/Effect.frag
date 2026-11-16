@@ -96,6 +96,11 @@ void main() {
     // Scanlines: the dark horizontal lines of an old TV screen.
     float line = 0.5 + 0.5 * sin(pixel.y * 3.14159);
     c *= mix(1.0, 0.55 + 0.45 * line, s);
+
+#elif MODE == 10
+    // Colour filter: light through coloured glass. Each channel is multiplied by the filter's colour
+    // (ColorScale, already brightened so the picture keeps its overall brightness).
+    c = mix(c, c * m_ColorScale, s);
 #endif
 
     gl_FragColor = vec4(c, original.a);

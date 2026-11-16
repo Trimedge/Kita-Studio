@@ -21,23 +21,23 @@ import com.kitastudio.lights.PhotoUnits;
 import com.kitastudio.lights.ShadowHost;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Everything done to the picture after the 3D scene is drawn, like a camera's processing:
- * shadows, exposure and white balance, edge smoothing, and the picture effects.
+ * shadows, exposure and white balance, edge smoothing, and the effect layers.
  *
  * The engine applies these as a list of filters, in order. Whenever something changes the list is
- * rebuilt: shadows first (they belong to the scene), then the effects in the order the user arranged
- * them, with exposure and white balance before the first colour look, and edge smoothing before the
- * first effect that makes its own pixel pattern.
+ * rebuilt: shadows first (they belong to the scene), then the visible layers from the bottom of the
+ * stack to the top, with exposure and white balance before the first colour look, and edge smoothing
+ * before the first layer that makes its own pixel pattern.
  */
 public class PostProcessing implements ShadowHost {
 
     public static final float DEFAULT_WHITE_BALANCE = 5500f;
     public static final float DEFAULT_STRENGTH = 0.5f;
+    // The mode number for colour filters in MatDefs/Effects/Effect.frag.
+    private static final int COLOUR_FILTER_MODE = 10;
 
     private final AssetManager assetManager;
     // Replaced by a fresh one whenever the view changes (see changeView).
@@ -45,12 +45,8 @@ public class PostProcessing implements ShadowHost {
     private final RenderManager renderManager;
     private final ViewPort viewPort;
     private final List<AbstractShadowFilter<?>> shadows = new ArrayList<>();
-    // Filters are made the first time an effect is switched on, then kept for reuse.
-    private final Map<Effect, Filter> filters = new EnumMap<>(Effect.class);
-    private final Map<Effect, Float> strengths = new EnumMap<>(Effect.class);
-    private final Map<Effect, Boolean> enabled = new EnumMap<>(Effect.class);
-    // The order effects are applied in. Order matters: black & white then sepia is not sepia then black & white.
-    private final List<Effect> order = new ArrayList<>(List.of(Effect.values()));
+    // The effect layers, bottom first: the first one is applied first, the last one ends up on top.
+    private final List<EffectLayer> layers = new ArrayList<>();
     private final ShaderEffectFilter grade = new ShaderEffectFilter("Exposure and white balance", 0);
     private final FXAAFilter antiAliasing = new FXAAFilter();
     private boolean antiAliasingOn = true;
@@ -66,10 +62,6 @@ public class PostProcessing implements ShadowHost {
         this.renderManager = renderManager;
         this.viewPort = viewPort;
         viewPort.addProcessor(processor);
-        for (Effect effect : Effect.values()) {
-            strengths.put(effect, DEFAULT_STRENGTH);
-            enabled.put(effect, false);
-        }
         rebuild();
     }
 
@@ -112,71 +104,70 @@ public class PostProcessing implements ShadowHost {
         updateGrade();
     }
 
-    // ----- Picture effects -----
+    // ----- Effect layers -----
 
-    public boolean isEnabled(Effect effect) {
-        return enabled.get(effect);
+    /** The layers, bottom first: the first is applied first, the last ends up on top. */
+    public List<EffectLayer> getLayers() {
+        return Collections.unmodifiableList(layers);
     }
 
-    public void setEnabled(Effect effect, boolean on) {
-        enabled.put(effect, on);
+    /** Puts a new layer with {@code effect} on top of the stack. */
+    public EffectLayer addEffect(Effect effect) {
+        Filter filter = effect.getShaderMode() >= 0
+                ? new ShaderEffectFilter(effect.getDisplayName(), effect.getShaderMode())
+                : createEngineFilter(effect);
+        return addLayer(new EffectLayer(effect, null, DEFAULT_STRENGTH, filter));
+    }
+
+    /** Puts a new colour filter layer on top of the stack. */
+    public EffectLayer addColourFilter(ColourFilter colourFilter) {
+        Filter filter = new ShaderEffectFilter("Colour filter", COLOUR_FILTER_MODE);
+        return addLayer(new EffectLayer(null, colourFilter, DEFAULT_STRENGTH, filter));
+    }
+
+    public void removeLayer(EffectLayer layer) {
+        layers.remove(layer);
         rebuild();
     }
 
-    public float getStrength(Effect effect) {
-        return strengths.get(effect);
-    }
-
-    /** How strongly an effect is applied, from 0 to 1. */
-    public void setStrength(Effect effect, float strength) {
-        strengths.put(effect, FastMath.clamp(strength, 0f, 1f));
-        Filter filter = filters.get(effect);
-        if (filter != null) {
-            applyStrength(effect, filter);
-        }
-    }
-
-    /** Switches every effect off. */
-    public void clearEffects() {
-        for (Effect effect : Effect.values()) {
-            enabled.put(effect, false);
-        }
+    /** Takes every layer away. */
+    public void clearLayers() {
+        layers.clear();
         rebuild();
     }
 
-    /** Every effect, in the order they are applied to the picture. */
-    public List<Effect> getEffectOrder() {
-        return Collections.unmodifiableList(order);
-    }
-
-    /** Moves an effect earlier (negative {@code steps}) or later in the order, stopping at either end. */
-    public void moveEffect(Effect effect, int steps) {
-        int from = order.indexOf(effect);
-        int to = Math.max(0, Math.min(order.size() - 1, from + steps));
-        if (to != from) {
-            order.remove(from);
-            order.add(to, effect);
+    /** Moves a layer to {@code index} in the stack (0 is the bottom). */
+    public void moveLayer(EffectLayer layer, int index) {
+        if (layers.remove(layer)) {
+            layers.add(Math.max(0, Math.min(layers.size(), index)), layer);
             rebuild();
         }
     }
 
-    /**
-     * Puts the effects in the given order, for example from a saved scene. Effects missing from
-     * {@code wanted} keep their usual place at the end, so older scenes still get every effect.
-     */
-    public void setEffectOrder(List<Effect> wanted) {
-        order.clear();
-        for (Effect effect : wanted) {
-            if (!order.contains(effect)) {
-                order.add(effect);
-            }
-        }
-        for (Effect effect : Effect.values()) {
-            if (!order.contains(effect)) {
-                order.add(effect);
-            }
-        }
+    public void setVisible(EffectLayer layer, boolean visible) {
+        layer.setVisible(visible);
         rebuild();
+    }
+
+    /** How strongly a layer is applied, from 0 to 1. */
+    public void setStrength(EffectLayer layer, float strength) {
+        layer.setStrength(FastMath.clamp(strength, 0f, 1f));
+        applySettings(layer);
+    }
+
+    /** Changes the colour of a colour filter layer. */
+    public void setColourFilter(EffectLayer layer, ColourFilter colourFilter) {
+        if (layer.isColourFilter()) {
+            layer.setColourFilter(colourFilter);
+            applySettings(layer);
+        }
+    }
+
+    private EffectLayer addLayer(EffectLayer layer) {
+        layers.add(layer);
+        applySettings(layer);
+        rebuild();
+        return layer;
     }
 
     /**
@@ -229,20 +220,25 @@ public class PostProcessing implements ShadowHost {
         }
         boolean gradeAdded = false;
         boolean smoothingAdded = false;
-        for (Effect effect : order) {
-            // Exposure and white balance go before the colour looks (black & white, sepia...).
-            if (!gradeAdded && effect.getShaderMode() >= 0) {
+        for (EffectLayer layer : layers) {
+            if (!layer.isVisible()) {
+                continue;
+            }
+            // Exposure and white balance go before the colour looks (black & white, filters...),
+            // and before edge smoothing.
+            if (!gradeAdded && (layer.isColourLook() || layer.isFinishing())) {
                 processor.addFilter(grade);
                 gradeAdded = true;
             }
-            // Edge smoothing goes before effects that make their own pixel patterns.
-            if (!smoothingAdded && effect.isFinishing()) {
+            // Edge smoothing goes before layers that make their own pixel patterns.
+            if (!smoothingAdded && layer.isFinishing()) {
                 addSmoothing();
                 smoothingAdded = true;
             }
-            if (enabled.get(effect)) {
-                processor.addFilter(filterFor(effect));
-            }
+            processor.addFilter(layer.filter);
+        }
+        if (!gradeAdded) {
+            processor.addFilter(grade);
         }
         if (!smoothingAdded) {
             addSmoothing();
@@ -255,20 +251,7 @@ public class PostProcessing implements ShadowHost {
         }
     }
 
-    private Filter filterFor(Effect effect) {
-        Filter filter = filters.get(effect);
-        if (filter == null) {
-            filter = createFilter(effect);
-            filters.put(effect, filter);
-            applyStrength(effect, filter);
-        }
-        return filter;
-    }
-
-    private Filter createFilter(Effect effect) {
-        if (effect.getShaderMode() >= 0) {
-            return new ShaderEffectFilter(effect.getDisplayName(), effect.getShaderMode());
-        }
+    private static Filter createEngineFilter(Effect effect) {
         return switch (effect) {
             case AMBIENT_OCCLUSION -> new SSAOFilter(0.6f, 2f, 0.25f, 0.1f);
             case HAZE -> new FogFilter(new ColorRGBA(0.85f, 0.87f, 0.9f, 1f), 1f, 30f);
@@ -281,14 +264,18 @@ public class PostProcessing implements ShadowHost {
         };
     }
 
-    // Turns the 0..1 strength into the setting each filter understands.
-    private void applyStrength(Effect effect, Filter filter) {
-        float s = strengths.get(effect);
+    // Turns the layer's 0..1 strength (and colour) into the settings its filter understands.
+    private void applySettings(EffectLayer layer) {
+        float s = layer.getStrength();
+        Filter filter = layer.filter;
         if (filter instanceof ShaderEffectFilter shaderEffect) {
             shaderEffect.setStrength(s);
+            if (layer.isColourFilter()) {
+                applyColour(layer.getColourFilter(), shaderEffect);
+            }
             return;
         }
-        switch (effect) {
+        switch (layer.getEffect()) {
             case AMBIENT_OCCLUSION -> ((SSAOFilter) filter).setIntensity(0.5f + s * 4f);
             case HAZE -> ((FogFilter) filter).setFogDensity(0.2f + s * 2.5f);
             case BLOOM -> {
@@ -304,6 +291,14 @@ public class PostProcessing implements ShadowHost {
             default -> {
             }
         }
+    }
+
+    // A filter multiplies each colour channel by its own colour. Dividing by the colour's brightness
+    // gives back the light a real filter would hold back, so only the tint changes.
+    private static void applyColour(ColourFilter colourFilter, ShaderEffectFilter filter) {
+        ColorRGBA colour = colourFilter.getColour();
+        float level = 0.2126f * colour.r + 0.7152f * colour.g + 0.0722f * colour.b;
+        filter.setColorScale(colour.r / level, colour.g / level, colour.b / level);
     }
 
     // Exposure scales all colours by 2 to the power of the stops. White balance divides by the colour of

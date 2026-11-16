@@ -1,8 +1,8 @@
 package com.kitastudio.camera;
 
 /**
- * Picture effects the user can switch on, each with one Strength from 0 to 1.
- * Listed in the order they are applied to the picture: first effects that change the scene's light
+ * The picture effects a user can stack as layers (see {@link EffectLayer}), each with one Strength
+ * from 0 to 1. Listed in a sensible order to pick from: first effects that change the scene's light
  * (ambient occlusion, haze, bloom), then drawing styles, then colour looks, then effects that work on
  * the finished pixels (dither, halftone, grain).
  *

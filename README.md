@@ -10,7 +10,7 @@ Lights are set the way photographers talk: power in stops, colour in Kelvin, len
 - Premade and imported backdrops, on a shadowed floor
 - Softbox, spotlight and sun lights, plus a three-point lighting preset
 - Focal length, exposure, white balance and crop shapes (1:1, 4:5, 3:2, 16:9)
-- 16 picture effects you can stack and reorder
+- Effect layers, stacked like in a photo editor: 16 effects and colour filters (81A warm, 80A cool, red 25…)
 - PNG export at view size, HD or 4K
 - Scenes saved as `.kitas` files that bundle their models and pictures
 

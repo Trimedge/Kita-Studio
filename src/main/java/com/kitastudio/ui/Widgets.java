@@ -1,5 +1,9 @@
 package com.kitastudio.ui;
 
+import com.jme3.math.ColorRGBA;
+import com.jme3.math.Vector2f;
+import com.jme3.texture.Texture2D;
+import com.jme3.texture.plugins.AWTLoader;
 import com.kitastudio.lights.Equipment;
 import com.simsilica.lemur.Axis;
 import com.simsilica.lemur.Button;
@@ -7,8 +11,15 @@ import com.simsilica.lemur.Container;
 import com.simsilica.lemur.FillMode;
 import com.simsilica.lemur.Label;
 import com.simsilica.lemur.Panel;
+import com.simsilica.lemur.component.IconComponent;
 import com.simsilica.lemur.component.SpringGridLayout;
 import com.simsilica.lemur.style.ElementId;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.IntConsumer;
 
 /**
@@ -17,7 +28,33 @@ import java.util.function.IntConsumer;
  */
 final class Widgets {
 
+    // Swatch pictures, made once per colour and shared, so redrawing a panel makes no new textures.
+    private static final Map<ColorRGBA, Texture2D> SWATCHES = new HashMap<>();
+    // Drawn at twice the size shown, so the rounded corners stay smooth.
+    private static final int SWATCH_PIXELS = 28;
+
     private Widgets() {
+    }
+
+    /** A small filled square of {@code colour} with a thin grey edge, to use as a button's icon. */
+    static IconComponent swatch(ColorRGBA colour) {
+        Texture2D texture = SWATCHES.computeIfAbsent(colour, Widgets::drawSwatch);
+        IconComponent icon = new IconComponent(texture, new Vector2f(0.5f, 0.5f), 0f, 0f, 0.01f, false);
+        icon.setMargin(8f, 0f);
+        return icon;
+    }
+
+    private static Texture2D drawSwatch(ColorRGBA colour) {
+        BufferedImage picture = new BufferedImage(SWATCH_PIXELS, SWATCH_PIXELS, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = picture.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(new Color(colour.r, colour.g, colour.b));
+        g.fillRoundRect(1, 1, SWATCH_PIXELS - 2, SWATCH_PIXELS - 2, 10, 10);
+        // The edge keeps pale colours (warm, yellow) visible on a light button.
+        g.setColor(new Color(0, 0, 0, 60));
+        g.drawRoundRect(1, 1, SWATCH_PIXELS - 3, SWATCH_PIXELS - 3, 10, 10);
+        g.dispose();
+        return new Texture2D(new AWTLoader().load(picture, true));
     }
 
     /** A left-to-right row; the first child takes any spare width. */
