@@ -4,8 +4,9 @@ plugins {
 }
 
 group = "com.kitastudio"
-// The prototype release (see docs/product-spec.md); shown in the studio's About window.
-version = "0.1.0"
+// Shown in the studio's About window. Release builds pass the tag's number (./gradlew -PappVersion=0.2.0);
+// otherwise it is the prototype release (see docs/product-spec.md).
+version = providers.gradleProperty("appVersion").getOrElse("0.1.0")
 
 java {
     toolchain {
@@ -42,6 +43,8 @@ dependencies {
 
 application {
     mainClass = "com.kitastudio.Main"
+    // Names the start scripts and the download (KitaStudio-0.1.0.zip).
+    applicationName = "KitaStudio"
 }
 
 tasks.test {

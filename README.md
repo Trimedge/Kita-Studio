@@ -23,6 +23,17 @@ Needs Java 21. On Linux, macOS or Windows:
 ./gradlew build    # compile and test
 ```
 
+## Releases
+
+Pushing a version tag builds the program and publishes it as a GitHub release (`.github/workflows/release.yml`):
+
+```sh
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+The release has a `.zip` and a `.tar`; unpack one and run `bin/KitaStudio` (Java 21 needed). Tags with a dash, such as `v0.2.0-beta`, become pre-releases.
+
 ## Controls
 
 | Input | Action |
