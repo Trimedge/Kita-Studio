@@ -49,6 +49,7 @@ public class Props {
     private final Quaternion rotation = new Quaternion();
     // Reused by pick(), which runs on every click in the 3D view.
     private final CollisionResults hits = new CollisionResults();
+    private float pickDistance;
 
     public Props(AssetManager assetManager, Node scene) {
         this.assetManager = assetManager;
@@ -144,16 +145,21 @@ public class Props {
     /** The prop nearest the camera along {@code ray} (a line from the camera through the mouse), or null. */
     public Prop pick(Ray ray) {
         Prop nearest = null;
-        float nearestDistance = Float.MAX_VALUE;
+        pickDistance = Float.MAX_VALUE;
         for (Prop prop : props) {
             hits.clear();
             prop.holder.collideWith(ray, hits);
-            if (hits.size() > 0 && hits.getClosestCollision().getDistance() < nearestDistance) {
-                nearestDistance = hits.getClosestCollision().getDistance();
+            if (hits.size() > 0 && hits.getClosestCollision().getDistance() < pickDistance) {
+                pickDistance = hits.getClosestCollision().getDistance();
                 nearest = prop;
             }
         }
         return nearest;
+    }
+
+    /** How far along the ray the last {@link #pick} found its prop, so it can be compared with lights. */
+    public float getPickDistance() {
+        return pickDistance;
     }
 
     /**

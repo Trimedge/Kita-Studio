@@ -67,6 +67,11 @@ public class SceneData {
     public String setName;
     public float[] setColour = {0.92f, 0.92f, 0.92f};
     public String setFile;
+    // Where the set stands: metres from the centre, degrees turned, and its scale.
+    public float setX;
+    public float setZ;
+    public float setTurn;
+    public float setScale = 1f;
 
     public final List<Item> objects = new ArrayList<>();
     public final List<LightItem> lights = new ArrayList<>();

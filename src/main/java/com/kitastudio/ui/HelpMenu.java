@@ -119,6 +119,7 @@ final class HelpMenu {
 
             heading(dialog, "Mouse and keys");
             control(dialog, "Drag an object", "Slide it across the floor");
+            control(dialog, "Drag a light", "Sideways: around; up/down: height");
             control(dialog, "Right-drag, arrow keys", "Look around");
             control(dialog, "W A S D", "Move the camera");
             control(dialog, "Q / Z", "Move up / down");

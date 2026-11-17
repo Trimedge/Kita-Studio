@@ -1,6 +1,8 @@
 package com.kitastudio.lights;
 
 import com.jme3.light.Light;
+import com.jme3.math.ColorRGBA;
+import com.jme3.scene.Geometry;
 import com.jme3.shadow.AbstractShadowFilter;
 
 /**
@@ -27,6 +29,10 @@ public class StudioLight {
     // because the size of a shadow picture can only be chosen when it is created.
     final Light engineLight;
     AbstractShadowFilter<?> shadow;
+    // The shape that shows the light in the 3D view (see LightMarker), and its own colour object,
+    // changed in place when the Kelvin changes so dragging the slider makes no new objects.
+    Geometry marker;
+    final ColorRGBA markerColour = new ColorRGBA();
 
     StudioLight(Equipment equipment, String name, boolean castsShadows, float stops, float kelvin,
                 Light engineLight) {

@@ -2,6 +2,8 @@ package com.kitastudio.scene;
 
 import com.jme3.asset.AssetManager;
 import com.jme3.material.Material;
+import com.jme3.math.Quaternion;
+import com.jme3.math.Vector3f;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.renderer.queue.RenderQueue.ShadowMode;
@@ -40,6 +42,11 @@ public class StageSet {
     private static final float SWEEP_HEIGHT = 12f;
     private static final int SWEEP_STEPS = 24;
 
+    /** How far a set can be moved from the centre, in metres, and how much it can be shrunk or grown. */
+    public static final float MAX_OFFSET = 10f;
+    public static final float MIN_SCALE = 0.1f;
+    public static final float MAX_SCALE = 5f;
+
     private final AssetManager assetManager;
     private final Node scene;
     private final Floor floor;
@@ -50,6 +57,14 @@ public class StageSet {
     private Material sweepMaterial;
     private BuiltInSet builtIn;
     private File file;
+    // Where the whole set stands: metres from the centre, degrees turned, and how much it is scaled.
+    // Its floor stays at height 0, so objects keep standing on it.
+    private float x;
+    private float z;
+    private float turn;
+    private float scale = 1f;
+    // Reused when the set turns, so dragging the slider creates no new objects.
+    private final Quaternion rotation = new Quaternion();
 
     public StageSet(AssetManager assetManager, Node scene, Floor floor) {
         this.assetManager = assetManager;
@@ -125,12 +140,44 @@ public class StageSet {
         return file;
     }
 
+    /** Moves, turns and scales the set that is up; a newly shown set starts back in the middle at full size. */
+    public void setPlacement(float x, float z, float turn, float scale) {
+        this.x = FastMath.clamp(x, -MAX_OFFSET, MAX_OFFSET);
+        this.z = FastMath.clamp(z, -MAX_OFFSET, MAX_OFFSET);
+        this.turn = turn;
+        this.scale = FastMath.clamp(scale, MIN_SCALE, MAX_SCALE);
+        holder.setLocalTranslation(this.x, 0, this.z);
+        holder.setLocalRotation(rotation.fromAngleNormalAxis(this.turn * FastMath.DEG_TO_RAD, Vector3f.UNIT_Y));
+        holder.setLocalScale(this.scale);
+    }
+
+    /** Metres to the right of the centre (negative is left). */
+    public float getX() {
+        return x;
+    }
+
+    /** Metres towards the camera from the centre. */
+    public float getZ() {
+        return z;
+    }
+
+    /** Degrees turned around the upright axis. */
+    public float getTurn() {
+        return turn;
+    }
+
+    /** 1 is the set's own size. */
+    public float getScale() {
+        return scale;
+    }
+
     private void put(Kind newKind, Spatial shape, boolean coversFloor) {
         showNone();
         holder.attachChild(shape);
         scene.attachChild(holder);
         kind = newKind;
         floor.setCovered(coversFloor);
+        setPlacement(0, 0, 0, 1);
     }
 
     // ----- Building the sets -----

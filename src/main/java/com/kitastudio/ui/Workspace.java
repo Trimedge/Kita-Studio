@@ -103,8 +103,8 @@ public class Workspace extends BaseAppState {
     private File sceneFile;
     // A scene to open as soon as the studio is ready (chosen in the launch window), or null.
     private File startScene;
-    // Clicking and dragging objects in the 3D view.
-    private final PropDragging propDragging = new PropDragging(this);
+    // Clicking and dragging objects and lights in the 3D view.
+    private final ViewDragging viewDragging = new ViewDragging(this);
     // While a menu or window (Help, bug report) is open, typing must not move the camera or a light.
     // Text boxes see each key first (Lemur listens before us); presses left over are stopped here.
     // Releases still get through, so a key held down when the window opened is not left "stuck".
@@ -163,7 +163,7 @@ public class Workspace extends BaseAppState {
             MouseEventControl.addListenersToSpatial(panel, new DefaultMouseListener());
         }
         // Added after the interface's own mouse listener, so clicks on panels never reach it.
-        app.getInputManager().addRawInputListener(propDragging);
+        app.getInputManager().addRawInputListener(viewDragging);
         app.getInputManager().addRawInputListener(popupKeyGuard);
 
         applyQuality(quality);
@@ -267,7 +267,7 @@ public class Workspace extends BaseAppState {
                 StudioStyle.STATUS_BAR);
         status = statusBar.addChild(new Label("Ready", StudioStyle.HINT));
         statusBar.addChild(new Label(
-                "Drag objects to move them  \u00B7  right-drag or arrows look  \u00B7  W A S D move  \u00B7  J L I K U O move the light",
+                "Drag objects or lights to move them  \u00B7  right-drag or arrows look  \u00B7  W A S D move  \u00B7  J L I K U O move the light",
                 StudioStyle.HINT));
     }
 
@@ -306,7 +306,10 @@ public class Workspace extends BaseAppState {
     private void saveSceneAs(File file) {
         status("Saving\u2026");
         SceneData scene = SceneSession.capture(this);
+        // The light markers are studio helpers, not part of the picture: hidden for the preview's frame.
+        lights.setMarkersShown(false);
         exporter.capture(framing.getCrop(), preview -> {
+            lights.setMarkersShown(true);
             Thread writer = new Thread(() -> {
                 try {
                     SceneFile.save(scene, preview, file);
@@ -440,9 +443,14 @@ public class Workspace extends BaseAppState {
         status("Exporting\u2026");
         Quality preview = quality;
         applyQuality(Quality.HIGH);
+        // The light markers help in the studio but do not belong in the photo.
+        lights.setMarkersShown(false);
         if (exportSize == 0) {
             exporter.export(file, framing.getCrop(),
-                    () -> getApplication().enqueue(() -> applyQuality(preview)),
+                    () -> getApplication().enqueue(() -> {
+                        applyQuality(preview);
+                        lights.setMarkersShown(true);
+                    }),
                     message -> getApplication().enqueue(() -> status(message)));
         } else {
             exportLarge(file, preview);
@@ -472,6 +480,7 @@ public class Workspace extends BaseAppState {
                         camera.endExportFrame();
                     });
                     applyQuality(preview);
+                    lights.setMarkersShown(true);
                 }),
                 message -> getApplication().enqueue(() -> status(message)));
     }
@@ -583,7 +592,7 @@ public class Workspace extends BaseAppState {
 
     @Override
     protected void cleanup(Application app) {
-        app.getInputManager().removeRawInputListener(propDragging);
+        app.getInputManager().removeRawInputListener(viewDragging);
         app.getInputManager().removeRawInputListener(popupKeyGuard);
     }
 }

@@ -81,6 +81,10 @@ final class SceneSession {
         ColorRGBA sweep = stage.getSweepColour();
         scene.setColour = new float[] {sweep.r, sweep.g, sweep.b};
         scene.setFile = stage.getFile() == null ? null : stage.getFile().getAbsolutePath();
+        scene.setX = stage.getX();
+        scene.setZ = stage.getZ();
+        scene.setTurn = stage.getTurn();
+        scene.setScale = stage.getScale();
 
         for (Prop prop : workspace.props.getAll()) {
             SceneData.Item item = new SceneData.Item();
@@ -254,6 +258,9 @@ final class SceneSession {
             default -> {
                 // "NONE": no 3D set.
             }
+        }
+        if (stage.getKind() != StageSet.Kind.NONE) {
+            stage.setPlacement(scene.setX, scene.setZ, scene.setTurn, scene.setScale);
         }
     }
 

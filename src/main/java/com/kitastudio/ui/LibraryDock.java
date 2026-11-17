@@ -76,6 +76,8 @@ final class LibraryDock {
     private Container floorChoice;
     private Container sizeChoice;
     private Container setsPage;
+    // The set's left/right, front/back, turn and scale sliders; empty while no set is up.
+    private final List<Scrubber> setScrubbers = new java.util.ArrayList<>();
 
     LibraryDock(Workspace workspace) {
         this.workspace = workspace;
@@ -126,6 +128,22 @@ final class LibraryDock {
 
     void update() {
         importedBackdrops.update();
+        readSetScrubbers();
+    }
+
+    private void readSetScrubbers() {
+        if (setScrubbers.isEmpty()) {
+            return;
+        }
+        // Check every slider (no early stop), so none keeps an unread change for later.
+        boolean anyChanged = false;
+        for (Scrubber scrubber : setScrubbers) {
+            anyChanged |= scrubber.changed();
+        }
+        if (anyChanged) {
+            workspace.stageSet.setPlacement(setScrubbers.get(0).value(), setScrubbers.get(1).value(),
+                    setScrubbers.get(2).value(), setScrubbers.get(3).value());
+        }
     }
 
     private void showPage(Page newPage) {
@@ -309,8 +327,8 @@ final class LibraryDock {
         setsPage.clearChildren();
         StageSet stage = workspace.stageSet;
 
+        // Kept compact so the page, with the placing sliders, fits a 720-pixel-high window.
         Container sweep = Widgets.card(setsPage, "Studio sweep");
-        Widgets.hint(sweep, "Seamless paper curving up into the wall");
         ColorRGBA[] sweeps = {StageSet.WHITE_SWEEP, StageSet.GREY_SWEEP, StageSet.BLACK_SWEEP};
         int chosen = -1;
         if (stage.getKind() == StageSet.Kind.SWEEP) {
@@ -335,8 +353,9 @@ final class LibraryDock {
         });
 
         Container ready = Widgets.card(setsPage, "Ready-made sets");
+        Container readyRow = ready.addChild(Widgets.evenRow());
         for (BuiltInSet set : BuiltInSet.values()) {
-            Button button = ready.addChild(Widgets.button(Icon.ARMCHAIR, set.getDisplayName(),
+            Button button = readyRow.addChild(Widgets.button(Icon.ARMCHAIR, set.getDisplayName(),
                     stage.getBuiltIn() == set ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
             button.addClickCommands(source -> {
                 stage.showBuiltIn(set);
@@ -352,16 +371,34 @@ final class LibraryDock {
                 showSets();
             }));
         }
-        Button importSet = yours.addChild(Widgets.button(Icon.UPLOAD, "Import 3D set\u2026", StudioStyle.BUTTON));
+        Container yoursRow = yours.addChild(Widgets.evenRow());
+        Button importSet = yoursRow.addChild(Widgets.button(Icon.UPLOAD, "Import\u2026", StudioStyle.BUTTON));
         importSet.addClickCommands(source -> workspace.files.openModel(this::importSet));
-        Widgets.hint(yours, "glTF, GLB or OBJ, at its own size in metres");
-
-        Button none = setsPage.addChild(Widgets.button(Icon.CLOSE, "No 3D set",
+        Button none = yoursRow.addChild(Widgets.button(Icon.CLOSE, "No 3D set",
                 stage.getKind() == StageSet.Kind.NONE ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
         none.addClickCommands(source -> {
             stage.showNone();
             showSets();
         });
+
+        setScrubbers.clear();
+        if (stage.getKind() != StageSet.Kind.NONE) {
+            Container place = Widgets.card(setsPage, "Place the set");
+            setScrubbers.add(setScrubber(place, "Left / right", "%+.1f m", -StageSet.MAX_OFFSET,
+                    StageSet.MAX_OFFSET, 0, 0.1, stage.getX()));
+            setScrubbers.add(setScrubber(place, "Front / back", "%+.1f m", -StageSet.MAX_OFFSET,
+                    StageSet.MAX_OFFSET, 0, 0.1, stage.getZ()));
+            setScrubbers.add(setScrubber(place, "Turn", "%.0f\u00B0", -180, 180, 0, 5, stage.getTurn()));
+            setScrubbers.add(setScrubber(place, "Scale", "%.2f\u00D7", StageSet.MIN_SCALE, StageSet.MAX_SCALE,
+                    1, 0.05, stage.getScale()));
+        }
+    }
+
+    private static Scrubber setScrubber(Container card, String name, String format, double min, double max,
+                                        double defaultValue, double step, double current) {
+        Scrubber scrubber = new Scrubber(card, name, format, min, max, defaultValue, step);
+        scrubber.show(current);
+        return scrubber;
     }
 
     // Runs on the engine thread (FileDialogs hands the file back with enqueue).

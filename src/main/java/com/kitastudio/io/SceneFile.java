@@ -206,6 +206,10 @@ public final class SceneFile {
         copy.setName = scene.setName;
         copy.setColour = scene.setColour.clone();
         copy.setFile = scene.setFile;
+        copy.setX = scene.setX;
+        copy.setZ = scene.setZ;
+        copy.setTurn = scene.setTurn;
+        copy.setScale = scene.setScale;
         for (SceneData.Item item : scene.objects) {
             SceneData.Item each = new SceneData.Item();
             each.kind = item.kind;

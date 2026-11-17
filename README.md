@@ -41,6 +41,7 @@ The release has a `.zip` and a `.tar`; unpack one and run `bin/KitaStudio` (Java
 | Input | Action |
 |---|---|
 | Drag an object | Slide it across the floor |
+| Drag a light | Sideways to walk it around the subject, up or down to raise or lower it (lights show as small glowing shapes) |
 | Right-drag / arrow keys | Look around |
 | W A S D, Q Z | Move the camera |
 | J L I K U O | Move the selected light |

@@ -44,7 +44,9 @@ final class SceneJson {
         json.append("    \"setKind\": ").append(text(scene.setKind)).append(",\n");
         json.append("    \"setName\": ").append(text(scene.setName)).append(",\n");
         json.append("    \"setColour\": ").append(numbers(scene.setColour)).append(",\n");
-        json.append("    \"setFile\": ").append(text(scene.setFile)).append("\n");
+        json.append("    \"setFile\": ").append(text(scene.setFile)).append(",\n");
+        json.append("    \"setPlacement\": ").append(numbers(new float[] {scene.setX, scene.setZ, scene.setTurn,
+                scene.setScale})).append("\n");
         json.append("  },\n");
 
         json.append("  \"objects\": [");
@@ -125,6 +127,12 @@ final class SceneJson {
             scene.setColour = floats(stage.has("setColour") ? stage.getAsJsonArray("setColour") : null,
                     scene.setColour);
             scene.setFile = text(stage, "setFile", null);
+            float[] place = floats(stage.has("setPlacement") ? stage.getAsJsonArray("setPlacement") : null,
+                    new float[] {0, 0, 0, 1});
+            scene.setX = place[0];
+            scene.setZ = place[1];
+            scene.setTurn = place[2];
+            scene.setScale = place[3];
         }
 
         for (JsonObject object : objects(root, "objects")) {

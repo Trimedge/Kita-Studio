@@ -7,6 +7,8 @@ import com.jme3.light.PointLight;
 import com.jme3.light.SpotLight;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
+import com.jme3.collision.CollisionResults;
+import com.jme3.math.Ray;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Node;
 import com.jme3.shadow.AbstractShadowFilter;
@@ -39,6 +41,11 @@ public class Lights {
     private final ShadowHost shadowHost;
     private final Vector3f subject;
     private final List<StudioLight> lights = new ArrayList<>();
+    // The light markers live under one node, so they can all be hidden at once for exported pictures.
+    private final Node markers = new Node("Light markers");
+    // Reused by pick(), which runs on every click in the 3D view.
+    private final CollisionResults hits = new CollisionResults();
+    private float pickDistance;
 
     // Shadow detail, set from the quality setting (AGENTS.md rule 5).
     private int shadowMapSize = 2048;
@@ -54,6 +61,7 @@ public class Lights {
         this.scene = scene;
         this.shadowHost = shadowHost;
         this.subject = subject.clone();
+        scene.attachChild(markers);
     }
 
     /**
@@ -69,6 +77,8 @@ public class Lights {
         StudioLight light = new StudioLight(equipment, nextName(equipment), castsShadows, stops, DAYLIGHT_KELVIN,
                 engineLight);
         lights.add(light);
+        light.marker = LightMarker.create(assetManager, equipment);
+        markers.attachChild(light.marker);
         attachShadow(light);
         setPlacement(light, angle, height, distance);
         applySize(light);
@@ -81,6 +91,7 @@ public class Lights {
         scene.removeLight(light.engineLight);
         detachShadow(light);
         lights.remove(light);
+        light.marker.removeFromParent();
     }
 
     /** Removes every light, for example before applying a setup. */
@@ -156,6 +167,35 @@ public class Lights {
                 FastMath.clamp(height, MIN_HEIGHT, MAX_HEIGHT),
                 FastMath.clamp(distance, MIN_DISTANCE, MAX_DISTANCE));
         applyPosition(light);
+    }
+
+    /** The light whose marker {@code ray} (a line from the camera through the mouse) hits first, or null. */
+    public StudioLight pick(Ray ray) {
+        StudioLight nearest = null;
+        pickDistance = Float.MAX_VALUE;
+        for (StudioLight light : lights) {
+            hits.clear();
+            light.marker.collideWith(ray, hits);
+            if (hits.size() > 0 && hits.getClosestCollision().getDistance() < pickDistance) {
+                pickDistance = hits.getClosestCollision().getDistance();
+                nearest = light;
+            }
+        }
+        return nearest;
+    }
+
+    /** How far along the ray the last {@link #pick} found its light, so it can be compared with props. */
+    public float getPickDistance() {
+        return pickDistance;
+    }
+
+    /** Shows or hides every light marker; they are hidden for the frame an export or preview is taken from. */
+    public void setMarkersShown(boolean shown) {
+        if (shown && markers.getParent() == null) {
+            scene.attachChild(markers);
+        } else if (!shown) {
+            markers.removeFromParent();
+        }
     }
 
     /** Nudges the light from where it is now; used by the keyboard. */
@@ -237,6 +277,10 @@ public class Lights {
         }
         spot.setSpotInnerAngle(inner * FastMath.DEG_TO_RAD);
         spot.setSpotOuterAngle(outer * FastMath.DEG_TO_RAD);
+        if (light.getEquipment() == Equipment.SOFTBOX) {
+            // The marker panel is as wide as the softbox.
+            light.marker.setLocalScale(light.getSize(), light.getSize(), 1f);
+        }
     }
 
     private void attachShadow(StudioLight light) {
@@ -302,6 +346,10 @@ public class Lights {
             // The sun has no position; only the angle its rays arrive at matters.
             sun.setDirection(direction);
         }
+        // The marker stands where the light is (for the sun: in the direction its light comes from),
+        // facing the subject.
+        light.marker.setLocalTranslation(position);
+        light.marker.lookAt(subject, Vector3f.UNIT_Y);
     }
 
     private void applyColor(StudioLight light) {
@@ -310,5 +358,9 @@ public class Lights {
         // Keep alpha at 1; only the colour channels carry the brightness.
         color.a = 1f;
         light.engineLight.setColor(color);
+        // The marker shows the light's colour at full brightness, whatever its power.
+        PhotoUnits.kelvinToColor(light.getKelvin(), light.markerColour);
+        light.markerColour.a = 1f;
+        light.marker.getMaterial().setColor("Color", light.markerColour);
     }
 }
