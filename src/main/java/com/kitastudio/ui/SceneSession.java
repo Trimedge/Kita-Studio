@@ -1,6 +1,7 @@
 package com.kitastudio.ui;
 
 import com.jme3.math.Quaternion;
+import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.kitastudio.camera.AspectRatio;
 import com.kitastudio.camera.ColourFilter;
@@ -102,6 +103,10 @@ final class SceneSession {
             item.colourFilter = layer.isColourFilter() ? layer.getColourFilter().name() : "";
             item.visible = layer.isVisible();
             item.strength = layer.getStrength();
+            if (layer.isColourFilter()) {
+                ColorRGBA colour = layer.getFilterColour();
+                item.colour = new float[] {colour.r, colour.g, colour.b};
+            }
             scene.layers.add(item);
         }
         return scene;
@@ -163,6 +168,10 @@ final class SceneSession {
             if (!item.colourFilter.isEmpty()) {
                 ColourFilter colourFilter = enumValue(ColourFilter.class, item.colourFilter, problems);
                 layer = colourFilter == null ? null : workspace.post.addColourFilter(colourFilter);
+                if (colourFilter == ColourFilter.CUSTOM) {
+                    workspace.post.setCustomColour(layer,
+                            new ColorRGBA(item.colour[0], item.colour[1], item.colour[2], 1f));
+                }
             } else {
                 Effect effect = enumValue(Effect.class, item.effect, problems);
                 layer = effect == null ? null : workspace.post.addEffect(effect);

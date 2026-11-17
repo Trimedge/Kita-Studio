@@ -155,10 +155,24 @@ public class PostProcessing implements ShadowHost {
         applySettings(layer);
     }
 
-    /** Changes the colour of a colour filter layer. */
+    /**
+     * Changes the colour of a colour filter layer. Switching to CUSTOM starts the layer's own colour
+     * from the preset it had, so the wheel opens on the colour the user was already looking at.
+     */
     public void setColourFilter(EffectLayer layer, ColourFilter colourFilter) {
         if (layer.isColourFilter()) {
+            if (colourFilter == ColourFilter.CUSTOM && layer.getColourFilter() != ColourFilter.CUSTOM) {
+                layer.setCustomColour(layer.getFilterColour());
+            }
             layer.setColourFilter(colourFilter);
+            applySettings(layer);
+        }
+    }
+
+    /** Sets the colour of a CUSTOM colour filter layer; cheap enough to call on every drag of the wheel. */
+    public void setCustomColour(EffectLayer layer, ColorRGBA colour) {
+        if (layer.getColourFilter() == ColourFilter.CUSTOM) {
+            layer.setCustomColour(colour);
             applySettings(layer);
         }
     }
@@ -271,7 +285,7 @@ public class PostProcessing implements ShadowHost {
         if (filter instanceof ShaderEffectFilter shaderEffect) {
             shaderEffect.setStrength(s);
             if (layer.isColourFilter()) {
-                applyColour(layer.getColourFilter(), shaderEffect);
+                applyColour(layer.getFilterColour(), shaderEffect);
             }
             return;
         }
@@ -295,9 +309,8 @@ public class PostProcessing implements ShadowHost {
 
     // A filter multiplies each colour channel by its own colour. Dividing by the colour's brightness
     // gives back the light a real filter would hold back, so only the tint changes.
-    private static void applyColour(ColourFilter colourFilter, ShaderEffectFilter filter) {
-        ColorRGBA colour = colourFilter.getColour();
-        float level = 0.2126f * colour.r + 0.7152f * colour.g + 0.0722f * colour.b;
+    private static void applyColour(ColorRGBA colour, ShaderEffectFilter filter) {
+        float level = Math.max(0.01f, 0.2126f * colour.r + 0.7152f * colour.g + 0.0722f * colour.b);
         filter.setColorScale(colour.r / level, colour.g / level, colour.b / level);
     }
 

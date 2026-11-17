@@ -78,6 +78,7 @@ final class SceneJson {
                     .append("\"effect\": ").append(text(layer.effect))
                     .append(", \"colourFilter\": ").append(text(layer.colourFilter))
                     .append(", \"visible\": ").append(layer.visible)
+                    .append(", \"colour\": ").append(numbers(layer.colour))
                     .append(", \"strength\": ").append(number(layer.strength)).append("}");
         }
         json.append(scene.layers.isEmpty() ? "]\n" : "\n  ]\n");
@@ -142,6 +143,7 @@ final class SceneJson {
             layer.colourFilter = text(object, "colourFilter", "");
             layer.visible = flag(object, "visible", true);
             layer.strength = number(object, "strength", 0.5f);
+            layer.colour = floats(object.has("colour") ? object.getAsJsonArray("colour") : null, layer.colour);
             scene.layers.add(layer);
         }
         return scene;

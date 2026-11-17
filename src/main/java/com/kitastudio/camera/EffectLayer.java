@@ -1,6 +1,7 @@
 package com.kitastudio.camera;
 
 import com.jme3.post.Filter;
+import com.jme3.math.ColorRGBA;
 
 /**
  * One layer in the stack of picture effects: either an effect (bloom, sepia, halftone...) or a
@@ -15,6 +16,8 @@ public final class EffectLayer {
     // Exactly one of these is set.
     private final Effect effect;
     private ColourFilter colourFilter;
+    // The colour of a CUSTOM colour filter; a pink to start with, so the first pick visibly tints.
+    private final ColorRGBA customColour = new ColorRGBA(1.00f, 0.62f, 0.80f, 1f);
     private float strength;
     private boolean visible = true;
 
@@ -43,6 +46,11 @@ public final class EffectLayer {
         return colourFilter;
     }
 
+    /** The colour this filter layer lets through: the preset's, or the layer's own for CUSTOM. */
+    public ColorRGBA getFilterColour() {
+        return colourFilter == ColourFilter.CUSTOM ? customColour : colourFilter.getColour();
+    }
+
     public String getName() {
         return isColourFilter() ? colourFilter.getDisplayName() : effect.getDisplayName();
     }
@@ -63,6 +71,11 @@ public final class EffectLayer {
 
     void setColourFilter(ColourFilter colourFilter) {
         this.colourFilter = colourFilter;
+    }
+
+    void setCustomColour(ColorRGBA colour) {
+        // Copied, so the caller can keep reusing its own colour object while dragging.
+        customColour.set(colour.r, colour.g, colour.b, 1f);
     }
 
     void setStrength(float strength) {

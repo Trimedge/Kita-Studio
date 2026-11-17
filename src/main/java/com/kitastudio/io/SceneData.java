@@ -38,6 +38,8 @@ public class SceneData {
         public String colourFilter;
         public boolean visible;
         public float strength;
+        /** The filter's colour (red, green, blue); only used for a CUSTOM colour filter. */
+        public float[] colour = {1, 1, 1};
     }
 
     // Camera

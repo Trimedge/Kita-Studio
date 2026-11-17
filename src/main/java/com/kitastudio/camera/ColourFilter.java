@@ -17,7 +17,9 @@ public enum ColourFilter {
     YELLOW("Yellow 8", "Pale yellow: a sunny, faded look", 1.00f, 0.95f, 0.50f),
     GREEN("Green 11", "Green: fresh foliage, or eerie", 0.58f, 1.00f, 0.58f),
     MAGENTA("Magenta", "Pink-purple: dreamy, neon nights", 1.00f, 0.58f, 0.95f),
-    TEAL("Teal", "Blue-green: the film look in shadows", 0.45f, 0.90f, 0.95f);
+    TEAL("Teal", "Blue-green: the film look in shadows", 0.45f, 0.90f, 0.95f),
+    /** The user's own colour, picked on a colour wheel; each layer keeps its own (see EffectLayer). */
+    CUSTOM("Custom", "Your own colour from the colour wheel", 1.00f, 1.00f, 1.00f);
 
     private final String displayName;
     private final String description;
@@ -37,7 +39,7 @@ public enum ColourFilter {
         return description;
     }
 
-    /** The filter's colour, for drawing a swatch. Do not change it. */
+    /** The filter's colour (white for CUSTOM, whose colour belongs to each layer). Do not change it. */
     public ColorRGBA getColour() {
         return colour;
     }

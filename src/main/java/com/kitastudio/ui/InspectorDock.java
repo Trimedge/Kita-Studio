@@ -3,6 +3,11 @@ package com.kitastudio.ui;
 import com.kitastudio.camera.ColourFilter;
 import com.kitastudio.camera.Effect;
 import com.kitastudio.camera.EffectLayer;
+import com.jme3.math.Vector3f;
+import com.simsilica.lemur.GuiGlobals;
+import com.simsilica.lemur.HAlignment;
+import com.simsilica.lemur.component.IconComponent;
+import com.simsilica.lemur.Insets3f;
 import com.kitastudio.camera.PostProcessing;
 import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.lights.Equipment;
@@ -383,18 +388,26 @@ final class InspectorDock {
         Container card = Widgets.card(layerDetail, layer.getName() + (layer.isVisible() ? "" : "  \u00B7  hidden"));
         Widgets.hint(card, layer.getDescription());
         if (layer.isColourFilter()) {
-            // The filter colours as swatches, two to a row; the chosen one in purple.
-            Container row = null;
+            // The filter colours as one row of chips, like a palette, with Custom (the wheel) at the end;
+            // the chosen one sits on a purple tint. Its name is the card's title.
+            Container palette = card.addChild(Widgets.evenRow());
+            palette.setInsets(new Insets3f(6, 0, 8, 0));
             for (ColourFilter colourFilter : ColourFilter.values()) {
-                if (row == null || row.getLayout().getChildren().size() == 2) {
-                    row = card.addChild(Widgets.evenRow());
-                }
-                Button swatch = row.addChild(new Button(colourFilter.getDisplayName(),
+                Button chip = palette.addChild(new Button("",
                         colourFilter == layer.getColourFilter() ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
-                swatch.setIcon(Widgets.swatch(colourFilter.getColour()));
-                swatch.addClickCommands(source -> {
+                IconComponent icon = colourFilter == ColourFilter.CUSTOM
+                        ? Icons.component(Icon.PALETTE, StudioStyle.MUTED)
+                        : Widgets.swatch(colourFilter.getColour());
+                icon.setHAlignment(HAlignment.Center);
+                icon.setMargin(0f, 0f);
+                chip.setIcon(icon);
+                chip.addClickCommands(source -> {
+                    float top = source.getWorldTranslation().y;
                     post.setColourFilter(layer, colourFilter);
                     showEffects();
+                    if (colourFilter == ColourFilter.CUSTOM) {
+                        openColourWheel(layer, top);
+                    }
                 });
             }
         }
@@ -405,6 +418,20 @@ final class InspectorDock {
             post.clearLayers();
             showEffects();
         });
+    }
+
+    // The colour wheel for a custom filter, in a small window beside the dock (the dock has no room for it).
+    // A click anywhere else closes it. Dragging on it only changes the filter's colour, so nothing is rebuilt.
+    private void openColourWheel(EffectLayer layer, float top) {
+        Container popover = new Container(StudioStyle.DIALOG);
+        popover.addChild(new Label("Custom colour", StudioStyle.CARD_TITLE));
+        new ColourWheel(popover, layer.getFilterColour(), colour -> workspace.post.setCustomColour(layer, colour));
+        // Beside the dock, level with the Custom button, but never hanging off the bottom of the window.
+        Vector3f size = popover.getPreferredSize();
+        float x = panel.getWorldTranslation().x - size.x - 10f;
+        float y = Math.max(top, size.y + 40f);
+        popover.setLocalTranslation(x, y, 0);
+        GuiGlobals.getInstance().getPopupState().showPopup(popover);
     }
 
     // ----- Every frame: read the scrubbers and scroll bars -----
