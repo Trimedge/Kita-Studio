@@ -1,13 +1,9 @@
 package com.kitastudio.ui;
 
+import com.jme3.math.ColorRGBA;
 import com.kitastudio.camera.ColourFilter;
 import com.kitastudio.camera.Effect;
 import com.kitastudio.camera.EffectLayer;
-import com.jme3.math.Vector3f;
-import com.simsilica.lemur.GuiGlobals;
-import com.simsilica.lemur.HAlignment;
-import com.simsilica.lemur.component.IconComponent;
-import com.simsilica.lemur.Insets3f;
 import com.kitastudio.camera.PostProcessing;
 import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.lights.Equipment;
@@ -21,7 +17,10 @@ import com.simsilica.lemur.Container;
 import com.simsilica.lemur.FillMode;
 import com.simsilica.lemur.Label;
 import com.simsilica.lemur.Panel;
+import com.simsilica.lemur.TextField;
 import com.simsilica.lemur.component.SpringGridLayout;
+import com.simsilica.lemur.core.VersionedReference;
+import com.simsilica.lemur.text.DocumentModel;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -59,6 +58,14 @@ final class InspectorDock {
 
     // Properties of the selected item: rebuilt whenever the selection changes.
     private final List<Scrubber> itemScrubbers = new ArrayList<>();
+    // A text prop's words: the box, and a reference that notices when they are edited (null otherwise).
+    private TextField textEditor;
+    private VersionedReference<DocumentModel> textEdits;
+    // Colours offered for text: white, black, grey, red, gold; the palette chip opens the wheel.
+    private static final ColorRGBA[] TEXT_COLOURS = {
+        Props.DEFAULT_TEXT_COLOUR, new ColorRGBA(0.02f, 0.02f, 0.02f, 1f),
+        new ColorRGBA(0.40f, 0.40f, 0.40f, 1f), new ColorRGBA(0.75f, 0.06f, 0.06f, 1f),
+        new ColorRGBA(0.85f, 0.60f, 0.15f, 1f)};
 
     private Scrubber focalLength;
     private Scrubber exposure;
@@ -206,17 +213,27 @@ final class InspectorDock {
     private void buildProperties() {
         propertiesPage.clearChildren();
         itemScrubbers.clear();
+        textEditor = null;
+        textEdits = null;
         Object selected = workspace.selected();
         if (selected instanceof Prop prop) {
-            Container card = Widgets.card(propertiesPage, prop.getName());
+            // Text cards are titled "Text": the words change as the user types, and are in the box below.
+            Container card = Widgets.card(propertiesPage, prop.getKind() == Prop.Kind.TEXT ? "Text" : prop.getName());
+            if (prop.getKind() == Prop.Kind.TEXT) {
+                // The words and their colour go first, in the same card, so everything fits a small window.
+                showTextControls(card, prop);
+            }
             itemScrubbers.add(scrubber(card, "Left / right", "%+.1f m", -Props.MAX_OFFSET, Props.MAX_OFFSET, 0, 0.1,
                     prop.getX()));
             itemScrubbers.add(scrubber(card, "Front / back", "%+.1f m", -Props.MAX_OFFSET, Props.MAX_OFFSET, 0, 0.1,
                     prop.getZ()));
             itemScrubbers.add(scrubber(card, "Turn", "%.0f\u00B0", -180, 180, 0, 5, prop.getTurn()));
-            itemScrubbers.add(scrubber(card, "Size", "%.1f m", Props.MIN_SIZE, Props.MAX_SIZE, Props.DEFAULT_SIZE,
+            float defaultSize = prop.getKind() == Prop.Kind.TEXT ? Props.DEFAULT_TEXT_SIZE : Props.DEFAULT_SIZE;
+            itemScrubbers.add(scrubber(card, "Size", "%.1f m", Props.MIN_SIZE, Props.MAX_SIZE, defaultSize,
                     0.1, prop.getSize()));
-            Widgets.hint(card, "Drag, scroll, or double-click to reset");
+            if (prop.getKind() != Prop.Kind.TEXT) {
+                Widgets.hint(card, "Drag, scroll, or double-click to reset");
+            }
         } else if (selected instanceof StudioLight light) {
             Container card = Widgets.card(propertiesPage, light.getEquipment().getDisplayName());
             itemScrubbers.add(scrubber(card, "Power", "%+.1f stops", -4, 4, 0, 0.5, light.getStops()));
@@ -238,6 +255,29 @@ final class InspectorDock {
             Widgets.hint(card, "Pick an item in the list above,");
             Widgets.hint(card, "or add one from the library on the left.");
         }
+    }
+
+    // A text prop's words (edited live, see update()) and the colour of its letters.
+    private void showTextControls(Container card, Prop prop) {
+        textEditor = card.addChild(new TextField(prop.getText()));
+        textEdits = textEditor.getDocumentModel().createReference();
+        int chosen = TEXT_COLOURS.length;
+        for (int i = 0; i < TEXT_COLOURS.length; i++) {
+            if (TEXT_COLOURS[i].equals(prop.getColour())) {
+                chosen = i;
+            }
+        }
+        Widgets.colourChips(card, TEXT_COLOURS, chosen, (index, chip) -> {
+            if (index < TEXT_COLOURS.length) {
+                workspace.props.setColour(prop, TEXT_COLOURS[index]);
+                buildProperties();
+                return;
+            }
+            float top = chip.getWorldTranslation().y;
+            ColourWheel.openBeside("Text colour", panel, false, top, prop.getColour(),
+                    colour -> workspace.props.setColour(prop, colour));
+            // The custom chip turns purple once the wheel has been used; redrawn the next time the card opens.
+        });
     }
 
     private static Scrubber scrubber(Container card, String name, String format, double min, double max,
@@ -388,28 +428,23 @@ final class InspectorDock {
         Container card = Widgets.card(layerDetail, layer.getName() + (layer.isVisible() ? "" : "  \u00B7  hidden"));
         Widgets.hint(card, layer.getDescription());
         if (layer.isColourFilter()) {
-            // The filter colours as one row of chips, like a palette, with Custom (the wheel) at the end;
-            // the chosen one sits on a purple tint. Its name is the card's title.
-            Container palette = card.addChild(Widgets.evenRow());
-            palette.setInsets(new Insets3f(6, 0, 8, 0));
-            for (ColourFilter colourFilter : ColourFilter.values()) {
-                Button chip = palette.addChild(new Button("",
-                        colourFilter == layer.getColourFilter() ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
-                IconComponent icon = colourFilter == ColourFilter.CUSTOM
-                        ? Icons.component(Icon.PALETTE, StudioStyle.MUTED)
-                        : Widgets.swatch(colourFilter.getColour());
-                icon.setHAlignment(HAlignment.Center);
-                icon.setMargin(0f, 0f);
-                chip.setIcon(icon);
-                chip.addClickCommands(source -> {
-                    float top = source.getWorldTranslation().y;
-                    post.setColourFilter(layer, colourFilter);
-                    showEffects();
-                    if (colourFilter == ColourFilter.CUSTOM) {
-                        openColourWheel(layer, top);
-                    }
-                });
+            // The filter colours as a row of chips with Custom (the wheel) at the end; the card's title names it.
+            // CUSTOM is the last filter, so the custom chip's index is CUSTOM's place in the list.
+            ColourFilter[] filters = ColourFilter.values();
+            ColorRGBA[] colours = new ColorRGBA[filters.length - 1];
+            for (int i = 0; i < colours.length; i++) {
+                colours[i] = filters[i].getColour();
             }
+            Widgets.colourChips(card, colours, layer.getColourFilter().ordinal(), (index, chip) -> {
+                float top = chip.getWorldTranslation().y;
+                post.setColourFilter(layer, filters[index]);
+                showEffects();
+                if (filters[index] == ColourFilter.CUSTOM) {
+                    // Dragging only changes the filter's colour, so nothing is rebuilt while it moves.
+                    ColourWheel.openBeside("Custom colour", panel, false, top, layer.getFilterColour(),
+                            colour -> post.setCustomColour(layer, colour));
+                }
+            });
         }
         layerStrength = new Scrubber(card, "Strength", "%.0f%%", 0, 100, PostProcessing.DEFAULT_STRENGTH * 100, 5);
         layerStrength.show(layer.getStrength() * 100);
@@ -420,26 +455,17 @@ final class InspectorDock {
         });
     }
 
-    // The colour wheel for a custom filter, in a small window beside the dock (the dock has no room for it).
-    // A click anywhere else closes it. Dragging on it only changes the filter's colour, so nothing is rebuilt.
-    private void openColourWheel(EffectLayer layer, float top) {
-        Container popover = new Container(StudioStyle.DIALOG);
-        popover.addChild(new Label("Custom colour", StudioStyle.CARD_TITLE));
-        new ColourWheel(popover, layer.getFilterColour(), colour -> workspace.post.setCustomColour(layer, colour));
-        // Beside the dock, level with the Custom button, but never hanging off the bottom of the window.
-        Vector3f size = popover.getPreferredSize();
-        float x = panel.getWorldTranslation().x - size.x - 10f;
-        float y = Math.max(top, size.y + 40f);
-        popover.setLocalTranslation(x, y, 0);
-        GuiGlobals.getInstance().getPopupState().showPopup(popover);
-    }
-
     // ----- Every frame: read the scrubbers and scroll bars -----
 
     void update() {
         sceneList.update();
         layerList.update();
         readItemScrubbers();
+        // The letters follow the text box as the user types (blank text is ignored until something is typed).
+        if (textEdits != null && textEdits.update() && workspace.selected() instanceof Prop prop) {
+            workspace.props.setText(prop, textEditor.getText());
+            showSceneList();
+        }
 
         if (focalLength.changed()) {
             workspace.camera.setFocalLength(focalLength.value());

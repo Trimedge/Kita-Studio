@@ -14,6 +14,8 @@ import com.simsilica.lemur.HAlignment;
 import com.simsilica.lemur.Insets3f;
 import com.simsilica.lemur.Label;
 import com.simsilica.lemur.component.IconComponent;
+import com.simsilica.lemur.GuiGlobals;
+import com.simsilica.lemur.Panel;
 import com.simsilica.lemur.event.CursorButtonEvent;
 import com.simsilica.lemur.event.CursorEventControl;
 import com.simsilica.lemur.event.CursorMotionEvent;
@@ -48,6 +50,22 @@ final class ColourWheel {
     private final ColorRGBA picked = new ColorRGBA();
     private final float[] hsb = new float[3];
     private boolean dragging;
+
+    /**
+     * Opens a colour wheel in a small window beside {@code dock} (to its right, or to its left), level with
+     * {@code top} but never hanging off the bottom of the window. A click anywhere else closes it.
+     */
+    static void openBeside(String title, Panel dock, boolean onRight, float top, ColorRGBA start,
+                           Consumer<ColorRGBA> onPick) {
+        Container popover = new Container(StudioStyle.DIALOG);
+        popover.addChild(new Label(title, StudioStyle.CARD_TITLE));
+        new ColourWheel(popover, start, onPick);
+        Vector3f size = popover.getPreferredSize();
+        Vector3f corner = dock.getWorldTranslation();
+        float x = onRight ? corner.x + dock.getSize().x + 10f : corner.x - size.x - 10f;
+        popover.setLocalTranslation(x, Math.max(top, size.y + 40f), 0);
+        GuiGlobals.getInstance().getPopupState().showPopup(popover);
+    }
 
     /**
      * @param start  the colour to show first

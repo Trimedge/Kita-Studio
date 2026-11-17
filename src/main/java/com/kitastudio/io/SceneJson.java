@@ -40,15 +40,22 @@ final class SceneJson {
         json.append("  \"stage\": {\n");
         json.append("    \"premadeBackdrop\": ").append(text(scene.premadeBackdrop)).append(",\n");
         json.append("    \"backdropFile\": ").append(text(scene.backdropFile)).append(",\n");
-        json.append("    \"floor\": ").append(scene.floor).append("\n");
+        json.append("    \"floor\": ").append(scene.floor).append(",\n");
+        json.append("    \"setKind\": ").append(text(scene.setKind)).append(",\n");
+        json.append("    \"setName\": ").append(text(scene.setName)).append(",\n");
+        json.append("    \"setColour\": ").append(numbers(scene.setColour)).append(",\n");
+        json.append("    \"setFile\": ").append(text(scene.setFile)).append("\n");
         json.append("  },\n");
 
         json.append("  \"objects\": [");
         for (int i = 0; i < scene.objects.size(); i++) {
             SceneData.Item item = scene.objects.get(i);
             json.append(i == 0 ? "\n" : ",\n").append("    {")
-                    .append("\"builtIn\": ").append(text(item.builtIn))
+                    .append("\"kind\": ").append(text(item.kind))
+                    .append(", \"builtIn\": ").append(text(item.builtIn))
                     .append(", \"file\": ").append(text(item.file))
+                    .append(", \"text\": ").append(text(item.text))
+                    .append(", \"colour\": ").append(numbers(item.colour))
                     .append(", \"x\": ").append(number(item.x))
                     .append(", \"z\": ").append(number(item.z))
                     .append(", \"turn\": ").append(number(item.turn))
@@ -113,12 +120,20 @@ final class SceneJson {
             scene.premadeBackdrop = text(stage, "premadeBackdrop", null);
             scene.backdropFile = text(stage, "backdropFile", null);
             scene.floor = flag(stage, "floor", true);
+            scene.setKind = text(stage, "setKind", "NONE");
+            scene.setName = text(stage, "setName", null);
+            scene.setColour = floats(stage.has("setColour") ? stage.getAsJsonArray("setColour") : null,
+                    scene.setColour);
+            scene.setFile = text(stage, "setFile", null);
         }
 
         for (JsonObject object : objects(root, "objects")) {
             SceneData.Item item = new SceneData.Item();
+            item.kind = text(object, "kind", "MODEL");
             item.builtIn = text(object, "builtIn", null);
             item.file = text(object, "file", null);
+            item.text = text(object, "text", null);
+            item.colour = floats(object.has("colour") ? object.getAsJsonArray("colour") : null, item.colour);
             item.x = number(object, "x", 0);
             item.z = number(object, "z", 0);
             item.turn = number(object, "turn", 0);

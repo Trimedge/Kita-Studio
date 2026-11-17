@@ -14,6 +14,8 @@ import com.simsilica.lemur.Panel;
 import com.simsilica.lemur.component.IconComponent;
 import com.simsilica.lemur.component.SpringGridLayout;
 import com.simsilica.lemur.style.ElementId;
+import com.simsilica.lemur.HAlignment;
+import com.simsilica.lemur.Insets3f;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -126,6 +128,33 @@ final class Widgets {
         up.addClickCommands(source -> onMove.accept(-1));
         Button down = row.addChild(iconButton(Icon.CHEVRON_DOWN));
         down.addClickCommands(source -> onMove.accept(1));
+    }
+
+    /** What a colour chip row reports when a chip is clicked: which one, and the chip itself. */
+    interface ChipPick {
+        /** @param index the colour's index, or the number of colours for the custom (wheel) chip */
+        void picked(int index, Button chip);
+    }
+
+    /**
+     * A row of colour chips, like a palette, with a palette chip at the end for a custom colour.
+     * The chosen chip ({@code chosen}: an index, or {@code colours.length} for custom) sits on a purple tint.
+     */
+    static Container colourChips(Container parent, ColorRGBA[] colours, int chosen, ChipPick onPick) {
+        Container row = parent.addChild(evenRow());
+        row.setInsets(new Insets3f(6, 0, 8, 0));
+        for (int i = 0; i <= colours.length; i++) {
+            int index = i;
+            Button chip = row.addChild(new Button("", i == chosen ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
+            IconComponent icon = i == colours.length
+                    ? Icons.component(Icon.PALETTE, StudioStyle.MUTED)
+                    : swatch(colours[i]);
+            icon.setHAlignment(HAlignment.Center);
+            icon.setMargin(0f, 0f);
+            chip.setIcon(icon);
+            chip.addClickCommands(source -> onPick.picked(index, chip));
+        }
+        return row;
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.kitastudio.ui;
 
+import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector2f;
 import com.jme3.texture.Texture;
 import com.jme3.texture.Texture2D;
@@ -11,9 +12,12 @@ import com.kitastudio.lights.Equipment;
 import com.kitastudio.lights.LightingSetup;
 import com.kitastudio.lights.StudioLight;
 import com.kitastudio.scene.BackdropImage;
+import com.kitastudio.scene.BuiltInSet;
 import com.kitastudio.scene.BuiltInModel;
 import com.kitastudio.scene.PremadeBackdrop;
 import com.kitastudio.scene.Prop;
+import com.kitastudio.scene.Props;
+import com.kitastudio.scene.StageSet;
 import com.simsilica.lemur.Axis;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
@@ -30,14 +34,16 @@ import java.util.Map;
 
 /**
  * The left dock: a library of things to bring into the shot, opened from the icon rail beside it.
- * Pages: Objects (built-in models and imports), Backdrops (premade and imported pictures),
- * Lighting (equipment and classic setups) and Settings (quality and window).
+ * Pages: Objects (built-in models, imports, text and cutouts), Backdrops (premade and imported pictures),
+ * 3D sets (sweeps, ready-made sets, imported environments), Lighting (equipment and classic setups)
+ * and Settings (quality and window).
  */
 final class LibraryDock {
 
     private enum Page {
         OBJECTS("Objects", Icon.BOX),
         BACKDROPS("Backdrops", Icon.IMAGE),
+        SETS("3D sets", Icon.ARMCHAIR),
         LIGHTING("Lighting", Icon.LIGHTBULB),
         SETTINGS("Settings", Icon.SETTINGS);
 
@@ -69,6 +75,7 @@ final class LibraryDock {
     private Container stageChoice;
     private Container floorChoice;
     private Container sizeChoice;
+    private Container setsPage;
 
     LibraryDock(Workspace workspace) {
         this.workspace = workspace;
@@ -81,6 +88,7 @@ final class LibraryDock {
 
         pages.put(Page.OBJECTS, buildObjects());
         pages.put(Page.BACKDROPS, buildBackdrops());
+        pages.put(Page.SETS, buildSets());
         pages.put(Page.LIGHTING, buildLighting());
         pages.put(Page.SETTINGS, buildSettings());
         showPage(Page.OBJECTS);
@@ -146,7 +154,25 @@ final class LibraryDock {
         importModel.addClickCommands(source -> workspace.files.openModel(this::importModel));
         Widgets.hint(yours, "glTF, GLB or OBJ files");
         Widgets.hint(yours, "Textures beside the file load too");
+
+        Container extras = Widgets.card(objects, "Text and cutouts");
+        Container row = extras.addChild(Widgets.evenRow());
+        Button text = row.addChild(Widgets.button(Icon.TYPE, "Add text", StudioStyle.BUTTON));
+        text.addClickCommands(source -> propAdded(workspace.props.addText("Text", Props.DEFAULT_TEXT_COLOUR)));
+        Button cutout = row.addChild(Widgets.button(Icon.SCISSORS, "Cutout\u2026", StudioStyle.BUTTON));
+        cutout.addClickCommands(source -> workspace.files.openImage(this::importCutout));
+        Widgets.hint(extras, "Edit the words in Properties on the right");
+        Widgets.hint(extras, "Cutouts: PNGs with see-through backgrounds");
         return objects;
+    }
+
+    // Runs on the engine thread (FileDialogs hands the file back with enqueue).
+    private void importCutout(File file) {
+        try {
+            propAdded(workspace.props.addCutout(file, ImageImporter.load(file)));
+        } catch (IOException e) {
+            workspace.status("Could not open: " + e.getMessage());
+        }
     }
 
     private void propAdded(Prop prop) {
@@ -193,6 +219,7 @@ final class LibraryDock {
     void refresh() {
         showBackdrops();
         showFloorChoice();
+        showSets();
     }
 
     // Redraws every backdrop choice so the one showing is outlined in purple.
@@ -267,6 +294,85 @@ final class LibraryDock {
         } catch (IOException e) {
             workspace.status("Could not open: " + e.getMessage());
         }
+    }
+
+    // ----- 3D sets -----
+
+    private Container buildSets() {
+        setsPage = new Container();
+        showSets();
+        return setsPage;
+    }
+
+    // Redraws the sets page so the set that is up is marked in purple.
+    private void showSets() {
+        setsPage.clearChildren();
+        StageSet stage = workspace.stageSet;
+
+        Container sweep = Widgets.card(setsPage, "Studio sweep");
+        Widgets.hint(sweep, "Seamless paper curving up into the wall");
+        ColorRGBA[] sweeps = {StageSet.WHITE_SWEEP, StageSet.GREY_SWEEP, StageSet.BLACK_SWEEP};
+        int chosen = -1;
+        if (stage.getKind() == StageSet.Kind.SWEEP) {
+            chosen = sweeps.length;
+            for (int i = 0; i < sweeps.length; i++) {
+                if (sweeps[i].equals(stage.getSweepColour())) {
+                    chosen = i;
+                }
+            }
+        }
+        Widgets.colourChips(sweep, sweeps, chosen, (index, chip) -> {
+            float top = chip.getWorldTranslation().y;
+            if (index < sweeps.length) {
+                stage.showSweep(sweeps[index]);
+                workspace.status("3D set: " + new String[] {"white", "grey", "black"}[index] + " sweep");
+                showSets();
+                return;
+            }
+            stage.showSweep(stage.getSweepColour());
+            showSets();
+            ColourWheel.openBeside("Sweep colour", panel, true, top, stage.getSweepColour(), stage::showSweep);
+        });
+
+        Container ready = Widgets.card(setsPage, "Ready-made sets");
+        for (BuiltInSet set : BuiltInSet.values()) {
+            Button button = ready.addChild(Widgets.button(Icon.ARMCHAIR, set.getDisplayName(),
+                    stage.getBuiltIn() == set ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
+            button.addClickCommands(source -> {
+                stage.showBuiltIn(set);
+                workspace.status(set.getDisplayName() + ": " + set.getDescription());
+                showSets();
+            });
+        }
+
+        Container yours = Widgets.card(setsPage, "Your 3D set");
+        if (stage.getKind() == StageSet.Kind.FILE) {
+            yours.addChild(Widgets.listRow(Icon.BOX, stage.getFile().getName(), true, () -> { }, () -> {
+                stage.showNone();
+                showSets();
+            }));
+        }
+        Button importSet = yours.addChild(Widgets.button(Icon.UPLOAD, "Import 3D set\u2026", StudioStyle.BUTTON));
+        importSet.addClickCommands(source -> workspace.files.openModel(this::importSet));
+        Widgets.hint(yours, "glTF, GLB or OBJ, at its own size in metres");
+
+        Button none = setsPage.addChild(Widgets.button(Icon.CLOSE, "No 3D set",
+                stage.getKind() == StageSet.Kind.NONE ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
+        none.addClickCommands(source -> {
+            stage.showNone();
+            showSets();
+        });
+    }
+
+    // Runs on the engine thread (FileDialogs hands the file back with enqueue).
+    private void importSet(File file) {
+        try {
+            workspace.stageSet.importFile(file);
+            workspace.status("3D set: " + file.getName());
+        } catch (IOException e) {
+            workspace.status(e.getMessage());
+        }
+        showSets();
     }
 
     // ----- Lighting -----

@@ -32,8 +32,9 @@ import javax.imageio.ImageIO;
  *                       can tell what the file is by reading its first bytes
  * scene.json            the scene: camera, framing, backdrop, objects, lights, effects
  * thumbnail.png         a small preview, shown next to recent scenes in the launch window
- * assets/models/N/...   a copy of each imported model and the files it uses
+ * assets/models/N/...   a copy of each imported model (and the files it uses) or cutout picture
  * assets/backdrops/N/.. a copy of each imported backdrop picture
+ * assets/set/...        a copy of an imported 3D environment and the files it uses
  * </pre>
  *
  * Because imported files travel inside the scene, it opens on another computer too. When a scene is
@@ -80,6 +81,9 @@ public final class SceneFile {
                 writeFile(zip, entry, picture.toPath());
                 packed.backdropFile = entry;
             }
+            if (packed.setFile != null) {
+                packed.setFile = packModel(zip, new File(packed.setFile), "assets/set/");
+            }
             writeBytes(zip, SCENE, SceneJson.write(packed).getBytes(StandardCharsets.UTF_8));
             if (preview != null) {
                 writeBytes(zip, THUMBNAIL, png(shrink(preview)));
@@ -115,6 +119,9 @@ public final class SceneFile {
         }
         if (scene.backdropFile != null) {
             scene.backdropFile = folder.resolve(scene.backdropFile).toString();
+        }
+        if (scene.setFile != null) {
+            scene.setFile = folder.resolve(scene.setFile).toString();
         }
         return scene;
     }
@@ -195,10 +202,17 @@ public final class SceneFile {
         copy.premadeBackdrop = scene.premadeBackdrop;
         copy.backdropFile = scene.backdropFile;
         copy.floor = scene.floor;
+        copy.setKind = scene.setKind;
+        copy.setName = scene.setName;
+        copy.setColour = scene.setColour.clone();
+        copy.setFile = scene.setFile;
         for (SceneData.Item item : scene.objects) {
             SceneData.Item each = new SceneData.Item();
+            each.kind = item.kind;
             each.builtIn = item.builtIn;
             each.file = item.file;
+            each.text = item.text;
+            each.colour = item.colour.clone();
             each.x = item.x;
             each.z = item.z;
             each.turn = item.turn;

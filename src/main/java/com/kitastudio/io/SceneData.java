@@ -10,10 +10,16 @@ import java.util.List;
  */
 public class SceneData {
 
-    /** One object: either a built-in model (its name, such as "MARBLE_BUST") or a file path. */
+    /**
+     * One object. {@code kind} is "MODEL" (a built-in model's name, such as "MARBLE_BUST", or a model
+     * file), "TEXT" (its words and colour) or "CUTOUT" (a picture file).
+     */
     public static class Item {
+        public String kind = "MODEL";
         public String builtIn;
         public String file;
+        public String text;
+        public float[] colour = {1, 1, 1};
         public float x;
         public float z;
         public float turn;
@@ -56,6 +62,11 @@ public class SceneData {
     public String premadeBackdrop;
     public String backdropFile;
     public boolean floor = true;
+    // The 3D set: "NONE", "SWEEP" (in setColour), "BUILT_IN" (setName, such as "TABLETOP") or "FILE" (setFile).
+    public String setKind = "NONE";
+    public String setName;
+    public float[] setColour = {0.92f, 0.92f, 0.92f};
+    public String setFile;
 
     public final List<Item> objects = new ArrayList<>();
     public final List<LightItem> lights = new ArrayList<>();

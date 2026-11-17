@@ -13,8 +13,10 @@ import com.kitastudio.lights.Equipment;
 import com.kitastudio.lights.StudioLight;
 import com.kitastudio.scene.BackdropImage;
 import com.kitastudio.scene.BuiltInModel;
+import com.kitastudio.scene.BuiltInSet;
 import com.kitastudio.scene.PremadeBackdrop;
 import com.kitastudio.scene.Prop;
+import com.kitastudio.scene.StageSet;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -73,11 +75,21 @@ final class SceneSession {
         scene.premadeBackdrop = premade == null ? null : premade.name();
         scene.backdropFile = picture == null ? null : picture.getFile().getAbsolutePath();
         scene.floor = workspace.floor.isVisible();
+        StageSet stage = workspace.stageSet;
+        scene.setKind = stage.getKind().name();
+        scene.setName = stage.getBuiltIn() == null ? null : stage.getBuiltIn().name();
+        ColorRGBA sweep = stage.getSweepColour();
+        scene.setColour = new float[] {sweep.r, sweep.g, sweep.b};
+        scene.setFile = stage.getFile() == null ? null : stage.getFile().getAbsolutePath();
 
         for (Prop prop : workspace.props.getAll()) {
             SceneData.Item item = new SceneData.Item();
+            item.kind = prop.getKind().name();
             item.builtIn = prop.getBuiltIn() == null ? null : prop.getBuiltIn().name();
             item.file = prop.getFile() == null ? null : prop.getFile().getAbsolutePath();
+            item.text = prop.getText();
+            ColorRGBA colour = prop.getColour();
+            item.colour = new float[] {colour.r, colour.g, colour.b};
             item.x = prop.getX();
             item.z = prop.getZ();
             item.turn = prop.getTurn();
@@ -154,6 +166,7 @@ final class SceneSession {
             }
         }
         workspace.floor.setVisible(scene.floor);
+        applySet(workspace, scene, problems);
 
         workspace.camera.setPose(
                 new Vector3f(scene.position[0], scene.position[1], scene.position[2]),
@@ -187,6 +200,19 @@ final class SceneSession {
     }
 
     private static Prop addProp(Workspace workspace, SceneData.Item item, List<String> problems) {
+        if ("TEXT".equals(item.kind)) {
+            return workspace.props.addText(item.text == null ? "Text" : item.text,
+                    new ColorRGBA(item.colour[0], item.colour[1], item.colour[2], 1f));
+        }
+        if ("CUTOUT".equals(item.kind) && item.file != null) {
+            File file = new File(item.file);
+            try {
+                return workspace.props.addCutout(file, ImageImporter.load(file));
+            } catch (IOException e) {
+                problems.add("cutout " + file.getName());
+                return null;
+            }
+        }
         if (item.builtIn != null) {
             BuiltInModel model = enumValue(BuiltInModel.class, item.builtIn, problems);
             return model == null ? null : workspace.props.add(model);
@@ -200,6 +226,35 @@ final class SceneSession {
             }
         }
         return null;
+    }
+
+    // The 3D set: a sweep in its colour, a built-in set, an imported environment, or none.
+    private static void applySet(Workspace workspace, SceneData scene, List<String> problems) {
+        StageSet stage = workspace.stageSet;
+        stage.showNone();
+        switch (scene.setKind) {
+            case "SWEEP" -> stage.showSweep(new ColorRGBA(scene.setColour[0], scene.setColour[1],
+                    scene.setColour[2], 1f));
+            case "BUILT_IN" -> {
+                BuiltInSet set = enumValue(BuiltInSet.class, scene.setName, problems);
+                if (set != null) {
+                    stage.showBuiltIn(set);
+                }
+            }
+            case "FILE" -> {
+                if (scene.setFile != null) {
+                    File file = new File(scene.setFile);
+                    try {
+                        stage.importFile(file);
+                    } catch (IOException e) {
+                        problems.add("3D set " + file.getName());
+                    }
+                }
+            }
+            default -> {
+                // "NONE": no 3D set.
+            }
+        }
     }
 
     // Looks up a name such as "SOFTBOX"; unknown names (from a newer version, or a typo) are reported.

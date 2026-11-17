@@ -1,10 +1,10 @@
 package com.kitastudio.scene;
 
 import com.jme3.asset.AssetManager;
-import com.jme3.asset.plugins.FileLocator;
 import com.jme3.bounding.BoundingBox;
 import com.jme3.bounding.BoundingVolume;
 import com.jme3.collision.CollisionResults;
+import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
@@ -12,25 +12,30 @@ import com.jme3.math.Ray;
 import com.jme3.renderer.queue.RenderQueue.ShadowMode;
 import com.jme3.scene.Node;
 import com.jme3.scene.Spatial;
+import com.jme3.texture.Image;
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
- * Every object standing in the shot. Any number can be added, from the built-in set or from files.
+ * Every object standing in the shot: 3D models (built in or imported), 3D text and picture cutouts.
+ * Any number can be added.
  *
- * Models arrive in every size: one artist works in metres, another in centimetres. So each model is
+ * Models arrive in every size: one artist works in metres, another in centimetres. So each shape is
  * first shrunk or grown to exactly 1 metre and stood on the floor; after that, a prop's size in metres
  * is simply its scale.
  */
 public class Props {
 
     public static final float DEFAULT_SIZE = 1.8f;
+    // Words are wide, so text starts a little smaller than models.
+    public static final float DEFAULT_TEXT_SIZE = 1.4f;
+    /** The colour new text starts in: a soft white. Do not change it. */
+    public static final ColorRGBA DEFAULT_TEXT_COLOUR = new ColorRGBA(0.95f, 0.95f, 0.95f, 1f);
+    // The longest text shown in a prop's name; the rest is cut short with "...".
+    private static final int NAME_LENGTH = 18;
     public static final float MIN_SIZE = 0.1f;
     public static final float MAX_SIZE = 4f;
     public static final float MAX_OFFSET = 5f;
@@ -40,8 +45,6 @@ public class Props {
     private final AssetManager assetManager;
     private final Node scene;
     private final List<Prop> props = new ArrayList<>();
-    // Disk roots ("/" on Linux and macOS, "C:\" and so on on Windows) the asset manager may read from.
-    private final Set<Path> registeredRoots = new HashSet<>();
     // Reused when a prop turns, so dragging the slider creates no new objects.
     private final Quaternion rotation = new Quaternion();
     // Reused by pick(), which runs on every click in the 3D view.
@@ -54,7 +57,8 @@ public class Props {
 
     /** Adds a model from the built-in set. Files in src/main/resources are on the classpath. */
     public Prop add(BuiltInModel model) {
-        return place(model.getDisplayName(), assetManager.loadModel(model.getAssetPath()), model, null);
+        return place(Prop.Kind.MODEL, model.getDisplayName(), assetManager.loadModel(model.getAssetPath()),
+                model, null, DEFAULT_SIZE);
     }
 
     /**
@@ -62,27 +66,51 @@ public class Props {
      * Textures next to the file are found too, because the loader looks them up relative to it.
      */
     public Prop importFile(File file) throws IOException {
-        Path path = file.toPath().toAbsolutePath();
-        Path root = path.getRoot();
-        // Let the asset manager read anywhere on this disk. The asset's name is then its full path,
-        // so two different files that are both called "model.glb" never get mixed up.
-        if (registeredRoots.add(root)) {
-            assetManager.registerLocator(root.toString(), FileLocator.class);
-        }
-        String assetName = root.relativize(path).toString().replace(File.separatorChar, '/');
-
-        Spatial model;
-        try {
-            model = assetManager.loadModel(assetName);
-        } catch (RuntimeException e) {
-            // A file from the user's disk can be broken in many ways, and each loader fails differently;
-            // whatever the reason, report it instead of crashing the studio. The engine logs the details.
-            throw new IOException("Could not read " + file.getName() + " as a 3D model", e);
-        }
+        Spatial model = ModelFiles.load(assetManager, file);
         if (largestSide(measure(model)) <= 0f) {
             throw new IOException(file.getName() + " has nothing to show");
         }
-        return place(nameWithoutExtension(file), model, null, file);
+        return place(Prop.Kind.MODEL, nameWithoutExtension(file), model, null, file, DEFAULT_SIZE);
+    }
+
+    /** Adds 3D letters spelling {@code text}, in {@code colour}. */
+    public Prop addText(String text, ColorRGBA colour) {
+        String words = text.isBlank() ? "Text" : text;
+        Prop prop = place(Prop.Kind.TEXT, textName(words), TextShape.build(assetManager, words, colour),
+                null, null, DEFAULT_TEXT_SIZE);
+        prop.setText(words);
+        // Point the letters at the prop's own copy of the colour, not the caller's.
+        setColour(prop, colour);
+        return prop;
+    }
+
+    /** Adds {@code picture} (read from {@code file}) as a cutout card standing in the scene. */
+    public Prop addCutout(File file, Image picture) {
+        return place(Prop.Kind.CUTOUT, nameWithoutExtension(file), CutoutShape.build(assetManager, picture),
+                null, file, DEFAULT_SIZE);
+    }
+
+    /** Changes the words of a text prop; it keeps its place, turn and size. Blank text is ignored. */
+    public void setText(Prop prop, String text) {
+        if (prop.getKind() != Prop.Kind.TEXT || text.isBlank() || text.equals(prop.getText())) {
+            return;
+        }
+        Node letters = TextShape.build(assetManager, text, prop.getColour());
+        fitToOneMetre(letters);
+        letters.setShadowMode(ShadowMode.CastAndReceive);
+        prop.holder.detachAllChildren();
+        prop.holder.attachChild(letters);
+        prop.setText(text);
+        prop.setName(textName(text));
+    }
+
+    /** Changes the colour of a text prop's letters. */
+    public void setColour(Prop prop, ColorRGBA colour) {
+        if (prop.getKind() == Prop.Kind.TEXT) {
+            // The prop keeps its own copy; the letters' materials share it, so they change with it.
+            prop.setColour(colour);
+            TextShape.setColour((Node) prop.holder.getChild(0), prop.getColour());
+        }
     }
 
     /** Takes one prop out of the shot. */
@@ -160,7 +188,8 @@ public class Props {
         prop.holder.setLocalScale(prop.getSize());
     }
 
-    private Prop place(String baseName, Spatial model, BuiltInModel builtIn, File file) {
+    private Prop place(Prop.Kind kind, String baseName, Spatial model, BuiltInModel builtIn, File file,
+                       float size) {
         fitToOneMetre(model);
         // The prop throws a shadow on the floor and on other props, and receives theirs.
         model.setShadowMode(ShadowMode.CastAndReceive);
@@ -168,10 +197,16 @@ public class Props {
         holder.attachChild(model);
         scene.attachChild(holder);
 
-        Prop prop = new Prop(uniqueName(baseName), holder, builtIn, file);
+        Prop prop = new Prop(kind, uniqueName(baseName), holder, builtIn, file);
         props.add(prop);
-        setPlacement(prop, nextFreeX(), 0, 0, DEFAULT_SIZE);
+        setPlacement(prop, nextFreeX(), 0, 0, size);
         return prop;
+    }
+
+    // A text prop is listed by its words, cut short if long.
+    private static String textName(String text) {
+        String line = text.strip().replaceAll("\\s+", " ");
+        return line.length() > NAME_LENGTH ? line.substring(0, NAME_LENGTH - 1) + "\u2026" : line;
     }
 
     // Scales the model so its largest side is 1, then moves it so it is centred and its lowest point

@@ -7,6 +7,8 @@ Lights are set the way photographers talk: power in stops, colour in Kelvin, len
 ## Features
 
 - Built-in models (marble bust, camera, vase, apple) and your own glTF / GLB / OBJ files
+- 3D text with real depth, and picture cutouts (PNGs stand as cardboard-like cards with matching shadows)
+- 3D sets: a seamless studio sweep in any colour, a room corner or a tabletop, or your own 3D environment
 - Premade and imported backdrops, on a shadowed floor
 - Softbox, spotlight and sun lights, plus a three-point lighting preset
 - Focal length, exposure, white balance and crop shapes (1:1, 4:5, 3:2, 16:9)

@@ -13,6 +13,7 @@ import com.kitastudio.lights.Lights;
 import com.kitastudio.scene.Backdrop;
 import com.kitastudio.scene.BuiltInModel;
 import com.kitastudio.scene.Floor;
+import com.kitastudio.scene.StageSet;
 import com.kitastudio.scene.Props;
 import com.kitastudio.ui.CameraKeys;
 import com.kitastudio.ui.LaunchWindow;
@@ -56,6 +57,7 @@ public class Main extends SimpleApplication {
         // The stage.
         Floor floor = new Floor(assetManager, rootNode);
         Backdrop backdrop = new Backdrop(assetManager, rootNode, cam);
+        StageSet stageSet = new StageSet(assetManager, rootNode, floor);
         Props props = new Props(assetManager, rootNode);
         // The bust first: it is the model for portrait lighting practice.
         props.add(BuiltInModel.MARBLE_BUST);
@@ -73,8 +75,8 @@ public class Main extends SimpleApplication {
 
         // Lemur must be initialised before any Lemur element is created; it sets up styles and input.
         GuiGlobals.initialize(this);
-        Workspace workspace = new Workspace(props, lights, studioCamera, post, backdrop, floor, exporter, settings,
-                launch.scene(), launch.aspect());
+        Workspace workspace = new Workspace(props, lights, studioCamera, post, backdrop, floor, stageSet, exporter,
+                settings, launch.scene(), launch.aspect());
         stateManager.attach(workspace);
         stateManager.attach(new CameraKeys(studioCamera));
         new LightKeyControls(inputManager, lights, workspace::getSelectedLight);

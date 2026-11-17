@@ -18,6 +18,7 @@ import com.kitastudio.lights.Lights;
 import com.kitastudio.lights.StudioLight;
 import com.kitastudio.scene.Backdrop;
 import com.kitastudio.scene.Floor;
+import com.kitastudio.scene.StageSet;
 import com.kitastudio.scene.Prop;
 import com.kitastudio.scene.Props;
 import com.simsilica.lemur.Axis;
@@ -74,6 +75,7 @@ public class Workspace extends BaseAppState {
     final PostProcessing post;
     final Backdrop backdrop;
     final Floor floor;
+    final StageSet stageSet;
     private final PhotoExporter exporter;
     private final AppSettings settings;
     private Quality quality;
@@ -121,7 +123,7 @@ public class Workspace extends BaseAppState {
     private Object selected;
 
     public Workspace(Props props, Lights lights, StudioCamera camera, PostProcessing post, Backdrop backdrop,
-                     Floor floor, PhotoExporter exporter, AppSettings settings, File startScene,
+                     Floor floor, StageSet stageSet, PhotoExporter exporter, AppSettings settings, File startScene,
                      AspectRatio startAspect) {
         this.props = props;
         this.lights = lights;
@@ -129,6 +131,7 @@ public class Workspace extends BaseAppState {
         this.post = post;
         this.backdrop = backdrop;
         this.floor = floor;
+        this.stageSet = stageSet;
         this.exporter = exporter;
         this.settings = settings;
         this.quality = Quality.readFrom(settings);
