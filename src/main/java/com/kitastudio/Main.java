@@ -3,9 +3,11 @@ package com.kitastudio;
 import com.jme3.app.SimpleApplication;
 import com.jme3.light.AmbientLight;
 import com.jme3.math.ColorRGBA;
+import com.kitastudio.camera.AspectRatio;
 import com.jme3.math.Vector3f;
 import com.jme3.system.AppSettings;
 import com.kitastudio.camera.PostProcessing;
+import com.kitastudio.io.SettingsStore;
 import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.io.PhotoExporter;
 import com.kitastudio.lights.Equipment;
@@ -35,8 +37,16 @@ public class Main extends SimpleApplication {
     private LaunchWindow.Launch launch;
 
     public static void main(String[] args) throws InterruptedException {
-        // Our own launch window replaces the engine's settings dialog.
-        LaunchWindow.Launch launch = LaunchWindow.choose();
+        LaunchWindow.Launch launch;
+        if (System.getProperty("os.name", "").toLowerCase().startsWith("mac")) {
+            // On macOS the 3D window must own the program's first thread (the installer starts Java with
+            // -XstartOnFirstThread), and a Swing window opened before it cannot share that. So the studio
+            // opens straight away with the saved settings; they can still be changed in its Settings page.
+            launch = new LaunchWindow.Launch(SettingsStore.load(), null, AspectRatio.FREE);
+        } else {
+            // Our own launch window replaces the engine's settings dialog.
+            launch = LaunchWindow.choose();
+        }
         if (launch == null) {
             // The user quit from the launch window.
             return;

@@ -61,7 +61,7 @@ Code is split into six parts. Keep them separate.
 
 In scope: load a glTF model onto a shadowed floor, a background image, softbox / spotlight / sun lights with power (stops) and color (Kelvin) controls, a three-point lighting preset, focal length control, PNG export, a small built-in model set including a mannequin head.
 
-Out of scope until after the deadline: on-screen move handles (gizmos), aperture blur, installers, and everything from version 1.1 onward (photo matching, shoot planner, lessons, product presets). Do not start these unless asked. Brought forward on request: saving scenes, as `.kitas` files (`io/SceneFile`), zip packages holding `scene.json`, a thumbnail and copies of imported assets; dragging objects across the floor in the 3D view (`ui/PropDragging`); and, not in the spec, 3D text props (`scene/TextShape`), picture cutouts (`scene/CutoutShape`) and 3D sets: studio sweeps (spec 1.0), built-in sets and imported environments (`scene/StageSet`).
+Out of scope until after the deadline: on-screen move handles (gizmos), aperture blur, and everything from version 1.1 onward (photo matching, shoot planner, lessons, product presets). Do not start these unless asked. Brought forward on request: saving scenes, as `.kitas` files (`io/SceneFile`), zip packages holding `scene.json`, a thumbnail and copies of imported assets; dragging objects and lights in the 3D view (`ui/ViewDragging`, light markers in `lights/LightMarker`); installers built by the release workflow (`.github/workflows/release.yml`); and, not in the spec, 3D text props (`scene/TextShape`), picture cutouts (`scene/CutoutShape`) and 3D sets: studio sweeps (spec 1.0), built-in sets and imported environments, which can be moved, turned and scaled (`scene/StageSet`).
 
 ## Style
 

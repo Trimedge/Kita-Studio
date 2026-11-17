@@ -34,7 +34,15 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-The release has a `.zip` and a `.tar`; unpack one and run `bin/KitaStudio` (Java 21 needed). Tags with a dash, such as `v0.2.0-beta`, become pre-releases.
+Each release has installers that bring their own Java, so nothing else is needed:
+
+| System | File | First start |
+|---|---|---|
+| Windows | `KitaStudio-…-windows.exe` | Not signed: Windows may say "unknown publisher"; choose More info → Run anyway |
+| macOS | `KitaStudio-…-macos.dmg` | Not signed: right-click the app → Open the first time. Untested; starts without the launch window |
+| Debian / Ubuntu | `KitaStudio-…-linux.deb` | `sudo apt install ./KitaStudio-…-linux.deb` |
+
+There is also a `.zip` and a `.tar` of the plain program for any system with Java 21: unpack one and run `bin/KitaStudio`. Tags with a dash, such as `v0.2.0-beta`, become pre-releases.
 
 ## Controls
 
