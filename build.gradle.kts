@@ -32,6 +32,8 @@ dependencies {
     implementation("org.jmonkeyengine:jme3-plugins-json:$jmeVersion")
     // Studio interface drawn inside the 3D window.
     implementation("com.simsilica:lemur:1.16.0")
+    // A modern look for the Swing windows (launch window, file dialogs): flat, rounded, our accent colour.
+    implementation("com.formdev:flatlaf:3.8")
 
     testImplementation(platform("org.junit:junit-bom:6.0.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")

@@ -34,6 +34,6 @@ Needs Java 21. On Linux, macOS or Windows:
 
 ## Built with
 
-Java 21, [jMonkeyEngine](https://jmonkeyengine.org) 3.9, [Lemur](https://github.com/jMonkeyEngine-Contributions/Lemur) for the interface, [Lucide](https://lucide.dev) icons, the Inter font, and CC0 models and backdrops from [Poly Haven](https://polyhaven.com).
+Java 21, [jMonkeyEngine](https://jmonkeyengine.org) 3.9, [Lemur](https://github.com/jMonkeyEngine-Contributions/Lemur) for the interface, [FlatLaf](https://www.formdev.com/flatlaf/) for the launch and file windows, [Lucide](https://lucide.dev) icons, the Inter font, and CC0 models and backdrops from [Poly Haven](https://polyhaven.com).
 
 The plan and feature list are in [`docs/product-spec.md`](docs/product-spec.md).

@@ -96,7 +96,10 @@ public final class LaunchWindow {
         // Smooth text in Swing on every system; must be set before the first window appears.
         System.setProperty("awt.useSystemAAFontSettings", "on");
         CompletableFuture<Launch> result = new CompletableFuture<>();
-        SwingUtilities.invokeLater(() -> new LaunchWindow(result).show());
+        SwingUtilities.invokeLater(() -> {
+            SwingLook.install();
+            new LaunchWindow(result).show();
+        });
         try {
             return result.get();
         } catch (ExecutionException e) {

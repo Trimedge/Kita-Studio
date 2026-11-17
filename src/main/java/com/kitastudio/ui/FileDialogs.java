@@ -1,6 +1,7 @@
 package com.kitastudio.ui;
 
 import com.jme3.app.Application;
+import java.awt.Dimension;
 import com.kitastudio.io.SceneFile;
 import java.io.File;
 import java.util.function.Consumer;
@@ -9,40 +10,35 @@ import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
- * Open and save windows for files. They are Swing windows, so they run on Swing's thread,
- * and the chosen file is handed back to the engine thread with app.enqueue (AGENTS.md rule 4).
+ * Open and save windows for files. They are Swing windows (styled by {@link SwingLook}), so they run on
+ * Swing's thread, and the chosen file is handed back to the engine thread with app.enqueue (AGENTS.md rule 4).
  */
 class FileDialogs {
+
+    private static final String SCENE_TYPE = SceneFile.EXTENSION.substring(1);
 
     private final Application app;
     private File lastFolder = new File(System.getProperty("user.home"));
 
     FileDialogs(Application app) {
         this.app = app;
+        // The launch window usually sets the look already; this covers starting the studio without it.
+        SwingUtilities.invokeLater(SwingLook::install);
     }
 
     /** Lets the user pick a JPG or PNG; {@code onChosen} runs on the engine thread. */
     void openImage(Consumer<File> onChosen) {
-        SwingUtilities.invokeLater(() -> {
-            JFileChooser chooser = new JFileChooser(lastFolder);
-            chooser.setDialogTitle("Choose a background image");
-            chooser.setFileFilter(new FileNameExtensionFilter("Images (JPG, PNG)", "jpg", "jpeg", "png"));
-            if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
-                handBack(chooser.getSelectedFile(), onChosen);
-            }
-        });
+        open("Choose a background image", "Images (JPG, PNG)", onChosen, "jpg", "jpeg", "png");
     }
 
     /** Lets the user pick a 3D model (glTF, GLB or OBJ); {@code onChosen} runs on the engine thread. */
     void openModel(Consumer<File> onChosen) {
-        SwingUtilities.invokeLater(() -> {
-            JFileChooser chooser = new JFileChooser(lastFolder);
-            chooser.setDialogTitle("Import a 3D model");
-            chooser.setFileFilter(new FileNameExtensionFilter("3D models (glTF, GLB, OBJ)", "gltf", "glb", "obj"));
-            if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
-                handBack(chooser.getSelectedFile(), onChosen);
-            }
-        });
+        open("Import a 3D model", "3D models (glTF, GLB, OBJ)", onChosen, "gltf", "glb", "obj");
+    }
+
+    /** Lets the user pick a saved scene; {@code onChosen} runs on the engine thread. */
+    void openScene(Consumer<File> onChosen) {
+        open("Open a scene", "Kita Studio scenes (.kitas)", onChosen, SCENE_TYPE);
     }
 
     /**
@@ -50,44 +46,42 @@ class FileDialogs {
      * a PNG. {@code onChosen} runs on the engine thread.
      */
     void savePhoto(Consumer<File> onChosen) {
-        SwingUtilities.invokeLater(() -> {
-            JFileChooser chooser = new JFileChooser(lastFolder);
-            chooser.setDialogTitle("Export picture (.png or .jpg)");
-            chooser.setFileFilter(new FileNameExtensionFilter("Pictures (PNG, JPG)", "png", "jpg", "jpeg"));
-            chooser.setSelectedFile(new File(lastFolder, "kita-studio.png"));
-            if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
-                handBack(withPictureExtension(chooser.getSelectedFile()), onChosen);
-            }
-        });
+        save("Export picture", "Pictures (PNG, JPG)", "kita-studio.png", onChosen, "png", "jpg", "jpeg");
     }
 
-    /** Lets the user pick a saved scene; {@code onChosen} runs on the engine thread. */
-    void openScene(Consumer<File> onChosen) {
+    /** Lets the user pick where to save the scene; {@code onChosen} runs on the engine thread. */
+    void saveScene(Consumer<File> onChosen) {
+        save("Save the scene", "Kita Studio scenes (.kitas)", "my-scene" + SceneFile.EXTENSION, onChosen, SCENE_TYPE);
+    }
+
+    private void open(String title, String typeName, Consumer<File> onChosen, String... extensions) {
         SwingUtilities.invokeLater(() -> {
-            JFileChooser chooser = new JFileChooser(lastFolder);
-            chooser.setDialogTitle("Open a scene");
-            chooser.setFileFilter(new FileNameExtensionFilter("Kita Studio scenes (.kita.json)", "json"));
+            JFileChooser chooser = chooser(title, typeName, extensions);
             if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
                 handBack(chooser.getSelectedFile(), onChosen);
             }
         });
     }
 
-    /** Lets the user pick where to save the scene; {@code onChosen} runs on the engine thread. */
-    void saveScene(Consumer<File> onChosen) {
+    // {@code extensions[0]} is added when the typed name ends with none of the accepted ones.
+    private void save(String title, String typeName, String suggestedName, Consumer<File> onChosen,
+                      String... extensions) {
         SwingUtilities.invokeLater(() -> {
-            JFileChooser chooser = new JFileChooser(lastFolder);
-            chooser.setDialogTitle("Save the scene");
-            chooser.setFileFilter(new FileNameExtensionFilter("Kita Studio scenes (.kita.json)", "json"));
-            chooser.setSelectedFile(new File(lastFolder, "my-scene" + SceneFile.EXTENSION));
+            JFileChooser chooser = chooser(title, typeName, extensions);
+            chooser.setSelectedFile(new File(lastFolder, suggestedName));
             if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
-                File file = chooser.getSelectedFile();
-                if (!file.getName().toLowerCase().endsWith(".json")) {
-                    file = new File(file.getParentFile(), file.getName() + SceneFile.EXTENSION);
-                }
-                handBack(file, onChosen);
+                handBack(withExtension(chooser.getSelectedFile(), extensions), onChosen);
             }
         });
+    }
+
+    private JFileChooser chooser(String title, String typeName, String... extensions) {
+        JFileChooser chooser = new JFileChooser(lastFolder);
+        chooser.setDialogTitle(title);
+        // Roomier than Swing's default, so more files show without scrolling.
+        chooser.setPreferredSize(new Dimension(720, 460));
+        chooser.setFileFilter(new FileNameExtensionFilter(typeName, extensions));
+        return chooser;
     }
 
     private void handBack(File file, Consumer<File> onChosen) {
@@ -95,10 +89,13 @@ class FileDialogs {
         app.enqueue(() -> onChosen.accept(file));
     }
 
-    private static File withPictureExtension(File file) {
-        if (file.getName().toLowerCase().matches(".*\\.(png|jpe?g)")) {
-            return file;
+    private static File withExtension(File file, String... extensions) {
+        String name = file.getName().toLowerCase();
+        for (String extension : extensions) {
+            if (name.endsWith("." + extension)) {
+                return file;
+            }
         }
-        return new File(file.getParentFile(), file.getName() + ".png");
+        return new File(file.getParentFile(), file.getName() + "." + extensions[0]);
     }
 }

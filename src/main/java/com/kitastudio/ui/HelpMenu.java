@@ -134,6 +134,7 @@ final class HelpMenu {
             heading(dialog, "Made with");
             control(dialog, "jMonkeyEngine", "3D engine \u00B7 BSD 3-Clause");
             control(dialog, "Lemur", "Interface toolkit \u00B7 BSD 3-Clause");
+            control(dialog, "FlatLaf", "Look of the launch and file windows \u00B7 Apache 2.0");
             control(dialog, "Lucide", "Icons \u00B7 ISC");
             control(dialog, "Inter", "Typeface by Rasmus Andersson \u00B7 SIL OFL 1.1");
             control(dialog, "Poly Haven", "Models and backdrops \u00B7 CC0");
