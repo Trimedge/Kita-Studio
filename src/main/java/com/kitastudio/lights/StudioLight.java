@@ -5,13 +5,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.scene.Geometry;
 import com.jme3.shadow.AbstractShadowFilter;
 
-/**
- * One piece of lighting equipment in the studio. Other parts of the program only read it;
- * all changes go through {@link Lights}, which keeps the engine light in step.
- *
- * Its place is stored the way a photographer describes it: an angle around the subject,
- * a height above the floor, and a distance from the subject.
- */
+/** One light in the studio; others only read it, and changes go through {@link Lights}. */
 public class StudioLight {
 
     private final Equipment equipment;

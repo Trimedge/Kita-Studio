@@ -20,12 +20,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 
-/**
- * Turns a TrueType font file into an engine font. The engine can only draw "bitmap fonts":
- * one picture holding every letter, plus a table saying where each letter sits in it.
- * Java can draw TrueType letters, so we draw them into a picture ourselves when the studio starts.
- * Each size gets its own picture, so text is sharp instead of being stretched from another size.
- */
+/** Draws a TrueType font into a bitmap-font atlas the engine can use, one atlas per size. */
 final class FontFactory {
 
     // Every letter, digit and sign on a keyboard, plus a few extras the panel uses.
@@ -37,10 +32,7 @@ final class FontFactory {
     private FontFactory() {
     }
 
-    /**
-     * @param resource a .ttf file on the classpath, for example "/Fonts/Inter-Regular.ttf"
-     * @param size     the height of the letters in pixels
-     */
+    /** {@code resource}: a .ttf on the classpath, e.g. "/Fonts/Inter-Regular.ttf"; {@code size}: letter height in pixels. */
     static BitmapFont create(AssetManager assetManager, String resource, int size) {
         Font font = loadTrueType(resource).deriveFont((float) size);
         String characters = allCharacters();

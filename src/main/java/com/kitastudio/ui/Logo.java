@@ -8,10 +8,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import javax.imageio.ImageIO;
 
-/**
- * The Kita Studio logo (three shutter blades), from src/main/resources/Branding/logo.png,
- * at whatever size a window title, launcher or top bar needs.
- */
+/** The Kita Studio logo (src/main/resources/Branding/logo.png) at any size. */
 public final class Logo {
 
     private static BufferedImage original;
@@ -19,7 +16,6 @@ public final class Logo {
     private Logo() {
     }
 
-    /** The logo scaled smoothly to {@code size} x {@code size} pixels. */
     public static BufferedImage at(int size) {
         BufferedImage scaled = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = scaled.createGraphics();

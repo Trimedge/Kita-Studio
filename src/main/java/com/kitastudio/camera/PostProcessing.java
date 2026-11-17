@@ -23,15 +23,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Everything done to the picture after the 3D scene is drawn, like a camera's processing:
- * shadows, exposure and white balance, edge smoothing, and the effect layers.
- *
- * The engine applies these as a list of filters, in order. Whenever something changes the list is
- * rebuilt: shadows first (they belong to the scene), then the visible layers from the bottom of the
- * stack to the top, with exposure and white balance before the first colour look, and edge smoothing
- * before the first layer that makes its own pixel pattern.
- */
+/** Everything done to the picture after the 3D scene is drawn: shadows, exposure, white balance, smoothing, effects. */
 public class PostProcessing implements ShadowHost {
 
     public static final float DEFAULT_WHITE_BALANCE = 5500f;
@@ -45,7 +37,6 @@ public class PostProcessing implements ShadowHost {
     private final RenderManager renderManager;
     private final ViewPort viewPort;
     private final List<AbstractShadowFilter<?>> shadows = new ArrayList<>();
-    // The effect layers, bottom first: the first one is applied first, the last one ends up on top.
     private final List<EffectLayer> layers = new ArrayList<>();
     private final ShaderEffectFilter grade = new ShaderEffectFilter("Exposure and white balance", 0);
     private final FXAAFilter antiAliasing = new FXAAFilter();
@@ -65,7 +56,7 @@ public class PostProcessing implements ShadowHost {
         rebuild();
     }
 
-    // ----- Shadows (called by the lights part through ShadowHost) -----
+    // Called by the lights part through ShadowHost.
 
     @Override
     public void addShadow(AbstractShadowFilter<?> shadow) {
@@ -78,8 +69,6 @@ public class PostProcessing implements ShadowHost {
         shadows.remove(shadow);
         rebuild();
     }
-
-    // ----- Exposure and white balance -----
 
     public float getExposure() {
         return exposure;
@@ -95,16 +84,11 @@ public class PostProcessing implements ShadowHost {
         return whiteBalance;
     }
 
-    /**
-     * White balance in Kelvin, as on a camera: set it to the colour of the light and that light looks white.
-     * Lower values make the picture cooler (bluer), higher values warmer.
-     */
+    /** White balance in Kelvin: light of this colour comes out white; lower is cooler, higher warmer. */
     public void setWhiteBalance(float kelvin) {
         whiteBalance = kelvin;
         updateGrade();
     }
-
-    // ----- Effect layers -----
 
     /** The layers, bottom first: the first is applied first, the last ends up on top. */
     public List<EffectLayer> getLayers() {
@@ -130,7 +114,6 @@ public class PostProcessing implements ShadowHost {
         rebuild();
     }
 
-    /** Takes every layer away. */
     public void clearLayers() {
         layers.clear();
         rebuild();
@@ -155,10 +138,7 @@ public class PostProcessing implements ShadowHost {
         applySettings(layer);
     }
 
-    /**
-     * Changes the colour of a colour filter layer. Switching to CUSTOM starts the layer's own colour
-     * from the preset it had, so the wheel opens on the colour the user was already looking at.
-     */
+    /** Switching to CUSTOM starts from the preset's colour, so the wheel opens on what the user was seeing. */
     public void setColourFilter(EffectLayer layer, ColourFilter colourFilter) {
         if (layer.isColourFilter()) {
             if (colourFilter == ColourFilter.CUSTOM && layer.getColourFilter() != ColourFilter.CUSTOM) {
@@ -184,16 +164,7 @@ public class PostProcessing implements ShadowHost {
         return layer;
     }
 
-    /**
-     * Moves or resizes the 3D view, or points it at another picture: {@code applyViewArea} should set the
-     * camera's new view rectangle (and the view's new target, if any).
-     *
-     * The engine's post-processing reads the view rectangle and target only when it first starts, and puts
-     * the old rectangle back whenever it is reshaped. So it is taken out of the view, the change is applied,
-     * and a fresh one with the same filters is put in its place and started. Processors that came after it
-     * (the exporter) go back after it too, so they keep seeing the finished picture. Starting it also
-     * resets the lens's picture shape, so set the focal length again afterwards.
-     */
+    /** Runs {@code applyViewArea} and swaps in a fresh processor, which the engine needs; set the focal length again after. */
     public void changeView(Runnable applyViewArea) {
         List<SceneProcessor> fromHere = new ArrayList<>();
         boolean found = false;
@@ -225,8 +196,6 @@ public class PostProcessing implements ShadowHost {
         }
     }
 
-    // ----- Building the filter list -----
-
     private void rebuild() {
         processor.removeAllFilters();
         for (AbstractShadowFilter<?> shadow : shadows) {
@@ -238,8 +207,7 @@ public class PostProcessing implements ShadowHost {
             if (!layer.isVisible()) {
                 continue;
             }
-            // Exposure and white balance go before the colour looks (black & white, filters...),
-            // and before edge smoothing.
+            // Exposure and white balance go before the colour looks and before edge smoothing.
             if (!gradeAdded && (layer.isColourLook() || layer.isFinishing())) {
                 processor.addFilter(grade);
                 gradeAdded = true;

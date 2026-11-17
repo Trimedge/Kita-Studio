@@ -8,11 +8,7 @@ import com.jme3.scene.Geometry;
 import com.jme3.scene.Node;
 import com.jme3.scene.shape.Box;
 
-/**
- * The studio floor: catches the shadows of everything standing on it. It can be hidden, for example
- * when a photo backdrop already shows its own ground. A 3D set (see {@link StageSet}) brings its own
- * floor and covers this one while it is up, without changing whether the user wants it shown.
- */
+/** The shadow-catching studio floor; a 3D set may cover it without changing whether the user wants it. */
 public class Floor {
 
     private final Node scene;

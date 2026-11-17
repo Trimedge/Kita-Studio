@@ -3,10 +3,7 @@ package com.kitastudio.ui;
 import java.awt.Color;
 import java.awt.Font;
 
-/**
- * Colours and fonts for the Swing launch window. They match the in-studio sidebar ({@link StudioStyle}),
- * so the program looks the same before and after the studio opens.
- */
+/** Swing colours and fonts matching {@link StudioStyle}, so the launcher looks like the studio. */
 final class LaunchStyle {
 
     static final Color CANVAS = new Color(0xF2F2F2);

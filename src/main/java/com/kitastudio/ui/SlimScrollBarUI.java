@@ -9,10 +9,7 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 
-/**
- * A thin rounded scroll bar for the launch window, in place of Swing's boxy default:
- * no arrow buttons, no track, just a grey handle that darkens under the mouse.
- */
+/** A thin rounded scroll bar for the launch window: no arrows, no track, just a grey handle. */
 class SlimScrollBarUI extends BasicScrollBarUI {
 
     private static final int WIDTH = 10;

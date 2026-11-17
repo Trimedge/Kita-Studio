@@ -5,6 +5,7 @@ import com.kitastudio.camera.ColourFilter;
 import com.kitastudio.camera.Effect;
 import com.kitastudio.camera.EffectLayer;
 import com.kitastudio.camera.PostProcessing;
+import com.kitastudio.camera.SavedView;
 import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.lights.Equipment;
 import com.kitastudio.lights.Lights;
@@ -17,6 +18,8 @@ import com.simsilica.lemur.Container;
 import com.simsilica.lemur.FillMode;
 import com.simsilica.lemur.Label;
 import com.simsilica.lemur.Panel;
+import com.simsilica.lemur.GuiGlobals;
+import com.simsilica.lemur.Insets3f;
 import com.simsilica.lemur.TextField;
 import com.simsilica.lemur.component.SpringGridLayout;
 import com.simsilica.lemur.core.VersionedReference;
@@ -24,13 +27,7 @@ import com.simsilica.lemur.text.DocumentModel;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The right dock. At the top, everything in the scene (objects and lights), like a layers panel;
- * below it three tabs: Properties of the selected item, Camera (lens, exposure, white balance, tripod)
- * and Effects, a stack of effect and colour filter layers. An icon rail along the window's right edge
- * mirrors the library's rail on the left: one icon per tab, which opens the dock on that tab, or folds
- * it away when that tab is already open.
- */
+/** The right dock: the scene list above the Properties, Camera and Effects tabs, with an icon rail at the edge. */
 final class InspectorDock {
 
     private enum Tab {
@@ -71,6 +68,8 @@ final class InspectorDock {
     private Scrubber exposure;
     private Scrubber whiteBalance;
     private Container tripodChoice;
+    private ScrollingList viewList;
+    private Container viewHint;
 
     private ScrollingList layerList;
     // Below the layer list: the effect picker while adding, otherwise the chosen layer's settings.
@@ -103,7 +102,6 @@ final class InspectorDock {
         return panel;
     }
 
-    /** Builds the icon rail for the window's right edge. */
     Container buildRail() {
         rail = new Container(new SpringGridLayout(Axis.Y, Axis.X, FillMode.None, FillMode.Even), StudioStyle.RAIL);
         markRail();
@@ -133,8 +131,6 @@ final class InspectorDock {
         }
     }
 
-    // ----- The scene list and the selected item -----
-
     /** Redraws the scene list and the Properties tab for the current selection. */
     void showSelection() {
         showSceneList();
@@ -145,8 +141,7 @@ final class InspectorDock {
         }
     }
 
-    // Objects first, then lights; the selected one in purple with arrows to move it up or down its group,
-    // each with a bin to remove it.
+    // Objects first, then lights; arrows move the selected one within its group.
     private void showSceneList() {
         List<Prop> props = workspace.props.getAll();
         List<StudioLight> lights = workspace.lights.getAll();
@@ -190,8 +185,6 @@ final class InspectorDock {
         }
     }
 
-    // ----- Tabs -----
-
     private void showTabs() {
         Widgets.options(tabs, new String[] {"Properties", "Camera", "Effects"}, tab.ordinal(),
                 index -> showTab(Tab.values()[index]));
@@ -207,8 +200,6 @@ final class InspectorDock {
         });
         markRail();
     }
-
-    // ----- Properties -----
 
     private void buildProperties() {
         propertiesPage.clearChildren();
@@ -287,8 +278,6 @@ final class InspectorDock {
         return scrubber;
     }
 
-    // ----- Camera -----
-
     private Container buildCamera() {
         Container page = new Container();
         StudioCamera camera = workspace.camera;
@@ -307,7 +296,50 @@ final class InspectorDock {
         tripodChoice = Widgets.optionsTrack(tripod);
         showTripod();
         Widgets.hint(tripod, "Locked: keys and mouse can't move it");
+
+        Container saved = Widgets.card(page, "Saved views");
+        viewList = new ScrollingList(saved, 4);
+        viewHint = saved.addChild(new Container());
+        Button save = saved.addChild(Widgets.button(Icon.PLUS, "Save this view\u2026", StudioStyle.CHOICE));
+        save.addClickCommands(source -> askViewName());
+        showViews();
         return page;
+    }
+
+    // The saved views: click one to jump back to it, or the bin to forget it.
+    private void showViews() {
+        List<SavedView> views = workspace.views.getAll();
+        viewList.show(views.size(), index -> {
+            SavedView view = views.get(index);
+            return Widgets.listRow(Icon.CAMERA, view.getName(), false, () -> workspace.goToView(view), () -> {
+                workspace.views.remove(view);
+                showViews();
+            });
+        });
+        viewHint.clearChildren();
+        if (views.isEmpty()) {
+            Widgets.hint(viewHint, "Bookmark the camera, lens and crop");
+            Widgets.hint(viewHint, "to come back to this shot later.");
+        }
+    }
+
+    // The name is typed in a popup window, because keys typed into the dock would also move the camera.
+    private void askViewName() {
+        Widgets.showDialog("Save view", 320f, dialog -> {
+            Widgets.hint(dialog, "Name");
+            TextField name = dialog.addChild(new TextField(workspace.views.nextName()));
+            Container buttons = dialog.addChild(Widgets.evenRow());
+            buttons.setInsets(new Insets3f(14, 0, 0, 0));
+            Button cancel = buttons.addChild(Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE));
+            cancel.addClickCommands(source -> GuiGlobals.getInstance().getPopupState().closePopup(dialog));
+            Button save = buttons.addChild(Widgets.button(Icon.CHECK, "Save view", StudioStyle.PRIMARY));
+            save.addClickCommands(source -> {
+                GuiGlobals.getInstance().getPopupState().closePopup(dialog);
+                workspace.saveView(name.getText());
+                showViews();
+            });
+            GuiGlobals.getInstance().requestFocus(name);
+        });
     }
 
     private void showTripod() {
@@ -321,10 +353,9 @@ final class InspectorDock {
         exposure.show(workspace.post.getExposure());
         whiteBalance.show(workspace.post.getWhiteBalance());
         showTripod();
+        showViews();
         showEffects();
     }
-
-    // ----- Effects: a stack of layers -----
 
     private Container buildEffects() {
         Container page = new Container();
@@ -380,7 +411,6 @@ final class InspectorDock {
         }
     }
 
-    // One layer: its name to choose it, an eye to hide or show it, and a bin to remove it.
     private Panel layerRow(EffectLayer layer) {
         PostProcessing post = workspace.post;
         Container row = Widgets.row();
@@ -428,8 +458,7 @@ final class InspectorDock {
         Container card = Widgets.card(layerDetail, layer.getName() + (layer.isVisible() ? "" : "  \u00B7  hidden"));
         Widgets.hint(card, layer.getDescription());
         if (layer.isColourFilter()) {
-            // The filter colours as a row of chips with Custom (the wheel) at the end; the card's title names it.
-            // CUSTOM is the last filter, so the custom chip's index is CUSTOM's place in the list.
+            // CUSTOM is the last filter, so the wheel chip at the end has CUSTOM's index.
             ColourFilter[] filters = ColourFilter.values();
             ColorRGBA[] colours = new ColorRGBA[filters.length - 1];
             for (int i = 0; i < colours.length; i++) {
@@ -455,11 +484,11 @@ final class InspectorDock {
         });
     }
 
-    // ----- Every frame: read the scrubbers and scroll bars -----
-
+    // Every frame: reads the scrubbers, scroll bars and text box.
     void update() {
         sceneList.update();
         layerList.update();
+        viewList.update();
         readItemScrubbers();
         // The letters follow the text box as the user types (blank text is ignored until something is typed).
         if (textEdits != null && textEdits.update() && workspace.selected() instanceof Prop prop) {

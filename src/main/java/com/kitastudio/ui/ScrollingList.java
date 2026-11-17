@@ -19,12 +19,7 @@ import com.simsilica.lemur.event.MouseListener;
 import java.util.function.BiConsumer;
 import java.util.function.IntFunction;
 
-/**
- * A list that shows a few rows at a time, with a scroll bar when there are more.
- * Lemur has no ready-made scrolling list, so this builds one from a column of rows and a vertical slider.
- * The rows themselves are made by the caller, so any list (props, lights, backdrops) can use it.
- * The mouse wheel scrolls it too, wherever the pointer is over the list.
- */
+/** A Lemur list showing a few rows at a time, with a scroll bar and mouse-wheel scrolling. */
 final class ScrollingList {
 
     private final int visibleRows;
@@ -62,10 +57,7 @@ final class ScrollingList {
         this.onDrag = onDrag;
     }
 
-    /**
-     * Shows {@code count} rows; {@code rowMaker} builds the row for a given index when it comes into view.
-     * Call again whenever the list changes.
-     */
+    /** Shows {@code count} rows built by {@code rowMaker} as they come into view; call again when the list changes. */
     void show(int count, IntFunction<Panel> rowMaker) {
         this.count = count;
         this.rowMaker = rowMaker;
@@ -127,9 +119,7 @@ final class ScrollingList {
         }
     }
 
-    // Lemur hands a mouse event to the nearest part under the pointer that listens for mouse events.
-    // Buttons listen (for clicks), so a wheel turned over a button would never reach the list itself;
-    // the list's listener (wheel and row dragging) is therefore added to every listening part inside it.
+    // Wheel events go to the nearest listening part (often a button), so add the listener to every one inside.
     private void listenForWheel(Spatial spatial) {
         MouseEventControl control = spatial.getControl(MouseEventControl.class);
         if (control != null) {
@@ -157,8 +147,7 @@ final class ScrollingList {
         return -1;
     }
 
-    // Scrolls one row per click of the wheel (wheel up, a positive change, shows earlier rows),
-    // and notices a row being dragged onto another.
+    // One row per wheel click (wheel up, a positive change, shows earlier rows); also tracks row dragging.
     private final class WheelListener implements MouseListener {
 
         @Override

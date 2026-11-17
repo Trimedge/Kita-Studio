@@ -7,9 +7,7 @@ import java.io.File;
 import java.io.IOException;
 import javax.imageio.ImageIO;
 
-/**
- * Reads a JPG or PNG from anywhere on disk into an engine image.
- */
+/** Reads a JPG or PNG from anywhere on disk into an engine image. */
 public final class ImageImporter {
 
     private ImageImporter() {

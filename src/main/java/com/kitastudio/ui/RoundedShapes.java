@@ -12,13 +12,7 @@ import java.awt.RenderingHints;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 
-/**
- * Rounded-corner backgrounds for Lemur, which itself only draws square ones.
- *
- * Each shape is a small white picture of a rounded rectangle. Lemur's "three by three" (TBT)
- * background cuts it into nine pieces: the four corners keep their size, the edges and middle stretch.
- * So one tiny picture fits a button of any size, and tinting it gives any colour.
- */
+/** Rounded backgrounds for Lemur: one tiny white rounded picture, nine-sliced (TBT) and tinted. */
 final class RoundedShapes {
 
     private RoundedShapes() {

@@ -4,16 +4,9 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.scene.Node;
 import java.io.File;
 
-/**
- * One object standing in the shot: a 3D model (built-in or imported), 3D text, or a picture cutout.
- * Other parts only read it; changes go through {@link Props}, which keeps the 3D object in step.
- *
- * Its place is stored in studio terms: metres left/right and front/back of the set's centre,
- * degrees turned, and its size as the length of its largest side in metres.
- */
+/** One object in the shot; read-only here, changed through {@link Props}. Place is in metres and degrees. */
 public class Prop {
 
-    /** What sort of object a prop is. */
     public enum Kind {
         /** A 3D model: built in, or imported from a glTF, GLB or OBJ file. */
         MODEL,

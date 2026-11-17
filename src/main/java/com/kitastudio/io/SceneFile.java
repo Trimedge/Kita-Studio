@@ -24,25 +24,9 @@ import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 import javax.imageio.ImageIO;
 
-/**
- * A Kita Studio scene file (.kitas). Like a Word .docx, it is really a zip archive with a fixed layout:
- *
- * <pre>
- * mimetype              "application/vnd.kitastudio.scene+zip", first and uncompressed, so a program
- *                       can tell what the file is by reading its first bytes
- * scene.json            the scene: camera, framing, backdrop, objects, lights, effects
- * thumbnail.png         a small preview, shown next to recent scenes in the launch window
- * assets/models/N/...   a copy of each imported model (and the files it uses) or cutout picture
- * assets/backdrops/N/.. a copy of each imported backdrop picture
- * assets/set/...        a copy of an imported 3D environment and the files it uses
- * </pre>
- *
- * Because imported files travel inside the scene, it opens on another computer too. When a scene is
- * opened, the archive is unpacked into a temporary folder, which is deleted when the studio closes.
- */
+/** A .kitas scene file: a zip holding scene.json, a thumbnail and copies of imported files (see the wiki). */
 public final class SceneFile {
 
-    /** The file name ending for scenes. */
     public static final String EXTENSION = ".kitas";
     private static final String MIME_TYPE = "application/vnd.kitastudio.scene+zip";
     private static final String SCENE = "scene.json";
@@ -141,8 +125,6 @@ public final class SceneFile {
         }
     }
 
-    // ----- Writing -----
-
     // The mimetype entry must be stored, not compressed, so its text sits plainly at the start of the file.
     // Stored entries need their size and checksum written up front.
     private static void writeMimeType(ZipOutputStream zip) throws IOException {
@@ -198,6 +180,8 @@ public final class SceneFile {
         copy.exposure = scene.exposure;
         copy.whiteBalance = scene.whiteBalance;
         copy.aspect = scene.aspect;
+        copy.aspectWidth = scene.aspectWidth;
+        copy.aspectHeight = scene.aspectHeight;
         copy.thirds = scene.thirds;
         copy.premadeBackdrop = scene.premadeBackdrop;
         copy.backdropFile = scene.backdropFile;
@@ -225,6 +209,7 @@ public final class SceneFile {
         }
         copy.lights.addAll(scene.lights);
         copy.layers.addAll(scene.layers);
+        copy.views.addAll(scene.views);
         return copy;
     }
 
@@ -246,8 +231,6 @@ public final class SceneFile {
         ImageIO.write(picture, "png", bytes);
         return bytes.toByteArray();
     }
-
-    // ----- Reading -----
 
     private static void checkMimeType(ZipFile zip, File file) throws IOException {
         ZipEntry entry = zip.getEntry("mimetype");

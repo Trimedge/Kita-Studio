@@ -1,10 +1,6 @@
 package com.kitastudio.lights;
 
-/**
- * Classic portrait lighting setups, one click each. Every setup is a list of lights placed the way a
- * photographer would describe it: angle around the subject, height, distance, and power in stops.
- * Angles: 0 is beside the camera, negative is camera-left, 180 is behind the subject.
- */
+/** Classic portrait setups; angles: 0 is beside the camera, negative camera-left, 180 behind the subject. */
 public enum LightingSetup {
     THREE_POINT("Three-point", "Key, fill and rim: the all-round standard",
             new Placement(Equipment.SOFTBOX, -45f, 3f, 3.5f, 0f, true),
@@ -42,7 +38,6 @@ public enum LightingSetup {
         return displayName;
     }
 
-    /** One line explaining what the setup looks like. */
     public String getDescription() {
         return description;
     }
@@ -51,7 +46,6 @@ public enum LightingSetup {
         return placements;
     }
 
-    /** One light in a setup. */
     record Placement(Equipment equipment, float angle, float height, float distance,
                      float stops, boolean castsShadows) {
     }

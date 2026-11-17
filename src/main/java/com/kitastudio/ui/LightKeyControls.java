@@ -8,11 +8,7 @@ import com.kitastudio.lights.Lights;
 import com.kitastudio.lights.StudioLight;
 import java.util.function.Supplier;
 
-/**
- * Moves the selected light around the subject with the keyboard, like walking a light stand around:
- * J/L circle left and right, I/K step closer and farther, U/O raise and lower.
- * The camera uses W, A, S, D, the arrow keys, Q and Z, so these do not clash.
- */
+/** Moves the selected light with J/L (around), I/K (distance) and U/O (height); keys chosen to avoid the camera's. */
 public class LightKeyControls implements AnalogListener {
 
     // How fast each key changes the light while held, per second.

@@ -1,6 +1,7 @@
 package com.kitastudio.ui;
 
 import com.jme3.math.ColorRGBA;
+import com.jme3.math.Vector3f;
 import com.jme3.math.Vector2f;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.plugins.AWTLoader;
@@ -8,9 +9,11 @@ import com.kitastudio.lights.Equipment;
 import com.simsilica.lemur.Axis;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
+import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.FillMode;
 import com.simsilica.lemur.Label;
 import com.simsilica.lemur.Panel;
+import com.simsilica.lemur.event.PopupState;
 import com.simsilica.lemur.component.IconComponent;
 import com.simsilica.lemur.component.SpringGridLayout;
 import com.simsilica.lemur.style.ElementId;
@@ -22,18 +25,18 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
-/**
- * Small building blocks shared by the docks: cards, icon buttons, list rows and option switches,
- * so every panel looks and behaves the same.
- */
+/** Building blocks shared by the docks, so every panel looks and behaves the same. */
 final class Widgets {
 
     // Swatch pictures, made once per colour and shared, so redrawing a panel makes no new textures.
     private static final Map<ColorRGBA, Texture2D> SWATCHES = new HashMap<>();
     // Drawn at twice the size shown, so the rounded corners stay smooth.
     private static final int SWATCH_PIXELS = 28;
+    // How much a window darkens the studio behind it.
+    private static final ColorRGBA DIM = new ColorRGBA(0f, 0f, 0f, 0.35f);
 
     private Widgets() {
     }
@@ -80,14 +83,28 @@ final class Widgets {
         return parent.addChild(new Label(text, StudioStyle.HINT));
     }
 
-    /** A small square button showing only an icon. */
+    /** A centred modal window with a title and close button; the studio behind is dimmed until it closes. */
+    static Container showDialog(String title, float width, Consumer<Container> fill) {
+        PopupState popups = GuiGlobals.getInstance().getPopupState();
+        Container dialog = new Container(StudioStyle.DIALOG);
+        Container header = dialog.addChild(row());
+        header.addChild(new Label(title, StudioStyle.DOCK_TITLE));
+        Button close = header.addChild(iconButton(Icon.CLOSE));
+        close.addClickCommands(source -> popups.closePopup(dialog));
+        fill.accept(dialog);
+        // As tall as its contents, at a fixed width; then shown in the middle of the screen.
+        dialog.setPreferredSize(new Vector3f(width, dialog.getPreferredSize().y, 0));
+        popups.showModalPopup(dialog, DIM);
+        popups.centerInGui(dialog);
+        return dialog;
+    }
+
     static Button iconButton(Icon icon) {
         Button button = new Button("", StudioStyle.ICON_BUTTON);
         button.setIcon(Icons.component(icon, StudioStyle.MUTED));
         return button;
     }
 
-    /** A button with an icon before its text. */
     static Button button(Icon icon, String text, ElementId look) {
         Button button = new Button(text, look);
         button.setIcon(Icons.component(icon, look == StudioStyle.PRIMARY ? StudioStyle.WHITE
@@ -180,7 +197,6 @@ final class Widgets {
                 StudioStyle.TAB_BAR));
     }
 
-    /** The icon that stands for a piece of lighting equipment. */
     static Icon iconFor(Equipment equipment) {
         return switch (equipment) {
             case SOFTBOX -> Icon.SQUARE;

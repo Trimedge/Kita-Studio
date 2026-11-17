@@ -1,14 +1,6 @@
 package com.kitastudio.camera;
 
-/**
- * The picture effects a user can stack as layers (see {@link EffectLayer}), each with one Strength
- * from 0 to 1. Listed in a sensible order to pick from: first effects that change the scene's light
- * (ambient occlusion, haze, bloom), then drawing styles, then colour looks, then effects that work on
- * the finished pixels (dither, halftone, grain).
- *
- * Effects with a shader mode are drawn by our own shader (MatDefs/Effects/Effect.frag);
- * the others use the engine's ready-made filters.
- */
+/** Picture effects the user can stack as layers (see {@link EffectLayer}), in the order the menu lists them. */
 public enum Effect {
     AMBIENT_OCCLUSION("Soft contact shadows", "Darkens creases and where things touch", -1, false),
     HAZE("Haze", "Distant things fade into a light mist", -1, false),
@@ -43,7 +35,6 @@ public enum Effect {
         return displayName;
     }
 
-    /** One line saying what the effect does. */
     public String getDescription() {
         return description;
     }
@@ -53,10 +44,7 @@ public enum Effect {
         return shaderMode;
     }
 
-    /**
-     * Whether the effect works on the finished pixels (and so comes after edge smoothing,
-     * which would otherwise blur away its pattern).
-     */
+    /** Whether the effect works on finished pixels, so it must come after edge smoothing. */
     boolean isFinishing() {
         return finishing;
     }

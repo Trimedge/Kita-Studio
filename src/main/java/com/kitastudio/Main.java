@@ -24,10 +24,7 @@ import com.kitastudio.ui.Workspace;
 import com.simsilica.lemur.GuiGlobals;
 import java.io.File;
 
-/**
- * Starts Kita Studio: shows the launch window, builds the stage, creates each part of the program and
- * connects them. The docked workspace then controls objects, backdrops, lights, camera, effects and export.
- */
+/** Starts Kita Studio: shows the launch window, then builds the stage and connects every part. */
 public class Main extends SimpleApplication {
 
     // Where the subject stands; lights always aim here.
@@ -39,9 +36,7 @@ public class Main extends SimpleApplication {
     public static void main(String[] args) throws InterruptedException {
         LaunchWindow.Launch launch;
         if (System.getProperty("os.name", "").toLowerCase().startsWith("mac")) {
-            // On macOS the 3D window must own the program's first thread (the installer starts Java with
-            // -XstartOnFirstThread), and a Swing window opened before it cannot share that. So the studio
-            // opens straight away with the saved settings; they can still be changed in its Settings page.
+            // macOS: the 3D window must own the first thread, so skip the Swing launcher.
             launch = new LaunchWindow.Launch(SettingsStore.load(), null, AspectRatio.FREE);
         } else {
             // Our own launch window replaces the engine's settings dialog.
@@ -64,7 +59,6 @@ public class Main extends SimpleApplication {
         placeCamera();
         addAmbientLight();
 
-        // The stage.
         Floor floor = new Floor(assetManager, rootNode);
         Backdrop backdrop = new Backdrop(assetManager, rootNode, cam);
         StageSet stageSet = new StageSet(assetManager, rootNode, floor);

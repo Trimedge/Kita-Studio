@@ -21,11 +21,7 @@ import com.simsilica.lemur.event.CursorMotionEvent;
 import com.simsilica.lemur.event.DefaultCursorListener;
 import java.util.Locale;
 
-/**
- * A big, easy slider: the name and value on one line, and under it a wide bar that fills up to the
- * value. Click anywhere on the bar to jump there, drag to adjust, use the mouse wheel to nudge,
- * double-click to go back to the default, or use the - and + buttons for one step.
- */
+/** A big slider: click or drag the bar, wheel to nudge, double-click to reset, - and + to step. */
 final class Scrubber {
 
     // Two clicks closer together than this count as a double-click.
@@ -87,10 +83,7 @@ final class Scrubber {
         return (float) model.getValue();
     }
 
-    /**
-     * Shows a value set elsewhere (another item selected, or the keyboard moved a light) without
-     * reporting it back as a change. Does nothing if that value is already shown, so it is cheap every frame.
-     */
+    /** Shows a value set elsewhere without reporting it as a change; cheap enough to call every frame. */
     void show(double newValue) {
         if (Math.abs(model.getValue() - newValue) > 1e-4) {
             model.setValue(newValue);
@@ -124,8 +117,7 @@ final class Scrubber {
         value.setText(String.format(Locale.ROOT, format, newValue));
     }
 
-    // Mouse handling for the bar. Lemur keeps sending moves to the bar while the button is held,
-    // even when the pointer leaves it, so dragging past the ends works.
+    // Lemur keeps sending moves while the button is held, even off the bar, so dragging past the ends works.
     private final class BarListener extends DefaultCursorListener {
 
         @Override

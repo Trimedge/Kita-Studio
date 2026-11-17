@@ -14,10 +14,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import javax.imageio.ImageIO;
 
-/**
- * Ready-made backdrops for inspiration. Studio paper colours are painted by the program; the photos are
- * from Poly Haven (polyhaven.com) under CC0, cropped from their panoramas to a normal lens view.
- */
+/** Ready-made backdrops: painted studio papers, and Poly Haven photos (CC0) cropped to a normal lens view. */
 public enum PremadeBackdrop {
     WHITE_SWEEP("White sweep", Category.STUDIO, new Color(0xE9E9E9), new Color(0xFFFFFF)),
     GREY_PAPER("Grey paper", Category.STUDIO, new Color(0x6E7073), new Color(0xA7A9AC)),

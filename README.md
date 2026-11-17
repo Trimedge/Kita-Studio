@@ -11,7 +11,8 @@ Lights are set the way photographers talk: power in stops, colour in Kelvin, len
 - 3D sets: a seamless studio sweep in any colour, a room corner or a tabletop, or your own 3D environment
 - Premade and imported backdrops, on a shadowed floor
 - Softbox, spotlight and sun lights, plus a three-point lighting preset
-- Focal length, exposure, white balance and crop shapes (1:1, 4:5, 3:2, 16:9)
+- Focal length, exposure, white balance and crop shapes (1:1, 4:5, 3:2, 4:3, 9:16, 16:9, 2.39:1, or your own width : height)
+- Saved views: bookmark the camera position, lens and crop, and jump back to them
 - Effect layers, stacked like in a photo editor: 16 effects and colour filters (81A warm, 80A cool, red 25…, or any colour from a colour wheel)
 - PNG export at view size, HD or 4K
 - Scenes saved as `.kitas` files that bundle their models and pictures
@@ -41,6 +42,7 @@ Each release has installers that bring their own Java, so nothing else is needed
 | Windows | `KitaStudio-…-windows.exe` | Not signed: Windows may say "unknown publisher"; choose More info → Run anyway |
 | macOS | `KitaStudio-…-macos.dmg` | Not signed: right-click the app → Open the first time. Untested; starts without the launch window |
 | Debian / Ubuntu | `KitaStudio-…-linux.deb` | `sudo apt install ./KitaStudio-…-linux.deb` |
+| Fedora / openSUSE | `KitaStudio-…-linux.rpm` | `sudo dnf install ./KitaStudio-…-linux.rpm` (openSUSE: `sudo zypper install ./KitaStudio-…-linux.rpm`) |
 
 There is also a `.zip` and a `.tar` of the plain program for any system with Java 21: unpack one and run `bin/KitaStudio`. Tags with a dash, such as `v0.2.0-beta`, become pre-releases.
 

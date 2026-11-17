@@ -1,10 +1,6 @@
 package com.kitastudio.lights;
 
-/**
- * The kinds of light the user can put in the studio, named as a photographer would.
- * Each one knows its display name, how bright it is at 0 stops, and what its size control means:
- * a softbox's size in metres, a spotlight's beam angle in degrees; bulbs and the sun have none.
- */
+/** The kinds of light the user can place, named as a photographer would. */
 public enum Equipment {
     // Big and diffused: wide cone with a soft edge and soft shadows. Bigger softboxes spread wider.
     SOFTBOX("Softbox", 2.5f, "Size", "%.1f m", 0.3f, 2f, 1f, 0.1f),
@@ -40,7 +36,6 @@ public enum Equipment {
         return displayName;
     }
 
-    /** Whether this equipment has a size control. */
     public boolean hasSize() {
         return sizeName != null;
     }

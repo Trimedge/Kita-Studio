@@ -1,0 +1,135 @@
+# Architecture
+
+How the code fits together. Read [AGENTS.md](../../AGENTS.md) for the short rules and the [product spec](../product-spec.md) for what to build.
+
+## The six parts
+
+Code lives in `src/main/java/com/kitastudio`, split into six parts. Keep them separate.
+
+| Part | Holds |
+|---|---|
+| `scene` | Objects in a shot and their positions: props, backdrop, floor, 3D sets |
+| `lights` | Photography equipment mapped onto engine lights |
+| `camera` | Focal length, exposure, crop and picture processing mapped onto the engine camera |
+| `ui` | The Swing launcher and the Lemur studio interface |
+| `io` | Import, export, save and load |
+| `match` | Photo matching (version 1.1, not started) |
+
+## Rules
+
+1. **The interface only calls the other parts.** `ui` calls methods like `lights.setPower(softbox, 2.0)` and never touches engine lights, nodes or materials.
+2. **Photography units live in `lights` and `camera`.** Conversion to engine values happens in one place only (see [Photography units](photography-units.md)).
+3. **No new objects in per-frame code.** Reuse `Vector3f`, `Quaternion` and similar inside `update` loops and controls.
+4. **Swing never changes the scene directly.** Go through `app.enqueue(...)`.
+5. **Respect the quality setting.** Exports always render at full quality.
+6. **Keep it light.** It must run on integrated graphics.
+
+A common pattern follows rule 1: a plain object that other parts only read (`StudioLight`, `Prop`, `EffectLayer`) and a manager that makes all changes and keeps the engine object in step (`Lights`, `Props`, `PostProcessing`).
+
+## Start-up
+
+`Main` first shows the Swing launch window, which returns the chosen settings and either a saved scene or the picture shape for a new scene. Then it builds the stage (floor, backdrop, 3D set, props, with the marble bust added first as the model for portrait practice), the picture processing, the photo exporter, the camera and the lights, and hands them all to `Workspace`, which runs the studio from then on. On macOS the launch window is skipped (see [Building and releasing](building-and-releasing.md#macos-start-up)).
+
+## Threads
+
+The engine runs on its own thread; Swing runs on another.
+
+- The launch window runs before the engine starts. `LaunchWindow.choose()` is called from the main thread, waits until the user opens the studio or quits, and returns the choice (or null).
+- File dialogs (`FileDialogs`) run on the Swing thread and hand the chosen file back with `app.enqueue`, so every callback (`openImage`, `openModel`, `openScene`, `savePhoto`, `saveScene`) runs on the engine thread.
+- The bug report's browser and clipboard calls belong to the operating system and can be slow, so they run on their own thread; the result is shown back on the engine thread.
+- **Saving a scene** runs in three steps: capture the scene straight away, take a thumbnail from the next frame (light markers hidden), then write the `.kitas` package on a separate thread. The result comes back with `enqueue`.
+- **Exporting**: pixels are read on the engine thread once per export; the file is written on a separate, non-daemon thread, so the studio stays responsive and closing it mid-export still lets the file finish.
+
+## Popups
+
+Menus and windows are Lemur popups, shown above everything else. Windows (modal popups) also dim the studio and ignore clicks behind them until closed; clicking outside a menu closes it. `Widgets.showDialog` builds a window with a title, a close button and the caller's content; the Help windows and the custom crop window use it.
+
+**Popup key guard.** While a popup is open, typing must not move the camera or a light. Text boxes see each key first, because Lemur listens before the studio; leftover key presses are stopped by a small raw input listener. Key releases still pass, so a key held when the window opened is not left stuck.
+
+## Input order
+
+The engine hands every mouse event first to raw listeners, in the order they were added, then to the camera's controls; a consumed event goes no further.
+
+1. Lemur adds its listener first, so a click on a panel is consumed there.
+2. `ViewDragging` consumes a click on an object or light, so the camera does not turn while it moves.
+3. The fly camera and `CameraKeys` get the rest.
+
+Looking around is on the right button and dragging on the left, so they never clash. `CameraKeys` takes the arrow keys from the fly camera (whose arrow look only works while a button is held, because the pointer stays free for the interface) and removes wheel zoom, which would change the field of view behind the focal length slider's back. The fly camera registers its inputs when its own app state starts, after `simpleInitApp`, so `CameraKeys` must be an app state attached after it, or the fly camera would put its mappings back.
+
+## Picture pipeline
+
+`PostProcessing` is everything done after the 3D scene is drawn, like the processing inside a camera. The engine applies it as a list of filters, rebuilt whenever something changes:
+
+1. Shadows first (they belong to the scene).
+2. The visible effect layers, from the bottom of the stack to the top.
+3. Exposure and white balance, slotted in before the first colour look or finishing effect.
+4. Edge smoothing (FXAA), slotted in before the first layer that makes its own pixel pattern. Finishing effects must come after it, or it would blur their pattern away.
+
+Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDefs/Effects/Effect.frag`, via `ShaderEffectFilter`); the others use jMonkeyEngine's ready-made filters. Every layer has its own engine filter, so an effect can be stacked twice.
+
+**Shadows.** In jMonkeyEngine shadows are a post-processing step, because they must be added before effects like bloom. `lights` creates the shadows, `camera` owns the processing; the small `ShadowHost` interface (implemented by `PostProcessing`) connects them.
+
+**Changing the view (`changeView`).** When the 3D view moves, resizes or points at another picture (for an export), the caller passes code that sets the new view rectangle and target. The engine's post-processor reads these only when it first starts and puts the old rectangle back when reshaped. So the processor is removed, the change applied, and a fresh processor with the same filters put in its place and started. Processors after it (such as the exporter) are put back after it so they still see the finished picture. Starting a processor resets the lens's picture shape, so the focal length is set again afterwards.
+
+**Exporting.** `PhotoExporter` copies the pixels after the scene, shadows and effects are drawn but before the interface, so panels never appear. It must be added after the post-processing. `attachTo` must run before the first frame: once effects run, the view draws into the effects' buffer and only their last step draws to the real target, so the real target is remembered at attach time. Exports larger than the window draw into an off-screen sRGB picture of the export size; for that frame `StudioCamera.beginExportFrame` narrows the viewing angle to match the crop's height share, and `endExportFrame` puts it back. During that frame the 3D camera has a different size, so the window size is always read from the interface's camera. JPG exports use plain RGB. The same mechanism captures scene thumbnails.
+
+## Styling
+
+- **StudioStyle**: modelled on clean dashboards such as krepling.com: white bars, light grey docks, white rounded cards, black Inter text, grey switches with the pick in white or purple, a black pill for the main action, purple for selection. Lemur looks styles up by element name, so `StudioStyle.apply` must run before the interface is built. Names match from the end: "primary.button" gets everything "button" has, then its own changes. Colours are written in hex (sRGB) and converted to linear, otherwise black text would come out grey.
+- **LaunchStyle** and **SwingLook**: the Swing windows use FlatLaf with the same colours and font, so the program looks the same before and after the studio opens.
+- **FontFactory**: the engine only draws bitmap fonts (one atlas picture plus a table of letter positions). At start-up the Inter letters are drawn in white into an atlas per text size, so text is sharp and can be tinted.
+- **Icon / Icons**: Lucide icons are letters in the Lucide font, codes in `Icons/lucide-codepoints.properties`. Each is drawn once, white and larger than screen size, then tinted.
+- **RoundedShapes**: Lemur only draws square backgrounds. A small white rounded rectangle is cut by Lemur's "three by three" background into nine pieces: corners keep their size, edges and middle stretch, so one picture fits any size and tints to any colour.
+
+## Class notes
+
+### camera
+
+- **AspectRatio**: crop shape presets plus custom shapes, with the limits and `fit`. Preset ids are saved in scenes and must not change.
+- **ColourFilter**, **Effect**, **EffectLayer**: see [Photography units](photography-units.md#colour-filters).
+- **PostProcessing**: the picture pipeline above.
+- **Quality**: Low / Medium / High preview settings.
+- **StudioCamera**: the 3D view only uses the part of the window the docks leave free; each edge is a share from 0 to 1, and `setViewArea` must be called again after a resize. `rayThrough` gives the line from the camera through a screen point (pixels from the bottom left) for picking. The camera turns like a head: positive pan looks left, positive tilt up (radians); turning and moving do nothing while locked.
+
+### lights
+
+- **Equipment**: kinds of light with display name, brightness at 0 stops and the meaning of the size control.
+- **LightingSetup**: classic portrait setups as lists of light placements.
+- **Lights**: the manager; translates photography terms into engine lights and shadows, and rebuilds every shadow when quality changes.
+- **LightMarker**: the glowing shape for each light; no shadow, hidden in exports.
+- **PhotoUnits**: stops and Kelvin conversions.
+- **ShadowHost**: see Shadows above.
+- **StudioLight**: one light, placed by angle, height and distance.
+
+### scene
+
+- **Backdrop**: drawn in the "sky" layer behind every object, so effects apply; cover-cropped and re-cropped when the view changes shape.
+- **BuiltInModel**, **PremadeBackdrop**, **BuiltInSet**: starter content (credits in [Building and releasing](building-and-releasing.md#licences-and-credits)).
+- **Floor**: catches shadows. A 3D set covers it while up without changing whether the user wants it; it returns when the set comes down.
+- **Prop / Props**: models arrive in any unit, so each shape is first scaled to exactly 1 m and stood on the floor (centred, lowest point at 0); after that a prop's size in metres is simply its scale. New props are placed centre, right, left, further right… and named uniquely.
+- **StageSet**: a sweep is one long strip: flat floor, a quarter circle bending up, then the back wall. The set's floor stays at height 0 when moved, turned or scaled, so objects keep standing on it.
+- **TextShape**: Java gives the text outline; every short piece becomes a wall as deep as the letters. The front and back are flat panels with a picture of the text, cut away outside the letters, which avoids triangulating letters with holes ("o", "B"). Sizes are in em (one unit = the font size).
+- **CutoutShape / FlatFaces**: a thin card with the picture on the front (mirrored on the back). Pixels more than half see-through are cut away, also when drawing shadows, so the shadow has the picture's shape.
+- **ModelFiles**: loads glTF, GLB and OBJ from anywhere on disk. The asset manager reads from the file's disk root and uses the full path as the name, so two files called `model.glb` never mix up. Broken files are reported, not fatal.
+
+### io
+
+- **SceneFile**, **SceneJson**, **SceneData**, **SceneAssets**, **SettingsStore**: see [Scene files](scene-files.md).
+- **PhotoExporter**: see Exporting above.
+- **ImageImporter**: reads a JPG or PNG from anywhere on disk into an engine image.
+
+### ui
+
+- **Workspace**: the app state that builds and runs the studio and is the only place that knows where things go on screen; on resize it places every bar and dock again and fits the 3D view into what is left. Docks reach other parts through its fields and small shared methods (`status`, `select`, `sceneChanged`, `setFraming`, `setAspect`, `setQuality`). Every top-bar control is stretched to the bar's inner height so text lines up; the bar is a little taller than its buttons to separate it from the docks. The crop button and the Thirds and Lights toggles each live in their own slot container, so they can be rebuilt in place.
+- **FramingMenu**: the crop shape menu and the custom shape window.
+- **FramingOverlay**: draws the crop bands and the thirds grid, and gives the crop to exports.
+- **SceneSession**: turns the studio into `SceneData` and back.
+- **InspectorDock**, **LibraryDock**: see the [User guide](user-guide.md).
+- **HelpMenu**: the Help menu and its windows.
+- **ViewDragging**, **CameraKeys**, **LightKeyControls**: see Input order and the [User guide](user-guide.md#controls-and-keys).
+- **ColourWheel**: opens in a popup beside a dock, level with its row but never off the bottom of the window. The callback gets the same colour object on every step, so callers must copy it.
+- **ScrollingList**: Lemur has no scrolling list, so this builds one from a column of rows and a slider. Lemur sends a mouse event to the nearest listening part, and buttons listen, so the list's wheel and drag listener is added to every listening part inside it.
+- **Scrubber**: a value set elsewhere is shown without being reported back as a change.
+- **Widgets**: shared cards, icon buttons, rows, colour chips, option switches and `showDialog`.
+- **LaunchWindow**: the Swing launcher. **LaunchTile** is a self-painted card whose picture is cover-cropped (plain grey without one). **PillButton** is a self-painted rounded button (PRIMARY, SOFT, CHOSEN, QUIET). **RoundedPanel** paints rounded white cards. **SlimScrollBarUI** is a thin handle-only scroll bar. **Logo** loads `Branding/logo.png` and supplies window and taskbar icon sizes.
+- **FileDialogs**: see Threads.

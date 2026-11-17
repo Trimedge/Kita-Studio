@@ -3,14 +3,7 @@ package com.kitastudio.camera;
 import com.jme3.post.Filter;
 import com.jme3.math.ColorRGBA;
 
-/**
- * One layer in the stack of picture effects: either an effect (bloom, sepia, halftone...) or a
- * colour filter. Layers work like layers in a photo editor: each one is applied on top of the
- * picture the layers below it made, and the same effect may be stacked more than once.
- *
- * Other parts of the program only read a layer; changes go through {@link PostProcessing},
- * which keeps the engine filter in step (like {@code StudioLight} and {@code Lights}).
- */
+/** One layer of the effect stack, an effect or a colour filter; changes go through {@link PostProcessing}. */
 public final class EffectLayer {
 
     // Exactly one of these is set.
@@ -31,7 +24,6 @@ public final class EffectLayer {
         this.filter = filter;
     }
 
-    /** True for a colour filter layer, false for an effect layer. */
     public boolean isColourFilter() {
         return colourFilter != null;
     }

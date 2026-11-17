@@ -28,15 +28,7 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 3D letters, like signage cut from thick board, in the Inter font.
- *
- * Java can give the outline of any text as a shape. The letters' sides are built straight from that
- * outline: every short piece of it becomes a wall, as deep as the letters are thick. The flat front and
- * back are panels with a picture of the text on them, cut away outside the letters (see {@link FlatFaces}).
- * That avoids having to fill the letter shapes with triangles, which is tricky for letters with holes
- * such as "o" and "B". Sizes here are in "em": one unit is the font size.
- */
+/** 3D letters in the Inter font: walls built from the text outline plus cut-out picture faces. Sizes in em. */
 final class TextShape {
 
     // The font size the outline is taken at; bigger means smoother curves.
@@ -88,7 +80,6 @@ final class TextShape {
         return letters;
     }
 
-    /** Recolours letters made by {@link #build}. */
     static void setColour(Node letters, ColorRGBA colour) {
         letters.depthFirstTraversal(spatial -> {
             if (spatial instanceof Geometry geometry) {

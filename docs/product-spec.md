@@ -1,6 +1,6 @@
 # Kita Studio: Product Spec
 
-Nov 16, 2026 · @Shava Jaya
+Nov 17, 2026 · @Shava Jaya
 
 ## Summary
 
@@ -73,7 +73,8 @@ Version 1.0 covers the full core workflow. The four later releases each add one 
 | Performance | Quality setting (Low, Medium, High) for the live preview: shadow detail, smoothing and preview resolution. Exports always render at full quality, just more slowly on weaker machines. | 1.0 |
 | Camera | Focal length in mm, aperture in f-stops with background blur | 1.0 |
 | Camera | Exposure and white balance | 1.0 |
-| Camera | Framing aids: rule-of-thirds grid, aspect ratio crop | 1.0 |
+| Camera | Framing aids: rule-of-thirds grid, crop to a picture shape (Free, 1:1, 4:5, 3:2, 4:3, 9:16, 16:9, 2.39:1) or a custom width : height | 1.0 |
+| Camera | Saved views: name the current camera position, lens and crop, and jump back to it later; stored in the scene | 1.0 |
 | Output | Export PNG or JPG at up to 4K | 1.0 |
 | Output | Save and reopen scenes | 1.0 |
 | Photo match | Perspective: user marks two pairs of parallel lines in the photo; program sets camera angle and focal length | 1.1 |
@@ -95,10 +96,10 @@ The program is a Java desktop application built on jMonkeyEngine, which supplies
 | Language | Java 21 | Already installed and known; the newest version jMonkeyEngine supports (Java 11 to 21). New parts can be written in Kotlin later, in the same project. |
 | 3D engine | [jMonkeyEngine](https://jmonkeyengine.org/) 3.9.0-stable | Latest stable release (January 2026); free under the BSD-3 license. Version 3.10 is in beta, so stay on 3.9 until it is stable. |
 | Build tool | Gradle | The engine's standard; handles libraries automatically |
-| Interface | Hybrid: a Swing launcher window (quality, resolution, recent projects) before the studio opens; Lemur for everything inside the studio | The 3D view is never embedded in Swing, which avoids the shaky Swing bridge on macOS and its possible slowdown. For the assignment, the engine's built-in Swing settings window stands in for the launcher. |
+| Interface | Hybrid: a Swing launcher window (quality, resolution, recent projects) before the studio opens; Lemur for everything inside the studio | The 3D view is never embedded in Swing, which avoids the shaky Swing bridge on macOS and its possible slowdown. The launcher is built (window size, full screen, vertical sync, quality, recent scenes and the picture shape for a new scene) and replaces the engine's built-in settings window. On macOS the studio opens straight away with the saved settings, because the 3D window must own the first thread there. |
 | Model format | glTF and GLB | The engine's best-supported format, and what Blender exports |
 | Scene files | JSON | Readable, easy to debug, simple to version |
-| Installers | jpackage (ships with Java) | Users install the program without installing Java |
+| Installers | jpackage (ships with Java): .exe for Windows, .dmg for macOS, .deb for Debian and Ubuntu, .rpm for Fedora and openSUSE; built by a GitHub workflow when a version tag is pushed | Users install the program without installing Java |
 
 The code is split into six parts so that each can be built and tested on its own:
 
@@ -145,7 +146,9 @@ Week 2, 23 to 29 November: the 1.0 slice
 
 30 November: buffer day for bugs, the write-up and a demo run.
 
-Cut from the assignment, kept for later: on-screen move handles (use keyboard and sliders instead), aperture blur, saving scenes, installers, and everything from 1.1 on.
+Cut from the assignment, kept for later: on-screen move handles (use the keyboard, sliders and dragging in the view instead), aperture blur, and everything from 1.1 on.
+
+Brought forward into the assignment on request: saving scenes as `.kitas` packages (scene.json, a thumbnail and copies of imported files), dragging objects and lights in the 3D view, the Swing launcher, installers for every system, more crop shapes with a custom shape, and saved views. Added beyond the feature list: 3D text props, picture cutouts, and 3D sets (studio sweeps from 1.0, built-in sets and imported environments).
 
 ## Risks and open questions
 

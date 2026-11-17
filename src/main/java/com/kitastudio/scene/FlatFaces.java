@@ -8,10 +8,7 @@ import com.jme3.scene.Mesh;
 import com.jme3.scene.VertexBuffer;
 import com.jme3.texture.Texture2D;
 
-/**
- * Flat picture panels for text props and cutouts: a rectangle with a picture on it, where the
- * see-through parts of the picture are cut away (and cast no shadow), like a cardboard cutout.
- */
+/** Flat picture panels for text and cutouts; see-through parts are cut away and cast no shadow. */
 final class FlatFaces {
 
     // Pixels more see-through than this are cut away.

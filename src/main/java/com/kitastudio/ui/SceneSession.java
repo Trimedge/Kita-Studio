@@ -7,6 +7,7 @@ import com.kitastudio.camera.AspectRatio;
 import com.kitastudio.camera.ColourFilter;
 import com.kitastudio.camera.Effect;
 import com.kitastudio.camera.EffectLayer;
+import com.kitastudio.camera.SavedView;
 import com.kitastudio.io.ImageImporter;
 import com.kitastudio.io.SceneData;
 import com.kitastudio.lights.Equipment;
@@ -67,7 +68,10 @@ final class SceneSession {
         scene.locked = workspace.camera.isLocked();
         scene.exposure = workspace.post.getExposure();
         scene.whiteBalance = workspace.post.getWhiteBalance();
-        scene.aspect = workspace.aspect().name();
+        AspectRatio aspect = workspace.aspect();
+        scene.aspect = aspect.getId();
+        scene.aspectWidth = aspect.getWidth();
+        scene.aspectHeight = aspect.getHeight();
         scene.thirds = workspace.isThirdsOn();
 
         PremadeBackdrop premade = workspace.backdrop.getShownPremade();
@@ -124,6 +128,19 @@ final class SceneSession {
                 item.colour = new float[] {colour.r, colour.g, colour.b};
             }
             scene.layers.add(item);
+        }
+        for (SavedView view : workspace.views.getAll()) {
+            SceneData.ViewItem item = new SceneData.ViewItem();
+            item.name = view.getName();
+            Vector3f where = view.getPosition();
+            Quaternion facing = view.getRotation();
+            item.position = new float[] {where.x, where.y, where.z};
+            item.rotation = new float[] {facing.getX(), facing.getY(), facing.getZ(), facing.getW()};
+            item.focalLength = view.getFocalLength();
+            item.aspect = view.getAspect().getId();
+            item.aspectWidth = view.getAspect().getWidth();
+            item.aspectHeight = view.getAspect().getHeight();
+            scene.views.add(item);
         }
         return scene;
     }
@@ -198,9 +215,33 @@ final class SceneSession {
                 workspace.post.setVisible(layer, item.visible);
             }
         }
-        AspectRatio aspect = enumValue(AspectRatio.class, scene.aspect, problems);
-        workspace.setFraming(aspect == null ? AspectRatio.FREE : aspect, scene.thirds);
+        workspace.setFraming(aspectFrom(scene.aspect, scene.aspectWidth, scene.aspectHeight, problems),
+                scene.thirds);
+
+        workspace.views.clear();
+        for (SceneData.ViewItem item : scene.views) {
+            String name = item.name == null ? workspace.views.nextName() : item.name;
+            workspace.views.add(new SavedView(name, new Vector3f(item.position[0], item.position[1], item.position[2]),
+                    new Quaternion(item.rotation[0], item.rotation[1], item.rotation[2], item.rotation[3]),
+                    item.focalLength, aspectFrom(item.aspect, item.aspectWidth, item.aspectHeight, problems)));
+        }
         return problems;
+    }
+
+    // A preset is found by its name; a custom shape is rebuilt from its saved sides if they are usable.
+    private static AspectRatio aspectFrom(String id, float width, float height, List<String> problems) {
+        if (AspectRatio.CUSTOM_ID.equals(id)) {
+            if (AspectRatio.checkCustom(width, height) == null) {
+                return AspectRatio.custom(width, height);
+            }
+        } else {
+            AspectRatio preset = AspectRatio.preset(id);
+            if (preset != null) {
+                return preset;
+            }
+        }
+        problems.add("AspectRatio " + id);
+        return AspectRatio.FREE;
     }
 
     private static Prop addProp(Workspace workspace, SceneData.Item item, List<String> problems) {

@@ -25,14 +25,7 @@ import java.awt.image.BufferedImage;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-/**
- * A colour wheel: the angle around the circle picks the hue (red, yellow, green, blue...), the distance
- * from the middle picks how strong the colour is, from white in the centre to the pure colour at the rim.
- * Click or drag on it; a small ring marks the chosen colour, and the hue and strength show underneath.
- *
- * There is no brightness control on purpose: a colour filter keeps the picture's brightness anyway
- * (see PostProcessing), so only hue and strength change what the filter does.
- */
+/** A colour wheel: angle picks the hue, distance from the centre picks strength (no brightness on purpose). */
 final class ColourWheel {
 
     private static final float SIZE = 150f;
@@ -51,10 +44,7 @@ final class ColourWheel {
     private final float[] hsb = new float[3];
     private boolean dragging;
 
-    /**
-     * Opens a colour wheel in a small window beside {@code dock} (to its right, or to its left), level with
-     * {@code top} but never hanging off the bottom of the window. A click anywhere else closes it.
-     */
+    /** Opens a wheel in a popup beside {@code dock}, kept on screen; a click elsewhere closes it. */
     static void openBeside(String title, Panel dock, boolean onRight, float top, ColorRGBA start,
                            Consumer<ColorRGBA> onPick) {
         Container popover = new Container(StudioStyle.DIALOG);
@@ -67,14 +57,9 @@ final class ColourWheel {
         GuiGlobals.getInstance().getPopupState().showPopup(popover);
     }
 
-    /**
-     * @param start  the colour to show first
-     * @param onPick called with the new colour on every click and drag step; it is the same object
-     *               each time, so copy it rather than keep it
-     */
+    /** {@code onPick} gets the same object on every click and drag step: copy it, don't keep it. */
     ColourWheel(Container parent, ColorRGBA start, Consumer<ColorRGBA> onPick) {
         this.onPick = onPick;
-        // The wheel, with the hue and tint written underneath.
         Container column = parent.addChild(new Container());
 
         wheel = column.addChild(new Label(""));
@@ -89,8 +74,7 @@ final class ColourWheel {
         marker.setInsets(new Insets3f(0, 0, 0, 0));
         marker.setIcon(new IconComponent(markerTexture(), new Vector2f(0.5f, 0.5f), 0f, 0f, 0.01f, false));
         marker.setPreferredSize(new Vector3f(MARKER, MARKER, 0));
-        // No layout manages the ring, and Lemur only sizes panels that a layout (or the screen) holds,
-        // so it is given its size directly.
+        // No layout holds the ring, and Lemur only sizes panels a layout holds, so size it directly.
         marker.setSize(new Vector3f(MARKER, MARKER, 0));
         wheel.attachChild(marker);
 
@@ -102,7 +86,6 @@ final class ColourWheel {
         show(hsb[0], hsb[1]);
     }
 
-    // Turns a point on the screen into a hue and strength, and passes the colour on.
     private void pickAt(float screenX, float screenY) {
         Vector3f corner = wheel.getWorldTranslation();
         float radius = SIZE / 2f;
@@ -121,7 +104,6 @@ final class ColourWheel {
         onPick.accept(picked);
     }
 
-    // Moves the ring to a hue and strength, and updates the numbers beside the wheel.
     private void show(float hue, float strength) {
         float radius = SIZE / 2f;
         float angle = hue * FastMath.TWO_PI;
@@ -159,8 +141,6 @@ final class ColourWheel {
             }
         }
     }
-
-    // ----- Pictures, drawn once and shared -----
 
     private static Texture2D wheelTexture() {
         if (wheelTexture == null) {

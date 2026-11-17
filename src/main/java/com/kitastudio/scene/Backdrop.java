@@ -19,13 +19,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * A picture behind everything in the shot, like a printed backdrop in a studio: one of the premade ones,
- * one the user imported, or none (plain studio black).
- *
- * It is drawn as part of the 3D scene, in the "sky" layer that always sits behind every object, so the
- * picture effects apply to it too. The picture is cropped to cover the view without stretching.
- */
+/** A picture behind everything in the shot, drawn in the sky layer so picture effects apply to it. */
 public class Backdrop {
 
     private final AssetManager assetManager;
@@ -58,7 +52,6 @@ public class Backdrop {
         screen.setShadowMode(ShadowMode.Off);
     }
 
-    /** Shows one of the premade backdrops. */
     public void show(PremadeBackdrop premade) {
         Texture2D texture = premadeTextures.computeIfAbsent(premade, key -> key.load(assetManager));
         display(texture);
@@ -73,7 +66,6 @@ public class Backdrop {
         return added;
     }
 
-    /** Shows a picture the user imported earlier. */
     public void show(BackdropImage image) {
         display(image.texture);
         shownImported = image;

@@ -3,9 +3,7 @@ package com.kitastudio.scene;
 import com.jme3.texture.Texture2D;
 import java.io.File;
 
-/**
- * One imported backdrop picture, kept so the user can switch back to it later.
- */
+/** One imported backdrop picture, kept so the user can switch back to it later. */
 public class BackdropImage {
 
     private final String name;

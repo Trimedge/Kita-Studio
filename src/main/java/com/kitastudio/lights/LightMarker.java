@@ -9,11 +9,7 @@ import com.jme3.scene.shape.Box;
 import com.jme3.scene.shape.Cylinder;
 import com.jme3.scene.shape.Sphere;
 
-/**
- * The small shape that shows where a light stands, so it can be seen and dragged in the 3D view:
- * a flat panel for a softbox, a short barrel for a spotlight, a ball for a bulb, a bigger ball for the sun.
- * It glows in the light's colour, casts no shadow, and is left out of exported pictures.
- */
+/** The small glowing shape that shows and grabs a light in the view; casts no shadow, hidden in exports. */
 final class LightMarker {
 
     private LightMarker() {

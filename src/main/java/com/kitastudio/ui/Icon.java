@@ -1,9 +1,6 @@
 package com.kitastudio.ui;
 
-/**
- * The icons the interface uses, from the Lucide icon set (lucide.dev, ISC licence).
- * Each one is a letter in the Lucide font; its code is listed in Icons/lucide-codepoints.properties.
- */
+/** Lucide icons (lucide.dev, ISC licence); each code is in Icons/lucide-codepoints.properties. */
 enum Icon {
     TRASH("trash-2"),
     PLUS("plus"),

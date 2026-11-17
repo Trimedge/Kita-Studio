@@ -9,9 +9,7 @@ import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * Loads 3D model files (glTF, GLB, OBJ) from anywhere on the user's disk, for props and imported sets.
- */
+/** Loads glTF, GLB and OBJ files from anywhere on the user's disk, for props and imported sets. */
 final class ModelFiles {
 
     // Disk roots ("/" on Linux and macOS, "C:\" and so on on Windows) the asset manager may read from.

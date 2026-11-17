@@ -12,11 +12,7 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import javax.swing.JButton;
 
-/**
- * A clickable card in the launch window: a picture on top, a title and a grey caption below.
- * Used for the "start a new scene" shapes and for recent scenes, like the file tiles on the home
- * screens of Illustrator or Inkscape. It paints itself, like {@link PillButton}.
- */
+/** A clickable launcher card (picture, title, grey caption) that paints itself. */
 class LaunchTile extends JButton {
 
     private static final int RADIUS = 14;
@@ -28,10 +24,7 @@ class LaunchTile extends JButton {
     private final int pictureHeight;
     private final String caption;
 
-    /**
-     * @param picture shown filling a {@code pictureWidth} x {@code pictureHeight} area; it is cropped
-     *                around its centre when its shape differs. May be null for an empty grey area.
-     */
+    /** {@code picture} is cropped around its centre to fill the area; null shows an empty grey area. */
     LaunchTile(BufferedImage picture, int pictureWidth, int pictureHeight, String title, String caption) {
         super(title);
         this.picture = picture;

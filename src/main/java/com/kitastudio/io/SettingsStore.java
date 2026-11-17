@@ -9,11 +9,7 @@ import java.util.List;
 import java.util.prefs.BackingStoreException;
 import java.util.prefs.Preferences;
 
-/**
- * Saves and loads the studio's settings (window size, full screen, vertical sync, quality) between runs.
- * The launch window and the studio's own Settings dock both use this, so they always agree.
- * The engine's AppSettings stores them in Java Preferences, a small per-user store Java provides.
- */
+/** Saves and loads the studio settings in Java Preferences; shared by the launcher and the Settings dock. */
 public final class SettingsStore {
 
     /** Window sizes on offer; the docks and a usable 3D view need at least 1280 x 720. */
@@ -83,7 +79,6 @@ public final class SettingsStore {
         return scenes;
     }
 
-    /** Puts {@code scene} at the top of the recent scenes. */
     public static void rememberScene(File scene) {
         List<File> scenes = recentScenes();
         scenes.removeIf(each -> each.getAbsoluteFile().equals(scene.getAbsoluteFile()));

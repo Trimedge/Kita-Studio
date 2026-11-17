@@ -10,19 +10,7 @@ import com.kitastudio.lights.StudioLight;
 import com.kitastudio.scene.Prop;
 import com.simsilica.lemur.event.DefaultRawInputListener;
 
-/**
- * Click an object or a light in the 3D view to select it; hold the button and drag to move it.
- * Objects slide across the floor under the pointer. Lights move the way a photographer moves a stand:
- * drag sideways to walk the light around the subject, drag up or down to raise or lower it. (Lights hang
- * above eye level, where the floor is not under the pointer, so they follow the mouse's movement instead.)
- * Looking around is on the right mouse button (see {@link CameraKeys}), so the two never clash.
- *
- * This listens to the mouse before the camera does. The engine hands every mouse event first to
- * "raw" listeners like this one, in the order they were added, and only then to the camera's
- * controls; an event marked as consumed goes no further. The interface (Lemur) adds its listener
- * first, so a click on a panel is consumed there and never reaches this; a click on an object or
- * light is consumed here, so the camera does not turn while it moves.
- */
+/** Left-click picks an object or light in the 3D view and drags it; consumes the event so the camera stays still. */
 final class ViewDragging extends DefaultRawInputListener {
 
     // How far a light moves for each pixel the mouse moves: degrees around the subject, metres up or down.
@@ -37,8 +25,7 @@ final class ViewDragging extends DefaultRawInputListener {
     // What is being dragged: an object or a light, or neither.
     private Prop draggedProp;
     private StudioLight draggedLight;
-    // For objects: how far the object's centre is from the floor point under the mouse, so it does not jump
-    // to put its centre under the pointer when the drag starts.
+    // For objects: offset from the floor point under the mouse, so the object does not jump when the drag starts.
     private float offsetX;
     private float offsetZ;
     // For lights: where the mouse was last time, to measure how far it moved.
@@ -116,9 +103,7 @@ final class ViewDragging extends DefaultRawInputListener {
         }
     }
 
-    // Sideways walks the light around the subject, up and down raises and lowers it (screen y counts upwards).
-    // A light behind the subject moves the other way round the circle for the same mouse movement, so the
-    // turn is flipped there: either way the light goes the way the mouse does.
+    // Screen y counts up. Behind the subject the turn is flipped, so the light always goes the way the mouse does.
     private void moveLight(int dx, int dy) {
         StudioLight light = draggedLight;
         float side = FastMath.cos(light.getAngle() * FastMath.DEG_TO_RAD) >= 0 ? 1f : -1f;

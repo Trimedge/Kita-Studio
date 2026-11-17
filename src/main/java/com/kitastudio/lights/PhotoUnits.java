@@ -17,11 +17,7 @@ public final class PhotoUnits {
         return FastMath.pow(2f, stops);
     }
 
-    /**
-     * Writes the colour of a light at the given colour temperature into {@code store}.
-     * Uses Tanner Helland's curve fit of black-body colours, valid from about 1000 K to 40000 K.
-     * Low Kelvin is warm (orange, like a tungsten bulb), high Kelvin is cool (blue, like shade).
-     */
+    /** Writes the colour of light at {@code kelvin} into {@code store} (Tanner Helland's fit, about 1000-40000 K). */
     public static ColorRGBA kelvinToColor(float kelvin, ColorRGBA store) {
         float t = kelvin / 100f;
         float red;

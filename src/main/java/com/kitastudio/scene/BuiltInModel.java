@@ -1,10 +1,6 @@
 package com.kitastudio.scene;
 
-/**
- * The starter set of models on the shelf. All come from Poly Haven (polyhaven.com) under CC0,
- * so they can be shipped and used freely. The 1k-texture versions keep the studio light enough
- * for laptops with built-in graphics.
- */
+/** The starter models on the shelf: Poly Haven, CC0, 1k textures to stay light on built-in graphics. */
 public enum BuiltInModel {
     // Stands in for the mannequin head: a plain sculpted face for portrait lighting practice.
     MARBLE_BUST("Bust", "Models/marble_bust_01/marble_bust_01.gltf"),

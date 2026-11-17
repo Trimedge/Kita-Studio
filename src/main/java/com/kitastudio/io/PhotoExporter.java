@@ -20,13 +20,7 @@ import java.nio.ByteBuffer;
 import java.util.function.Consumer;
 import javax.imageio.ImageIO;
 
-/**
- * Saves the picture as PNG or JPG (chosen by the file name's ending). It hooks into the main view and
- * copies the pixels after the scene, its shadows and its effects are drawn, but before the interface
- * is drawn on top, so panels never end up in the photo. The picture can be cut to an aspect ratio.
- *
- * Add it to the main view after the post-processing, so it copies the finished picture.
- */
+/** Saves the finished picture (PNG or JPG) before the interface is drawn; add after the post-processing. */
 public class PhotoExporter implements SceneProcessor {
 
     /**
@@ -44,13 +38,7 @@ public class PhotoExporter implements SceneProcessor {
     private Renderer renderer;
     private Request pending;
 
-    /**
-     * Hooks the exporter into the main view; call after adding the post-processing, before the first frame.
-     *
-     * Once the picture effects are running, the view draws the bare scene into the effects' own buffer,
-     * and only the effects' last step draws the finished picture to the view's real target. So the real
-     * target is remembered here, before the effects take the view over, and the export reads from it.
-     */
+    /** Call after adding the post-processing, before the first frame: it remembers the view's real target. */
     public void attachTo(ViewPort mainView) {
         this.mainView = mainView;
         this.finishedPicture = mainView.getOutputFrameBuffer();
@@ -179,12 +167,10 @@ public class PhotoExporter implements SceneProcessor {
 
     @Override
     public void preFrame(float tpf) {
-        // Nothing to do before the frame.
     }
 
     @Override
     public void postQueue(RenderQueue queue) {
-        // Nothing to do while the scene is queued.
     }
 
     @Override
@@ -194,6 +180,5 @@ public class PhotoExporter implements SceneProcessor {
 
     @Override
     public void setProfiler(AppProfiler profiler) {
-        // Not profiled.
     }
 }

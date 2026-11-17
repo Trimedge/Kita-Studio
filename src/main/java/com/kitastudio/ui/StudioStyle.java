@@ -13,20 +13,11 @@ import com.simsilica.lemur.style.Attributes;
 import com.simsilica.lemur.style.ElementId;
 import com.simsilica.lemur.style.Styles;
 
-/**
- * The studio's look, modelled on clean web dashboards such as krepling.com: white bars, light grey docks,
- * white rounded cards, black text in the Inter typeface, grey switches with the picked option in white
- * or purple, a black pill for the main action, and purple for anything selected.
- *
- * Lemur looks these settings up by element name when a label, button or slider is created,
- * so {@link #apply} must run before the interface is built. Lemur matches names from the end:
- * "primary.button" gets everything "button" has, then its own changes on top.
- */
+/** Lemur styles for the studio, matched by element name; {@link #apply} must run before the interface is built. */
 final class StudioStyle {
 
     static final String NAME = "kita";
 
-    // Panels
     static final ElementId TOP_BAR = new ElementId("topbar.container");
     static final ElementId STATUS_BAR = new ElementId("statusbar.container");
     static final ElementId RAIL = new ElementId("rail.container");
@@ -37,7 +28,6 @@ final class StudioStyle {
     static final ElementId OVERLAY = new ElementId("overlay.panel");
     static final ElementId DIALOG = new ElementId("dialog.container");
     static final ElementId MENU = new ElementId("menu.container");
-    // Text
     static final ElementId TITLE = new ElementId("title.label");
     static final ElementId DOCK_TITLE = new ElementId("docktitle.label");
     static final ElementId CARD_TITLE = new ElementId("cardtitle.label");
@@ -45,7 +35,6 @@ final class StudioStyle {
     static final ElementId SCRUBBER_NAME = new ElementId("scrubname.label");
     static final ElementId SCRUBBER_VALUE = new ElementId("scrubvalue.label");
     static final ElementId BUTTON = new ElementId("button");
-    // Buttons
     static final ElementId PRIMARY = new ElementId("primary.button");
     static final ElementId CHOICE = new ElementId("choice.button");
     static final ElementId CHOSEN = new ElementId("chosen.choice.button");
@@ -173,7 +162,7 @@ final class StudioStyle {
         button.set("highlightColor", ACCENT);
         button.set("focusColor", INK);
 
-        // The main action: a black pill with white text, like the "Checkout" button on krepling.com.
+        // The main action: a black pill with white text.
         Attributes primary = styles.getSelector(PRIMARY.getId(), NAME);
         primary.set("background", RoundedShapes.filled(INK, 16, 16, 8));
         primary.set("color", WHITE);
@@ -217,7 +206,7 @@ final class StudioStyle {
         thumb.set("insets", new Insets3f(1, 1, 1, 1));
         styles.getSelector(CHOSEN_THUMB.getId(), NAME).set("background", RoundedShapes.outlined(ACCENT, 8, 3, 3));
 
-        // Help menu entries: plain rows, purple text under the mouse.
+        // Menu entries: plain rows, purple text under the mouse.
         Attributes menuItem = styles.getSelector(MENU_ITEM.getId(), NAME);
         menuItem.set("background", RoundedShapes.filled(CLEAR, 8, 10, 8));
         menuItem.set("insets", new Insets3f(0, 0, 0, 0));
@@ -247,9 +236,7 @@ final class StudioStyle {
         }
     }
 
-    // Colours written as hex, the way design tools and websites show them. Those are screen (sRGB) colours,
-    // while the engine blends in linear values and converts back for the screen, so convert them first;
-    // otherwise black text would come out grey.
+    // Hex colours are screen (sRGB) colours; the engine blends in linear, so convert or black text comes out grey.
     static ColorRGBA rgb(int hex) {
         return new ColorRGBA().setAsSrgb(
                 ((hex >> 16) & 0xFF) / 255f, ((hex >> 8) & 0xFF) / 255f, (hex & 0xFF) / 255f, 1f);

@@ -12,18 +12,7 @@ import com.jme3.input.controls.MouseButtonTrigger;
 import com.jme3.math.FastMath;
 import com.kitastudio.camera.StudioCamera;
 
-/**
- * Camera keys for the studio. The engine's fly camera keeps W A S D (move) and Q Z (up and down),
- * and dragging with the right mouse button looks around; the left button is for picking and dragging
- * objects and lights (see {@link ViewDragging}). The arrow keys look around too.
- *
- * The fly camera's own arrow-key look only works while a mouse button is held, because the studio
- * keeps the mouse pointer free for the panel; so the arrows are handled here instead.
- * The mouse wheel no longer zooms, because zoom belongs to the focal length.
- *
- * The fly camera registers its inputs when its own app state starts, which is after simpleInitApp,
- * so this has to be an app state attached after it, not plain code in simpleInitApp.
- */
+/** Arrow-key look and right-drag look; an app state because the fly camera maps its inputs after simpleInitApp. */
 public class CameraKeys extends BaseAppState implements AnalogListener {
 
     private static final float TURN_SPEED = 80f * FastMath.DEG_TO_RAD;

@@ -4,10 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 
-/**
- * Facts about the program itself: its version and where the project lives online.
- * The version comes from build.gradle.kts, which Gradle writes into kitastudio.properties when it builds.
- */
+/** Version and project links; the version is written into kitastudio.properties by the Gradle build. */
 public final class AppInfo {
 
     public static final String NAME = "Kita Studio";

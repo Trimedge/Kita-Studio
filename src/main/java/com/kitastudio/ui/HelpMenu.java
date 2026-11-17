@@ -1,6 +1,5 @@
 package com.kitastudio.ui;
 
-import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
 import com.jme3.system.JmeVersion;
@@ -21,20 +20,12 @@ import java.awt.datatransfer.StringSelection;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.function.Consumer;
 
-/**
- * The Help button's menu and the windows it opens: controls and tips, a bug report form,
- * credits, and the About window with the version.
- *
- * Menus and windows are Lemur "popups": Lemur shows them above everything else and, for windows,
- * dims the studio behind them and ignores clicks there until the window is closed.
- */
+/** The Help button's menu and its windows; menus and windows are Lemur popups (modal windows dim the studio). */
 final class HelpMenu {
 
     private static final float DIALOG_WIDTH = 460f;
     private static final float TEXT_WIDTH = DIALOG_WIDTH - 44f;
-    private static final ColorRGBA DIM = new ColorRGBA(0f, 0f, 0f, 0.35f);
 
     private final Workspace workspace;
 
@@ -45,8 +36,6 @@ final class HelpMenu {
     private static PopupState popups() {
         return GuiGlobals.getInstance().getPopupState();
     }
-
-    // ----- The menu -----
 
     /** Opens the menu just below {@code anchor} (the Help button); a click anywhere else closes it. */
     void open(Button anchor) {
@@ -73,23 +62,6 @@ final class HelpMenu {
         });
     }
 
-    // ----- Windows -----
-
-    // A window in the middle of the screen with a title, a close button and whatever {@code fill} adds.
-    private Container showDialog(String title, Consumer<Container> fill) {
-        Container dialog = new Container(StudioStyle.DIALOG);
-        Container header = dialog.addChild(Widgets.row());
-        header.addChild(new Label(title, StudioStyle.DOCK_TITLE));
-        Button close = header.addChild(Widgets.iconButton(Icon.CLOSE));
-        close.addClickCommands(source -> popups().closePopup(dialog));
-        fill.accept(dialog);
-        // As tall as its contents, at a fixed width; then shown in the middle of the screen.
-        dialog.setPreferredSize(new Vector3f(DIALOG_WIDTH, dialog.getPreferredSize().y, 0));
-        popups().showModalPopup(dialog, DIM);
-        popups().centerInGui(dialog);
-        return dialog;
-    }
-
     private static Label text(Container parent, String text) {
         Label label = parent.addChild(new Label(text, StudioStyle.HINT));
         label.setMaxWidth(TEXT_WIDTH);
@@ -109,7 +81,7 @@ final class HelpMenu {
     }
 
     private void showControls() {
-        showDialog("Controls and tips", dialog -> {
+        Widgets.showDialog("Controls and tips", DIALOG_WIDTH, dialog -> {
             heading(dialog, "Making a picture");
             text(dialog, "1. Add a model from Objects on the left, or import your own.");
             text(dialog, "2. Add lights; set power in stops and colour in Kelvin.");
@@ -130,7 +102,7 @@ final class HelpMenu {
     }
 
     private void showCredits() {
-        showDialog("Credits", dialog -> {
+        Widgets.showDialog("Credits", DIALOG_WIDTH, dialog -> {
             text(dialog, AppInfo.NAME + " is built on free and open work by others. Thank you.");
             heading(dialog, "Made with");
             control(dialog, "jMonkeyEngine", "3D engine \u00B7 BSD 3-Clause");
@@ -143,7 +115,7 @@ final class HelpMenu {
     }
 
     private void showAbout() {
-        showDialog("About", dialog -> {
+        Widgets.showDialog("About", DIALOG_WIDTH, dialog -> {
             Label name = dialog.addChild(new Label(AppInfo.NAME, StudioStyle.TITLE));
             Texture2D logo = new Texture2D(new AWTLoader().load(Logo.at(96), true));
             IconComponent mark = new IconComponent(logo, new Vector2f(0.5f, 0.5f), 0f, 0f, 0.01f, false);
@@ -163,10 +135,8 @@ final class HelpMenu {
         });
     }
 
-    // ----- Bug report -----
-
     private void showBugReport() {
-        showDialog("Report a bug", dialog -> {
+        Widgets.showDialog("Report a bug", DIALOG_WIDTH, dialog -> {
             text(dialog, "Tell us what went wrong. The report opens as a new issue on GitHub in your browser; "
                     + "nothing is sent until you submit it there.");
 
@@ -232,8 +202,7 @@ final class HelpMenu {
         return URLEncoder.encode(text, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
-    // Browsers and the clipboard belong to the operating system, not the engine, and can take a moment;
-    // they run on their own thread, and the result is shown back on the engine's thread (AGENTS.md rule 4).
+    // Browser and clipboard calls can block, so they run on their own thread; results return via enqueue (rule 4).
     private void openInBrowser(String url, String fallbackText, Label status) {
         status.setText("Opening your browser\u2026");
         Thread opener = new Thread(() -> {

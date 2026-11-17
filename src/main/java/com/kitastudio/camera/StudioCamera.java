@@ -64,21 +64,13 @@ public class StudioCamera {
         camera.setFrustumPerspective(fovRadians * FastMath.RAD_TO_DEG, aspect, NEAR, FAR);
     }
 
-    /**
-     * Keeps the 3D view inside the space the docks and bars leave free. Each edge is a share of the
-     * window from 0 to 1 (left/right across, bottom/top up). The picture is reshaped so nothing looks
-     * stretched; call again after the window changes size.
-     */
+    /** Keeps the view in the space the docks leave free; edges are window shares from 0 to 1. Call again on resize. */
     public void setViewArea(float left, float right, float bottom, float top) {
         camera.setViewPort(left, right, bottom, top);
         setFocalLength(focalLength);
     }
 
-    /**
-     * Points the camera at a {@code width} x {@code height} picture for one export frame, showing exactly
-     * what the crop shows in the view. {@code heightShare} is the crop's height as a share of the view's
-     * height: a crop shorter than the view sees a narrower slice, so the lens is narrowed to match.
-     */
+    /** Aims the camera at a width x height export of exactly the crop; {@code heightShare} narrows the lens to match. */
     public void beginExportFrame(int width, int height, float heightShare) {
         windowWidth = camera.getWidth();
         windowHeight = camera.getHeight();
@@ -116,10 +108,7 @@ public class StudioCamera {
         camera.setRotation(orientation);
     }
 
-    /**
-     * The line from the camera through a point on the screen (in window pixels, from the bottom left),
-     * written into {@code store}: everything under the mouse lies along it.
-     */
+    /** The line from the camera through a screen point (window pixels, bottom-left origin), written into {@code store}. */
     public Ray rayThrough(float screenX, float screenY, Ray store) {
         screenPoint.set(screenX, screenY);
         // A screen point is a whole line of 3D points: one on the near edge of the view (0), one on the far (1).
@@ -133,19 +122,13 @@ public class StudioCamera {
         return locked;
     }
 
-    /**
-     * A locked camera stays where it is, like a camera on a tripod: the keys and mouse no longer move
-     * or turn it. Focal length can still change, just as you can zoom a lens on a tripod.
-     */
+    /** Like a camera on a tripod: keys and mouse no longer move it, but the lens can still zoom. */
     public void setLocked(boolean locked) {
         this.locked = locked;
         mover.setEnabled(!locked);
     }
 
-    /**
-     * Turns the camera like a head: positive pan looks left, positive tilt looks up. Angles in radians.
-     * Does nothing while the camera is locked.
-     */
+    /** Turns like a head, in radians: positive pan looks left, positive tilt up. Ignored while locked. */
     public void turn(float pan, float tilt) {
         if (locked) {
             return;

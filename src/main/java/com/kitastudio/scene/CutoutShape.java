@@ -8,11 +8,7 @@ import com.jme3.scene.Node;
 import com.jme3.texture.Image;
 import com.jme3.texture.Texture2D;
 
-/**
- * A picture standing in the scene like a cardboard cutout: a thin card with the picture on the front
- * (mirrored on the back), its see-through parts cut away. A PNG of a person with a transparent
- * background stands as a person-shaped cutout and casts a person-shaped shadow.
- */
+/** A picture standing as a thin card, see-through parts cut away, so it casts a shaped shadow. */
 final class CutoutShape {
 
     // The card's thickness, as a share of its height.

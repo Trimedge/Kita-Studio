@@ -3,11 +3,7 @@ package com.kitastudio.io;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Everything a saved scene remembers, as plain values: no engine objects, so it can be written to and
- * read from a JSON file without touching the 3D scene. The interface fills one in from the studio before
- * saving, and sets the studio up from one after opening.
- */
+/** Everything a saved scene remembers, as plain values with no engine objects. */
 public class SceneData {
 
     /**
@@ -48,6 +44,17 @@ public class SceneData {
         public float[] colour = {1, 1, 1};
     }
 
+    /** One saved view: a named camera position, lens and crop shape (the same fields as the camera block). */
+    public static class ViewItem {
+        public String name;
+        public float[] position = {0, 2, 9};
+        public float[] rotation = {0, 0, 0, 1};
+        public float focalLength = 50;
+        public String aspect = "FREE";
+        public float aspectWidth;
+        public float aspectHeight;
+    }
+
     // Camera
     public float[] position = {0, 2, 9};
     public float[] rotation = {0, 0, 0, 1};
@@ -55,7 +62,11 @@ public class SceneData {
     public boolean locked;
     public float exposure;
     public float whiteBalance = 5500;
+    // A preset's name ("WIDE"), or "CUSTOM".
     public String aspect = "FREE";
+    // The crop's width and height; only read back when aspect is "CUSTOM" (presets are found by name).
+    public float aspectWidth;
+    public float aspectHeight;
     public boolean thirds;
 
     // Stage: a premade backdrop name, or a picture file, or neither.
@@ -76,4 +87,5 @@ public class SceneData {
     public final List<Item> objects = new ArrayList<>();
     public final List<LightItem> lights = new ArrayList<>();
     public final List<LayerItem> layers = new ArrayList<>();
+    public final List<ViewItem> views = new ArrayList<>();
 }

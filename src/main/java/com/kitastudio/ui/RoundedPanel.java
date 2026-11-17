@@ -8,10 +8,7 @@ import java.awt.RenderingHints;
 import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 
-/**
- * A Swing panel with rounded corners, used for the white cards in the launch window.
- * Swing panels are square, so this one paints its own background.
- */
+/** A Swing panel that paints its own rounded background, for the launcher's white cards. */
 class RoundedPanel extends JPanel {
 
     private static final int RADIUS = 16;

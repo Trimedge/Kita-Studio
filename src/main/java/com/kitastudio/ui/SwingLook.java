@@ -5,11 +5,7 @@ import com.formdev.flatlaf.FlatLightLaf;
 import java.util.Map;
 import javax.swing.UIManager;
 
-/**
- * The look of Kita Studio's Swing windows (the launch window and the open and save dialogs).
- * Swing's own look is dated, so FlatLaf (a free, modern look for Swing) draws them instead: light,
- * flat and rounded, with the studio's purple and the Inter font, so they match the rest of the program.
- */
+/** FlatLaf look for the Swing windows (launcher, file dialogs), in the studio's purple and Inter font. */
 final class SwingLook {
 
     private static boolean installed;

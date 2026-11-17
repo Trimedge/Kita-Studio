@@ -3,10 +3,10 @@
 #
 # The release gets:
 #   - installers that bring their own Java, so nothing else needs installing:
-#     Windows (.exe), macOS (.dmg) and Debian/Ubuntu Linux (.deb)
+#     Windows (.exe), macOS (.dmg), Debian/Ubuntu Linux (.deb) and Fedora/openSUSE Linux (.rpm)
 #   - the plain program as a .zip and a .tar, for any system with Java 21: unpack it and run bin/KitaStudio
 #
-# Each installer has to be built on its own system, so three machines build them side by side;
+# Each installer has to be built on its own system, so they are built side by side, one job each;
 # a last step collects everything and publishes the release.
 name: Release
 
@@ -21,7 +21,7 @@ permissions:
 
 jobs:
   installers:
-    name: Installer for ${{ matrix.system }}
+    name: Installer for ${{ matrix.system }} (${{ matrix.type }})
     strategy:
       # One system failing should not stop the others from being built.
       fail-fast: false
@@ -30,6 +30,13 @@ jobs:
           - system: linux
             os: ubuntu-latest
             type: deb
+            icon: packaging/KitaStudio.png
+            options: --linux-shortcut --linux-menu-group Graphics --linux-app-category graphics
+          # Built on Ubuntu with the rpm tools, so jpackage does not list the system libraries the
+          # package needs; every desktop Fedora or openSUSE already has them.
+          - system: linux
+            os: ubuntu-latest
+            type: rpm
             icon: packaging/KitaStudio.png
             options: --linux-shortcut --linux-menu-group Graphics --linux-app-category graphics
           - system: windows
@@ -81,6 +88,11 @@ jobs:
           choco install wixtoolset -y --no-progress
           echo "C:\Program Files (x86)\WiX Toolset v3.14\bin" >> "$GITHUB_PATH"
 
+      # jpackage needs rpmbuild for .rpm packages; Ubuntu does not have it.
+      - name: Install the rpm tools (Linux .rpm)
+        if: matrix.type == 'rpm'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+
       - name: Build the program
         run: ./gradlew installDist -PappVersion=${{ steps.version.outputs.number }}
 
@@ -105,7 +117,7 @@ jobs:
       - name: Keep the installer for the release
         uses: actions/upload-artifact@v7
         with:
-          name: installer-${{ matrix.system }}
+          name: installer-${{ matrix.system }}-${{ matrix.type }}
           path: build/installers/*
 
   release:

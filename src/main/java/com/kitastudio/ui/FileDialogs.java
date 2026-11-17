@@ -9,10 +9,7 @@ import javax.swing.JFileChooser;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-/**
- * Open and save windows for files. They are Swing windows (styled by {@link SwingLook}), so they run on
- * Swing's thread, and the chosen file is handed back to the engine thread with app.enqueue (AGENTS.md rule 4).
- */
+/** Swing open/save windows: they run on Swing's thread and hand the chosen file back with app.enqueue. */
 class FileDialogs {
 
     private static final String SCENE_TYPE = SceneFile.EXTENSION.substring(1);
@@ -26,30 +23,23 @@ class FileDialogs {
         SwingUtilities.invokeLater(SwingLook::install);
     }
 
-    /** Lets the user pick a JPG or PNG; {@code onChosen} runs on the engine thread. */
     void openImage(Consumer<File> onChosen) {
         open("Choose a background image", "Images (JPG, PNG)", onChosen, "jpg", "jpeg", "png");
     }
 
-    /** Lets the user pick a 3D model (glTF, GLB or OBJ); {@code onChosen} runs on the engine thread. */
     void openModel(Consumer<File> onChosen) {
         open("Import a 3D model", "3D models (glTF, GLB, OBJ)", onChosen, "gltf", "glb", "obj");
     }
 
-    /** Lets the user pick a saved scene; {@code onChosen} runs on the engine thread. */
     void openScene(Consumer<File> onChosen) {
         open("Open a scene", "Kita Studio scenes (.kitas)", onChosen, SCENE_TYPE);
     }
 
-    /**
-     * Lets the user pick where to save the photo; ending the name with .jpg saves a JPG, anything else
-     * a PNG. {@code onChosen} runs on the engine thread.
-     */
+    /** A name ending in .jpg saves a JPG, anything else a PNG. */
     void savePhoto(Consumer<File> onChosen) {
         save("Export picture", "Pictures (PNG, JPG)", "kita-studio.png", onChosen, "png", "jpg", "jpeg");
     }
 
-    /** Lets the user pick where to save the scene; {@code onChosen} runs on the engine thread. */
     void saveScene(Consumer<File> onChosen) {
         save("Save the scene", "Kita Studio scenes (.kitas)", "my-scene" + SceneFile.EXTENSION, onChosen, SCENE_TYPE);
     }

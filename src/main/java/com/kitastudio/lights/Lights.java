@@ -20,10 +20,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * All the lights in the studio. The interface talks to this class in photography terms
- * (equipment, stops, Kelvin, angle, height, distance) and it translates that into engine lights and shadows.
- */
+/** All studio lights: takes photography terms and turns them into engine lights and shadows. */
 public class Lights {
 
     public static final float DAYLIGHT_KELVIN = 5500f;
@@ -43,6 +40,8 @@ public class Lights {
     private final List<StudioLight> lights = new ArrayList<>();
     // The light markers live under one node, so they can all be hidden at once for exported pictures.
     private final Node markers = new Node("Light markers");
+    // The user's choice from the studio's "Lights" toggle; exports hide the markers for a frame on top of it.
+    private boolean markersVisible = true;
     // Reused by pick(), which runs on every click in the 3D view.
     private final CollisionResults hits = new CollisionResults();
     private float pickDistance;
@@ -64,11 +63,7 @@ public class Lights {
         scene.attachChild(markers);
     }
 
-    /**
-     * Puts a new light in the studio, aimed at the subject.
-     * Angle is in degrees around the subject (0 = beside the camera, negative = camera-left),
-     * height and distance are in metres.
-     */
+    /** Adds a light aimed at the subject; angle in degrees (0 beside the camera, negative camera-left), metres otherwise. */
     public StudioLight add(Equipment equipment, float angle, float height, float distance,
                            float stops, boolean castsShadows) {
         Light engineLight = createEngineLight(equipment);
@@ -169,10 +164,16 @@ public class Lights {
         applyPosition(light);
     }
 
-    /** The light whose marker {@code ray} (a line from the camera through the mouse) hits first, or null. */
+    /**
+     * The light whose marker {@code ray} (a line from the camera through the mouse) hits first, or null.
+     * Hidden markers cannot be clicked, so an unseen light is never grabbed by accident.
+     */
     public StudioLight pick(Ray ray) {
         StudioLight nearest = null;
         pickDistance = Float.MAX_VALUE;
+        if (markers.getParent() == null) {
+            return null;
+        }
         for (StudioLight light : lights) {
             hits.clear();
             light.marker.collideWith(ray, hits);
@@ -189,9 +190,22 @@ public class Lights {
         return pickDistance;
     }
 
-    /** Shows or hides every light marker; they are hidden for the frame an export or preview is taken from. */
+    public boolean areMarkersVisible() {
+        return markersVisible;
+    }
+
+    /** Shows or hides the light markers in the view, as the user chose; the lights keep shining either way. */
+    public void setMarkersVisible(boolean visible) {
+        markersVisible = visible;
+        setMarkersShown(visible);
+    }
+
+    /**
+     * Hides every light marker for the frame an export or preview is taken from. Showing them again
+     * only brings them back if the user has not hidden them.
+     */
     public void setMarkersShown(boolean shown) {
-        if (shown && markers.getParent() == null) {
+        if (shown && markersVisible && markers.getParent() == null) {
             scene.attachChild(markers);
         } else if (!shown) {
             markers.removeFromParent();
@@ -215,11 +229,7 @@ public class Lights {
         }
     }
 
-    /**
-     * Sets how detailed shadows are. {@code mapSize} is the size in pixels of each shadow picture;
-     * {@code smoothEdges} blends several samples at shadow edges. Every shadow is rebuilt, because
-     * the picture size can only be chosen when a shadow is created.
-     */
+    /** Sets shadow picture size and edge blending; rebuilds every shadow, as the size is fixed when one is made. */
     public void setShadowDetail(int mapSize, boolean smoothEdges) {
         if (mapSize == shadowMapSize && smoothEdges == smoothShadowEdges) {
             return;

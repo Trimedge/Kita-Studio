@@ -9,13 +9,9 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import javax.swing.JButton;
 
-/**
- * A rounded Swing button in the studio's look. Swing's own buttons follow the operating system's
- * theme, so this one paints itself: a rounded shape and centred text.
- */
+/** A rounded Swing button that paints itself, because Swing's own buttons follow the system theme. */
 class PillButton extends JButton {
 
-    /** The looks a button can have, matching the sidebar's buttons. */
     enum Look {
         /** The main action: black with white text. */
         PRIMARY,

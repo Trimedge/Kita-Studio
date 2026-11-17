@@ -21,10 +21,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Properties;
 
-/**
- * Turns Lucide font letters into small pictures Lemur can show next to (or instead of) button text.
- * Each icon is drawn once, in white at twice its screen size so it stays sharp, then tinted per use.
- */
+/** Lucide font letters drawn once in white, sharp at screen size, then tinted per use as Lemur icons. */
 final class Icons {
 
     /** How big icons appear on screen, in pixels. */

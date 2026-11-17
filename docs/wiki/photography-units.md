@@ -1,0 +1,119 @@
+# Photography units
+
+Kita Studio lets you set everything the way a photographer talks. This page explains each unit and how the program turns it into engine values. All conversions live in the `lights` and `camera` parts (see [Architecture](architecture.md)).
+
+## Stops (light power and exposure)
+
+A stop is a doubling of light. +1 stop is twice as bright, +2 stops is four times, -1 stop is half. In maths: brightness = base brightness x 2^stops (`PhotoUnits.stopsToMultiplier`).
+
+- Each light has a **Power** slider from -4 to +4 stops, in half-stop steps.
+- Each kind of equipment has its own brightness at 0 stops (`Equipment`): softbox 2.5, spotlight 3, bare bulb 2, sun 1.2.
+- The camera's **Exposure** slider runs from -3 to +3 EV (stops) and multiplies all colours of the finished picture by 2^stops.
+
+## Kelvin (colour of light)
+
+Colour temperature describes the colour of a light in Kelvin (K).
+
+- Low Kelvin is warm, orange light, like a tungsten bulb (about 3200 K).
+- About 5500 K is daylight, which is the default for new lights.
+- High Kelvin is cool, blue light, like shade.
+
+A light's **Colour** slider runs from 2000 to 10000 K. `PhotoUnits.kelvinToColor` uses Tanner Helland's curve fit of black-body colours, valid from about 1000 K to 40000 K.
+
+## White balance
+
+White balance works as on a real camera: set it to the colour of the light (in Kelvin) and that light looks white. Lower values make the picture cooler (bluer), higher values warmer. The slider on the Camera tab runs from 2500 to 10000 K.
+
+In maths: the picture is divided by the colour of the light it is set for, then scaled back to the same overall brightness, so white balance only changes the tint, not the exposure.
+
+## Focal length (millimetres)
+
+The lens is set in millimetres, from 14 mm (wide angle, sees more) to 200 mm (telephoto, zooms in); the default is 50 mm. The camera acts like a full-frame camera with a 24 mm tall sensor: the viewing angle is `2 x atan(24 / (2 x focal length))`.
+
+The mouse wheel does not zoom; only the focal length slider changes the lens.
+
+## Placing lights and objects
+
+Lights are placed the way a photographer describes a light stand:
+
+- **Angle around the subject** in degrees: 0 is beside the camera, negative is camera-left, 180 is behind the subject.
+- **Height** above the floor, 0.2 to 6 m.
+- **Distance** from the subject, 0.5 to 10 m.
+- **Size**: a softbox's size in metres (0.3 to 2 m), or a spotlight's beam angle in degrees (5 to 45). Bare bulbs and the sun have no size control.
+
+Objects (props) are placed in studio terms: metres left/right and front/back of the set's centre (up to 5 m, as seen from the starting camera), degrees turned around their upright axis, and size as the length of the largest side in metres (0.1 to 4 m).
+
+## Lighting setups
+
+Classic portrait setups, one click each, on the Lighting page: three-point (key, fill and rim), Rembrandt, butterfly, split and loop. Each is a list of lights with an angle, height, distance and power in stops, as a photographer would describe it.
+
+## Colour filters
+
+Colour filters copy the coloured glass filters photographers screw onto a lens and the coloured gels they put over lights. The names use the classic Wratten numbers photographers still use:
+
+| Filter | Look |
+|---|---|
+| Warm 81A | Amber: golden-hour warmth, warmer skin |
+| Cool 80A | Blue: cold, moonlit or clinical |
+| Red 25 | Strong red: dramatic, darkens blue skies |
+| Orange 21 | Sunset and candlelight |
+| Yellow 8 | Pale yellow: a sunny, faded look |
+| Green 11 | Fresh foliage, or eerie |
+| Magenta | Pink-purple: dreamy, neon nights |
+| Teal | Blue-green: the film look in shadows |
+| Custom | Your own colour from the colour wheel |
+
+A filter lets its own colour through and holds back the rest, so a real filter also darkens the picture. Kita Studio brightens the picture back by the same amount (`PostProcessing.applyColour`), so a filter only changes the colour, not the exposure. That is also why the colour wheel has no brightness control: only hue and strength change what a filter does. Each Custom layer keeps its own colour.
+
+## Effects
+
+Effects are stacked as layers (see [User guide](user-guide.md#effects)), each with a Strength from 0 to 100 %. They are listed in a sensible order:
+
+1. Effects that change the scene's light: soft contact shadows (ambient occlusion), haze, bloom.
+2. Drawing styles: ink outline, cross-hatch, posterize, zoom blur.
+3. Colour looks: black & white, sepia.
+4. Finishing effects that work on the finished pixels: colour fringe, dither, halftone, pixelate, scanlines, film grain, vignette.
+
+## Crop shapes
+
+A crop shape (aspect ratio) is the shape of the finished picture, written width:height. The 3D view shows it as a frame with darker bands outside, and exported pictures are cut to exactly that frame.
+
+| Shape | Name | Good for |
+|---|---|---|
+| Free | Free | Any shape: no crop, the picture keeps the view's shape |
+| 1:1 | Square | Social posts |
+| 4:5 | Portrait | Head shots |
+| 3:2 | Classic | Camera prints |
+| 4:3 | Four Thirds | Compact cameras |
+| 9:16 | Story | Phone screens |
+| 16:9 | Widescreen | Screens |
+| 2.39:1 | Cinema | Film scope |
+
+### Custom shapes
+
+You can also type your own width and height in any units (7 and 5, or 2.39 and 1). To stop the crop turning into a thin sliver:
+
+- each side must be between 0.1 and 100;
+- the long side may be at most 10 times the short side.
+
+Shapes are shown with up to two decimals (2.39:1, 7:5). `AspectRatio.fit(width, height)` finds the largest rectangle of the shape that fits inside an area, centred, and returns it as x, y, width and height. How custom shapes are saved is in [Scene files](scene-files.md#camera).
+
+## Backdrop cropping
+
+A backdrop picture is cropped to cover the view without stretching, like "cover" on a phone wallpaper, and is re-cropped whenever the view changes shape.
+
+## Studio sweep
+
+A sweep is the seamless paper roll of a real studio: the floor curves up into the back wall with no corner, so the background has no visible line. A 3D set can be moved up to 10 m, turned, and scaled from 0.1 to 5 times.
+
+## Quality setting
+
+The Low / Medium / High setting trades how good the live preview looks against how hard the graphics chip works. Low suits laptops with built-in graphics; High suits gaming PCs.
+
+| Quality | Shadow picture size | Smooth shadow edges | Edge smoothing (FXAA) |
+|---|---|---|---|
+| Low | 1024 px | No | No |
+| Medium (default) | 2048 px | Yes | Yes |
+| High | 4096 px | Yes | Yes |
+
+Exports always use High. Every shadow is rebuilt when the setting changes, because jMonkeyEngine only lets you choose the shadow picture size when a shadow is created.

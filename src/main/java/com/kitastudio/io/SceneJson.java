@@ -9,11 +9,7 @@ import java.io.InputStream;
 import java.time.Instant;
 import java.util.Locale;
 
-/**
- * The scene itself as JSON (the spec's scene format), stored as scene.json inside a .kitas package:
- * readable in any text editor, which makes it easy to check and fix. Writing is done by hand, because the
- * scene is small; reading uses the JSON reader that ships with the engine.
- */
+/** Writes and reads scene.json by hand; reading uses the JSON reader that ships with the engine. */
 final class SceneJson {
 
     private static final int VERSION = 1;
@@ -35,6 +31,8 @@ final class SceneJson {
         json.append("    \"exposure\": ").append(number(scene.exposure)).append(",\n");
         json.append("    \"whiteBalance\": ").append(number(scene.whiteBalance)).append(",\n");
         json.append("    \"aspect\": ").append(text(scene.aspect)).append(",\n");
+        json.append("    \"aspectWidth\": ").append(number(scene.aspectWidth)).append(",\n");
+        json.append("    \"aspectHeight\": ").append(number(scene.aspectHeight)).append(",\n");
         json.append("    \"thirds\": ").append(scene.thirds).append("\n");
         json.append("  },\n");
         json.append("  \"stage\": {\n");
@@ -90,7 +88,21 @@ final class SceneJson {
                     .append(", \"colour\": ").append(numbers(layer.colour))
                     .append(", \"strength\": ").append(number(layer.strength)).append("}");
         }
-        json.append(scene.layers.isEmpty() ? "]\n" : "\n  ]\n");
+        json.append(scene.layers.isEmpty() ? "],\n" : "\n  ],\n");
+
+        json.append("  \"views\": [");
+        for (int i = 0; i < scene.views.size(); i++) {
+            SceneData.ViewItem view = scene.views.get(i);
+            json.append(i == 0 ? "\n" : ",\n").append("    {")
+                    .append("\"name\": ").append(text(view.name))
+                    .append(", \"position\": ").append(numbers(view.position))
+                    .append(", \"rotation\": ").append(numbers(view.rotation))
+                    .append(", \"focalLength\": ").append(number(view.focalLength))
+                    .append(", \"aspect\": ").append(text(view.aspect))
+                    .append(", \"aspectWidth\": ").append(number(view.aspectWidth))
+                    .append(", \"aspectHeight\": ").append(number(view.aspectHeight)).append("}");
+        }
+        json.append(scene.views.isEmpty() ? "]\n" : "\n  ]\n");
         json.append("}\n");
 
         return json.toString();
@@ -114,6 +126,8 @@ final class SceneJson {
             scene.exposure = number(camera, "exposure", 0);
             scene.whiteBalance = number(camera, "whiteBalance", scene.whiteBalance);
             scene.aspect = text(camera, "aspect", scene.aspect);
+            scene.aspectWidth = number(camera, "aspectWidth", 0);
+            scene.aspectHeight = number(camera, "aspectHeight", 0);
             scene.thirds = flag(camera, "thirds", false);
         }
 
@@ -169,10 +183,19 @@ final class SceneJson {
             layer.colour = floats(object.has("colour") ? object.getAsJsonArray("colour") : null, layer.colour);
             scene.layers.add(layer);
         }
+        for (JsonObject object : objects(root, "views")) {
+            SceneData.ViewItem view = new SceneData.ViewItem();
+            view.name = text(object, "name", null);
+            view.position = floats(object.has("position") ? object.getAsJsonArray("position") : null, view.position);
+            view.rotation = floats(object.has("rotation") ? object.getAsJsonArray("rotation") : null, view.rotation);
+            view.focalLength = number(object, "focalLength", view.focalLength);
+            view.aspect = text(object, "aspect", view.aspect);
+            view.aspectWidth = number(object, "aspectWidth", 0);
+            view.aspectHeight = number(object, "aspectHeight", 0);
+            scene.views.add(view);
+        }
         return scene;
     }
-
-    // ----- Writing helpers -----
 
     private static String number(float value) {
         return String.format(Locale.ROOT, "%.4f", value);
@@ -212,7 +235,7 @@ final class SceneJson {
         return quoted.append('"').toString();
     }
 
-    // ----- Reading helpers: a missing or empty value gives the fallback -----
+    // Reading helpers: a missing or empty value gives the fallback.
 
     private static boolean present(JsonObject object, String key) {
         return object.has(key) && object.get(key) != null;

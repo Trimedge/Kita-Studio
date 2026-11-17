@@ -16,12 +16,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Finds every file a 3D model needs, so a scene package can carry a copy of each: the model file itself,
- * plus a glTF model's data (.bin) and texture files, or an OBJ model's material (.mtl) and texture files.
- * Paths are relative to the model's folder. Files outside that folder (paths starting with "..") are
- * left out, because they could not be put back in the same place relative to the model.
- */
+/** Lists every file a 3D model needs (textures, .bin, .mtl), so a scene package can carry copies. */
 final class SceneAssets {
 
     private SceneAssets() {

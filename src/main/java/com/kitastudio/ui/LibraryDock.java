@@ -32,12 +32,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The left dock: a library of things to bring into the shot, opened from the icon rail beside it.
- * Pages: Objects (built-in models, imports, text and cutouts), Backdrops (premade and imported pictures),
- * 3D sets (sweeps, ready-made sets, imported environments), Lighting (equipment and classic setups)
- * and Settings (quality and window).
- */
+/** The left dock: Objects, Backdrops, 3D sets, Lighting and Settings pages, opened from the icon rail. */
 final class LibraryDock {
 
     private enum Page {
@@ -100,7 +95,6 @@ final class LibraryDock {
         return panel;
     }
 
-    /** The column of big icons on the far left; each opens its page, clicking the open one folds the dock. */
     Container buildRail() {
         rail = new Container(new SpringGridLayout(Axis.Y, Axis.X, FillMode.None, FillMode.Even), StudioStyle.RAIL);
         markRail();
@@ -152,8 +146,6 @@ final class LibraryDock {
         pageHolder.clearChildren();
         pageHolder.addChild(pages.get(newPage));
     }
-
-    // ----- Objects -----
 
     private Container buildObjects() {
         Container objects = new Container();
@@ -208,8 +200,6 @@ final class LibraryDock {
         }
     }
 
-    // ----- Backdrops -----
-
     private Container buildBackdrops() {
         Container backdrops = new Container();
         studioThumbs = Widgets.card(backdrops, "Studio paper").addChild(grid());
@@ -240,7 +230,6 @@ final class LibraryDock {
         showSets();
     }
 
-    // Redraws every backdrop choice so the one showing is outlined in purple.
     private void showBackdrops() {
         studioThumbs.clearChildren();
         placeThumbs.clearChildren();
@@ -280,7 +269,6 @@ final class LibraryDock {
         });
     }
 
-    // A small picture of a premade backdrop; clicking shows it.
     private Button thumbnail(PremadeBackdrop premade) {
         Button button = new Button("", workspace.backdrop.isShowing(premade) ? StudioStyle.CHOSEN_THUMB
                 : StudioStyle.THUMB);
@@ -314,15 +302,12 @@ final class LibraryDock {
         }
     }
 
-    // ----- 3D sets -----
-
     private Container buildSets() {
         setsPage = new Container();
         showSets();
         return setsPage;
     }
 
-    // Redraws the sets page so the set that is up is marked in purple.
     private void showSets() {
         setsPage.clearChildren();
         StageSet stage = workspace.stageSet;
@@ -412,8 +397,6 @@ final class LibraryDock {
         showSets();
     }
 
-    // ----- Lighting -----
-
     private Container buildLighting() {
         Container lighting = new Container();
         Container equipment = Widgets.card(lighting, "Add a light");
@@ -443,8 +426,6 @@ final class LibraryDock {
         }
         return lighting;
     }
-
-    // ----- Settings -----
 
     private Container buildSettings() {
         Container settingsPage = new Container();
@@ -479,7 +460,7 @@ final class LibraryDock {
         return settingsPage;
     }
 
-    // Window sizes in a 2 x 2 grid, the current one in purple. Applied with "Apply window settings".
+    // Picking a size only stores it; "Apply window settings" applies it.
     private void showSizes() {
         sizeChoice.clearChildren();
         List<int[]> sizes = SettingsStore.windowSizesThatFit();

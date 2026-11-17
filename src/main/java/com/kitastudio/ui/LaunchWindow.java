@@ -36,27 +36,24 @@ import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-/**
- * The window shown before the studio opens, laid out like the home screens of Illustrator and Inkscape.
- * A sidebar on the left holds the main actions (new scene, open) and switches between two pages:
- * Home, with picture shapes to start a new scene from and the recent scenes, and Settings, with window
- * size, full screen, vertical sync and quality. The settings are remembered for next time.
- *
- * It runs before the engine starts, so it can be plain Swing without worrying about the engine's thread.
- */
+/** The Swing launch window shown before the engine starts, so engine-thread rules do not apply here. */
 public final class LaunchWindow {
 
-    // Wide enough for the row of five shape tiles next to the sidebar.
+    // Wide enough for a row of five shape tiles next to the sidebar.
     private static final Dimension MINIMUM_SIZE = new Dimension(980, 640);
     private static final int SIDEBAR_WIDTH = 200;
     // Picture areas of the tiles, in pixels.
     private static final int SHAPE_WIDTH = 112;
     private static final int SHAPE_HEIGHT = 72;
+    private static final int SHAPE_COLUMNS = 5;
     private static final int RECENT_WIDTH = 200;
     private static final int RECENT_HEIGHT = 125;
     private static final int RECENT_COLUMNS = 3;
@@ -65,10 +62,7 @@ public final class LaunchWindow {
     private static final String HOME_PAGE = "home";
     private static final String SETTINGS_PAGE = "settings";
 
-    /**
-     * What the user chose: the window settings, a scene to open (or null for a new scene), and the
-     * picture shape a new scene starts with.
-     */
+    /** The window settings, a scene to open (null for a new scene), and a new scene's picture shape. */
     public record Launch(AppSettings settings, File scene, AspectRatio aspect) {
     }
 
@@ -86,12 +80,7 @@ public final class LaunchWindow {
         build();
     }
 
-    /**
-     * Shows the launch window and waits until the user opens the studio or closes the window.
-     * Call this from the program's main thread, not from Swing's.
-     *
-     * @return the chosen settings and scene, or null if the user quit
-     */
+    /** Blocks until the user opens the studio, or returns null if they quit; call from main, not Swing's thread. */
     public static Launch choose() throws InterruptedException {
         // Smooth text in Swing on every system; must be set before the first window appears.
         System.setProperty("awt.useSystemAAFontSettings", "on");
@@ -113,8 +102,6 @@ public final class LaunchWindow {
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
     }
-
-    // ----- Building the window -----
 
     private void build() {
         pageArea.setOpaque(false);
@@ -199,16 +186,18 @@ public final class LaunchWindow {
 
         page.add(label("Start a new scene", LaunchStyle.medium(15f), LaunchStyle.INK));
         page.add(Box.createVerticalStrut(10));
-        JPanel shapes = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        JPanel shapes = new JPanel(new GridLayout(0, SHAPE_COLUMNS, 12, 12));
         shapes.setOpaque(false);
-        shapes.setAlignmentX(Component.LEFT_ALIGNMENT);
-        for (AspectRatio aspect : AspectRatio.values()) {
-            if (shapes.getComponentCount() > 0) {
-                shapes.add(Box.createHorizontalStrut(12));
-            }
+        for (AspectRatio aspect : AspectRatio.PRESETS) {
             shapes.add(shapeTile(aspect));
         }
-        page.add(fixedHeight(shapes));
+        shapes.add(customTile());
+        // The grid keeps its tiles' size instead of stretching across a wide window.
+        JPanel holder = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        holder.setOpaque(false);
+        holder.setAlignmentX(Component.LEFT_ALIGNMENT);
+        holder.add(shapes);
+        page.add(fixedHeight(holder));
         page.add(Box.createVerticalStrut(28));
 
         page.add(label("Recent", LaunchStyle.medium(15f), LaunchStyle.INK));
@@ -219,20 +208,55 @@ public final class LaunchWindow {
 
     // A tile that opens the studio with a new scene cropped to {@code aspect}.
     private LaunchTile shapeTile(AspectRatio aspect) {
-        String[] words = switch (aspect) {
-            case FREE -> new String[] {"Free", "Any shape"};
-            case SQUARE -> new String[] {"Square", "1:1 \u00B7 social posts"};
-            case PORTRAIT -> new String[] {"Portrait", "4:5 \u00B7 head shots"};
-            case CLASSIC -> new String[] {"Classic", "3:2 \u00B7 camera prints"};
-            case WIDE -> new String[] {"Widescreen", "16:9 \u00B7 screens"};
-        };
-        LaunchTile tile = new LaunchTile(shapePicture(aspect), SHAPE_WIDTH, SHAPE_HEIGHT, words[0], words[1]);
+        String subtitle = aspect.isFree() ? aspect.getUse() : aspect.getDisplayName() + " \u00B7 " + aspect.getUse();
+        LaunchTile tile = new LaunchTile(shapePicture(aspect, false), SHAPE_WIDTH, SHAPE_HEIGHT,
+                aspect.getLabel(), subtitle);
         tile.addActionListener(event -> openStudio(null, aspect));
         return tile;
     }
 
+    // A tile that asks for a width and height, then opens the studio with a new scene of that shape.
+    private LaunchTile customTile() {
+        LaunchTile tile = new LaunchTile(shapePicture(AspectRatio.SQUARE, true), SHAPE_WIDTH, SHAPE_HEIGHT,
+                "Custom", "Your own shape");
+        tile.addActionListener(event -> askCustomShape());
+        return tile;
+    }
+
+    // Loops so a too-thin shape is explained and the user can fix the numbers instead of starting over.
+    private void askCustomShape() {
+        JSpinner width = new JSpinner(new SpinnerNumberModel(3.0, AspectRatio.MIN_SIDE, AspectRatio.MAX_SIDE, 1.0));
+        JSpinner height = new JSpinner(new SpinnerNumberModel(2.0, AspectRatio.MIN_SIDE, AspectRatio.MAX_SIDE, 1.0));
+        JPanel sides = new JPanel(new GridLayout(0, 2, 8, 8));
+        sides.add(new JLabel("Width"));
+        sides.add(width);
+        sides.add(new JLabel("Height"));
+        sides.add(height);
+        JPanel panel = new JPanel(new BorderLayout(0, 10));
+        panel.add(label("Any units, such as 7 and 5, or 2.39 and 1.", LaunchStyle.regular(12f), LaunchStyle.MUTED),
+                BorderLayout.NORTH);
+        panel.add(sides, BorderLayout.CENTER);
+
+        while (true) {
+            int answer = JOptionPane.showConfirmDialog(frame, panel, "Custom shape",
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+            if (answer != JOptionPane.OK_OPTION) {
+                return;
+            }
+            float w = ((Number) width.getValue()).floatValue();
+            float h = ((Number) height.getValue()).floatValue();
+            String problem = AspectRatio.checkCustom(w, h);
+            if (problem == null) {
+                openStudio(null, AspectRatio.custom(w, h));
+                return;
+            }
+            JOptionPane.showMessageDialog(frame, problem, "Custom shape", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
     // A drawing of the picture shape: an outlined frame; dashed for Free, because it has no fixed shape.
-    private static BufferedImage shapePicture(AspectRatio aspect) {
+    // With {@code plus}, a plus sign in the middle stands for "make your own".
+    private static BufferedImage shapePicture(AspectRatio aspect, boolean plus) {
         BufferedImage picture = new BufferedImage(SHAPE_WIDTH, SHAPE_HEIGHT, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = picture.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -244,10 +268,17 @@ public final class LaunchWindow {
         g.setColor(LaunchStyle.CARD);
         g.fillRoundRect(x, y, width, height, 6, 6);
         g.setColor(LaunchStyle.INK);
-        g.setStroke(aspect == AspectRatio.FREE
+        g.setStroke(aspect.isFree()
                 ? new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] {4f, 4f}, 0f)
                 : new BasicStroke(1.5f));
         g.drawRoundRect(x, y, width, height, 6, 6);
+        if (plus) {
+            g.setStroke(new BasicStroke(1.5f));
+            int centreX = x + width / 2;
+            int centreY = y + height / 2;
+            g.drawLine(centreX - 7, centreY, centreX + 7, centreY);
+            g.drawLine(centreX, centreY - 7, centreX, centreY + 7);
+        }
         g.dispose();
         return picture;
     }
@@ -402,8 +433,6 @@ public final class LaunchWindow {
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
         return label;
     }
-
-    // ----- Settings -----
 
     // Opens the studio with {@code scene} loaded, or with a new scene cropped to {@code aspect}.
     private void openStudio(File scene, AspectRatio aspect) {

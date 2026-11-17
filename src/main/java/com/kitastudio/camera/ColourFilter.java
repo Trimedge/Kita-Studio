@@ -2,13 +2,7 @@ package com.kitastudio.camera;
 
 import com.jme3.math.ColorRGBA;
 
-/**
- * Coloured filters, like the glass filters photographers screw onto a lens or the gels they put over
- * lights. The numbers are the classic Wratten filter names (81A, 80A, 25...) photographers still use.
- *
- * A filter lets its own colour through and holds back the rest. A real filter also darkens the picture;
- * here the picture is brightened back, so a filter only changes the colour, not the exposure.
- */
+/** Coloured lens filters and light gels, named by their classic Wratten numbers; they tint without darkening. */
 public enum ColourFilter {
     WARM("Warm 81A", "Amber: golden-hour warmth, warmer skin", 1.00f, 0.84f, 0.66f),
     COOL("Cool 80A", "Blue: cold, moonlit or clinical", 0.66f, 0.80f, 1.00f),

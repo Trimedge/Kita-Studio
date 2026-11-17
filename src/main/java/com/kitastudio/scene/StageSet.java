@@ -16,17 +16,9 @@ import com.jme3.scene.shape.Box;
 import java.io.File;
 import java.io.IOException;
 
-/**
- * A 3D backdrop built around the subject, as opposed to the flat picture of {@link Backdrop}:
- * a studio sweep, one of the built-in sets, or a 3D environment the user imported. One at a time.
- *
- * A sweep is the seamless paper roll of a real studio: the floor curves up into the back wall with
- * no corner, so the background has no visible line. Sweeps and built-in sets bring their own floor
- * and cover the plain studio floor while they are up.
- */
+/** The 3D set around the subject (sweep, built-in set or imported environment), one at a time. */
 public class StageSet {
 
-    /** What is up at the moment. */
     public enum Kind { NONE, SWEEP, BUILT_IN, FILE }
 
     public static final ColorRGBA WHITE_SWEEP = new ColorRGBA(0.92f, 0.92f, 0.92f, 1f);
@@ -88,7 +80,6 @@ public class StageSet {
         sweepMaterial = material;
     }
 
-    /** Shows one of the built-in sets. */
     public void showBuiltIn(BuiltInSet set) {
         Node built = switch (set) {
             case ROOM_CORNER -> roomCorner();
@@ -179,8 +170,6 @@ public class StageSet {
         floor.setCovered(coversFloor);
         setPlacement(0, 0, 0, 1);
     }
-
-    // ----- Building the sets -----
 
     // A sweep is one long strip: flat floor from the front, a quarter circle bending upwards, then the
     // back wall straight up. Each point along that path makes a line across the full width.

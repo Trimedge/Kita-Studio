@@ -19,14 +19,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Every object standing in the shot: 3D models (built in or imported), 3D text and picture cutouts.
- * Any number can be added.
- *
- * Models arrive in every size: one artist works in metres, another in centimetres. So each shape is
- * first shrunk or grown to exactly 1 metre and stood on the floor; after that, a prop's size in metres
- * is simply its scale.
- */
+/** Every object in the shot; each shape is scaled to 1 metre first, so a prop's size in metres is its scale. */
 public class Props {
 
     public static final float DEFAULT_SIZE = 1.8f;
@@ -74,7 +67,6 @@ public class Props {
         return place(Prop.Kind.MODEL, nameWithoutExtension(file), model, null, file, DEFAULT_SIZE);
     }
 
-    /** Adds 3D letters spelling {@code text}, in {@code colour}. */
     public Prop addText(String text, ColorRGBA colour) {
         String words = text.isBlank() ? "Text" : text;
         Prop prop = place(Prop.Kind.TEXT, textName(words), TextShape.build(assetManager, words, colour),
@@ -105,7 +97,6 @@ public class Props {
         prop.setName(textName(text));
     }
 
-    /** Changes the colour of a text prop's letters. */
     public void setColour(Prop prop, ColorRGBA colour) {
         if (prop.getKind() == Prop.Kind.TEXT) {
             // The prop keeps its own copy; the letters' materials share it, so they change with it.
@@ -114,7 +105,6 @@ public class Props {
         }
     }
 
-    /** Takes one prop out of the shot. */
     public void remove(Prop prop) {
         prop.holder.removeFromParent();
         props.remove(prop);

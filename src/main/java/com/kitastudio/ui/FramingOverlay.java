@@ -65,7 +65,7 @@ final class FramingOverlay {
         float cropW = fitted[2];
         float cropH = fitted[3];
 
-        boolean masked = aspect != AspectRatio.FREE;
+        boolean masked = !aspect.isFree();
         place(masks[0], masked, x, cropY + cropH, width, y + height - (cropY + cropH));
         place(masks[1], masked, x, y, width, cropY - y);
         place(masks[2], masked, x, cropY, cropX - x, cropH);
