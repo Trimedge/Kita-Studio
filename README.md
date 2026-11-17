@@ -55,6 +55,11 @@ There is also a `.zip` and a `.tar` of the plain program for any system with Jav
 | Right-drag / arrow keys | Look around |
 | W A S D, Q Z | Move the camera |
 | J L I K U O | Move the selected light |
+| Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
+| Ctrl+S, Ctrl+O, Ctrl+N, Ctrl+E | Save, open, new scene, export |
+| Delete, Esc | Remove the selected item, select nothing |
+| G, H, T, 1–9 | Thirds grid, light shapes, tripod lock, saved views |
+| F1 | All keyboard shortcuts |
 
 ## Built with
 

@@ -56,6 +56,20 @@ The engine hands every mouse event first to raw listeners, in the order they wer
 
 Looking around is on the right button and dragging on the left, so they never clash. `CameraKeys` takes the arrow keys from the fly camera (whose arrow look only works while a button is held, because the pointer stays free for the interface) and removes wheel zoom, which would change the field of view behind the focal length slider's back. The fly camera registers its inputs when its own app state starts, after `simpleInitApp`, so `CameraKeys` must be an app state attached after it, or the fly camera would put its mappings back.
 
+## Keyboard shortcuts
+
+`Shortcuts` is a raw input listener added after the popup key guard. The engine reports single keys, so it tracks Ctrl (or Cmd) and Shift itself. It skips key presses already consumed (a popup is open) and presses while a text box has focus, and it consumes the presses it handles, so Ctrl+S does not also step the camera back. Escape no longer closes the program: the engine's exit mapping is removed and Escape selects nothing instead. The full list is in the [user guide](user-guide.md#keyboard-shortcuts).
+
+## Undo and redo
+
+Undo works on snapshots, not on a list of commands, so every change is covered without each control knowing about undo.
+
+- A snapshot is the scene as `scene.json` text (`SceneSession.capture`, then `SceneJson.snapshot`), without the save time and with the camera's position and direction left out: looking around is not an edit. Lens, exposure, white balance, crop, grid, tripod lock, effects and saved views are included.
+- `Shortcuts` calls `Workspace.noteActivity()` on every mouse release, key release and scroll; Swing results arriving through `enqueue` call it through `status` or `sceneChanged`. 0.4 seconds after the last activity, the workspace takes a snapshot, and `UndoHistory` keeps it as a step if it differs from the last one. A slider drag or a typed word therefore becomes one step. Undo first records anything still waiting, so a change made just before Ctrl+Z is not lost.
+- `UndoHistory` holds up to 100 steps. A new step clears redo; opening a scene or starting a new one clears both.
+- `SceneSession.restore` puts a snapshot back. Unlike opening a scene, it keeps the camera where it is and only rebuilds what differs: if the same objects and lights are there in the same order, it just moves and adjusts them, so undoing a slider does not load every model again. Added, removed or reordered items rebuild that list; the 3D set is rebuilt only when it changed; imported backdrops stay in the library. The selection is kept by its position in the list.
+- Showing or hiding the light shapes is a view setting and is not part of undo.
+
 ## Picture pipeline
 
 `PostProcessing` is everything done after the 3D scene is drawn, like the processing inside a camera. The engine applies it as a list of filters, rebuilt whenever something changes:

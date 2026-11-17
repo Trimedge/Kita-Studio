@@ -4,25 +4,40 @@ import com.jme3.plugins.json.Json;
 import com.jme3.plugins.json.JsonArray;
 import com.jme3.plugins.json.JsonElement;
 import com.jme3.plugins.json.JsonObject;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Locale;
 
 /** Writes and reads scene.json by hand; reading uses the JSON reader that ships with the engine. */
-final class SceneJson {
+public final class SceneJson {
 
     private static final int VERSION = 1;
 
     private SceneJson() {
     }
 
+    /** The scene as text without the save time, so two snapshots of the same scene are equal (used by undo). */
+    public static String snapshot(SceneData scene) {
+        return write(scene, "");
+    }
+
+    public static SceneData fromSnapshot(String snapshot) throws IOException {
+        return read(new ByteArrayInputStream(snapshot.getBytes(StandardCharsets.UTF_8)));
+    }
+
     static String write(SceneData scene) {
+        return write(scene, Instant.now().toString());
+    }
+
+    private static String write(SceneData scene, String savedAt) {
         StringBuilder json = new StringBuilder();
         json.append("{\n");
         json.append("  \"version\": ").append(VERSION).append(",\n");
         json.append("  \"app\": \"Kita Studio\",\n");
-        json.append("  \"saved\": ").append(text(Instant.now().toString())).append(",\n");
+        json.append("  \"saved\": ").append(text(savedAt)).append(",\n");
         json.append("  \"camera\": {\n");
         json.append("    \"position\": ").append(numbers(scene.position)).append(",\n");
         json.append("    \"rotation\": ").append(numbers(scene.rotation)).append(",\n");

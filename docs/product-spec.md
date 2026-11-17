@@ -77,6 +77,7 @@ Version 1.0 covers the full core workflow. The four later releases each add one 
 | Camera | Saved views: name the current camera position, lens and crop, and jump back to it later; stored in the scene | 1.0 |
 | Output | Export PNG or JPG at up to 4K | 1.0 |
 | Output | Save and reopen scenes | 1.0 |
+| Editing | Undo and redo, and keyboard shortcuts (save, open, new, export, remove, grid, light shapes, tripod, saved views) | 1.0 |
 | Photo match | Perspective: user marks two pairs of parallel lines in the photo; program sets camera angle and focal length | 1.1 |
 | Photo match | Light direction: user drags a marker until the preview shadow matches shadows in the photo | 1.1 |
 | Photo match | Object casts its shadow onto the photo | 1.1 |
@@ -148,7 +149,7 @@ Week 2, 23 to 29 November: the 1.0 slice
 
 Cut from the assignment, kept for later: on-screen move handles (use the keyboard, sliders and dragging in the view instead), aperture blur, and everything from 1.1 on.
 
-Brought forward into the assignment on request: saving scenes as `.kitas` packages (scene.json, a thumbnail and copies of imported files), dragging objects and lights in the 3D view, the Swing launcher, installers for every system, more crop shapes with a custom shape, and saved views. Added beyond the feature list: 3D text props, picture cutouts, and 3D sets (studio sweeps from 1.0, built-in sets and imported environments).
+Brought forward into the assignment on request: saving scenes as `.kitas` packages (scene.json, a thumbnail and copies of imported files), dragging objects and lights in the 3D view, the Swing launcher, installers for every system, more crop shapes with a custom shape, saved views, and undo, redo and keyboard shortcuts. Added beyond the feature list: 3D text props, picture cutouts, and 3D sets (studio sweeps from 1.0, built-in sets and imported environments).
 
 ## Risks and open questions
 

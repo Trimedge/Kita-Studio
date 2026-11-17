@@ -14,6 +14,7 @@ import com.kitastudio.camera.SavedViews;
 import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.io.PhotoExporter;
 import com.kitastudio.io.SceneData;
+import com.kitastudio.io.SceneJson;
 import com.kitastudio.io.SceneFile;
 import com.kitastudio.io.SettingsStore;
 import com.kitastudio.lights.Lights;
@@ -61,6 +62,11 @@ public class Workspace extends BaseAppState {
     private static final int[] EXPORT_SIZES = {0, 1920, 3840};
     private static final String[] EXPORT_SIZE_NAMES = {"View", "HD", "4K"};
     private static final float[] WHOLE_PICTURE = {0, 0, 1, 1};
+    // Undo waits this long after the last click, key or scroll, so one slider drag or typed word is one step.
+    private static final float HISTORY_PAUSE = 0.4f;
+    // Undo snapshots leave the camera's position out (looking around is not an edit), so it is fixed here.
+    private static final float[] SNAPSHOT_POSITION = {0, 0, 0};
+    private static final float[] SNAPSHOT_ROTATION = {0, 0, 0, 1};
 
     final Props props;
     final Lights lights;
@@ -109,6 +115,11 @@ public class Workspace extends BaseAppState {
             }
         }
     };
+    private final Shortcuts shortcuts = new Shortcuts(this);
+    private final UndoHistory history = new UndoHistory();
+    // Seconds until undo records the latest change; negative when nothing is waiting.
+    private float historyCountdown = -1f;
+    private HelpMenu helpMenu;
     // The picture shape a new scene starts with, when no scene is opened.
     private final AspectRatio startAspect;
 
@@ -158,6 +169,11 @@ public class Workspace extends BaseAppState {
         // Added after the interface's own mouse listener, so clicks on panels never reach it.
         app.getInputManager().addRawInputListener(viewDragging);
         app.getInputManager().addRawInputListener(popupKeyGuard);
+        app.getInputManager().addRawInputListener(shortcuts);
+        // Escape deselects instead of closing the program without saving.
+        if (app.getInputManager().hasMapping(SimpleApplication.INPUT_MAPPING_EXIT)) {
+            app.getInputManager().deleteMapping(SimpleApplication.INPUT_MAPPING_EXIT);
+        }
 
         applyQuality(quality);
         select(props.getAll().isEmpty() ? null : props.getAll().get(0));
@@ -166,6 +182,7 @@ public class Workspace extends BaseAppState {
             startScene = null;
         } else {
             setFraming(startAspect, false);
+            history.reset(snapshot());
         }
     }
 
@@ -184,9 +201,13 @@ public class Workspace extends BaseAppState {
         Button newScene = topBar.addChild(Widgets.iconButton(Icon.NEW_FILE));
         newScene.addClickCommands(source -> newScene());
         Button open = topBar.addChild(Widgets.iconButton(Icon.FOLDER_OPEN));
-        open.addClickCommands(source -> files.openScene(this::openScene));
+        open.addClickCommands(source -> openSceneFile());
         Button save = topBar.addChild(Widgets.iconButton(Icon.SAVE));
         save.addClickCommands(source -> saveScene());
+        Button undo = topBar.addChild(Widgets.iconButton(Icon.UNDO));
+        undo.addClickCommands(source -> undo());
+        Button redo = topBar.addChild(Widgets.iconButton(Icon.REDO));
+        redo.addClickCommands(source -> redo());
 
         gap();
         Label frame = topBar.addChild(new Label("Frame", StudioStyle.HINT));
@@ -208,10 +229,10 @@ public class Workspace extends BaseAppState {
         Widgets.options(barTrack(), EXPORT_SIZE_NAMES, 0, index -> exportSize = EXPORT_SIZES[index]);
         gap();
         Button export = topBar.addChild(Widgets.button(Icon.DOWNLOAD, "Export", StudioStyle.PRIMARY));
-        export.addClickCommands(source -> files.savePhoto(this::export));
+        export.addClickCommands(source -> exportPhoto());
 
         // Help sits at the far right, as in most programs: controls, bug report, credits, version.
-        HelpMenu helpMenu = new HelpMenu(this);
+        helpMenu = new HelpMenu(this);
         gap();
         Button help = topBar.addChild(Widgets.iconButton(Icon.HELP));
         help.addClickCommands(source -> helpMenu.open(help));
@@ -240,11 +261,7 @@ public class Workspace extends BaseAppState {
         gridSlot.clearChildren();
         Button toggle = gridSlot.addChild(Widgets.button(Icon.GRID, "Thirds",
                 framing.isGridOn() ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
-        toggle.addClickCommands(source -> {
-            framing.setGrid(!framing.isGridOn());
-            showGridToggle();
-            layout();
-        });
+        toggle.addClickCommands(source -> toggleThirds());
     }
 
     // Hiding the light shapes only tidies the view; the lights still shine, and exports never include them.
@@ -253,10 +270,28 @@ public class Workspace extends BaseAppState {
         boolean shown = lights.areMarkersVisible();
         Button toggle = markerSlot.addChild(Widgets.button(shown ? Icon.EYE : Icon.EYE_OFF, "Lights",
                 shown ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
-        toggle.addClickCommands(source -> {
-            lights.setMarkersVisible(!lights.areMarkersVisible());
-            showMarkerToggle();
-        });
+        toggle.addClickCommands(source -> toggleLightShapes());
+    }
+
+    void toggleThirds() {
+        framing.setGrid(!framing.isGridOn());
+        showGridToggle();
+        layout();
+    }
+
+    void toggleLightShapes() {
+        lights.setMarkersVisible(!lights.areMarkersVisible());
+        showMarkerToggle();
+    }
+
+    void toggleTripod() {
+        camera.setLocked(!camera.isLocked());
+        inspector.refresh();
+        status(camera.isLocked() ? "Tripod locked" : "Tripod free to move");
+    }
+
+    void showShortcuts() {
+        helpMenu.showShortcuts();
     }
 
     private void buildStatusBar() {
@@ -264,7 +299,7 @@ public class Workspace extends BaseAppState {
                 StudioStyle.STATUS_BAR);
         status = statusBar.addChild(new Label("Ready", StudioStyle.HINT));
         statusBar.addChild(new Label(
-                "Drag objects or lights to move them  \u00B7  right-drag or arrows look  \u00B7  W A S D move  \u00B7  J L I K U O move the light",
+                "Drag objects or lights to move them  \u00B7  right-drag or arrows look  \u00B7  W A S D move  \u00B7  J L I K U O move the light  \u00B7  F1 shortcuts",
                 StudioStyle.HINT));
     }
 
@@ -286,12 +321,24 @@ public class Workspace extends BaseAppState {
         }
     }
 
-    private void saveScene() {
+    void saveScene() {
         if (sceneFile == null) {
             files.saveScene(this::saveSceneAs);
         } else {
             saveSceneAs(sceneFile);
         }
+    }
+
+    void saveSceneAs() {
+        files.saveScene(this::saveSceneAs);
+    }
+
+    void openSceneFile() {
+        files.openScene(this::openScene);
+    }
+
+    void exportPhoto() {
+        files.savePhoto(this::export);
     }
 
     // Runs on the engine thread; the package is written on another thread so a big scene does not freeze the studio.
@@ -325,6 +372,8 @@ public class Workspace extends BaseAppState {
         inspector.refresh();
         select(props.getAll().isEmpty() ? null : props.getAll().get(0));
         layout();
+        history.reset(snapshot());
+        historyCountdown = -1f;
         return problems;
     }
 
@@ -336,6 +385,7 @@ public class Workspace extends BaseAppState {
 
     void status(String message) {
         status.setText(message);
+        noteActivity();
     }
 
     Object selected() {
@@ -355,6 +405,89 @@ public class Workspace extends BaseAppState {
             selected = null;
         }
         inspector.showSelection();
+        noteActivity();
+    }
+
+    /** Removes the selected object or light from the scene. */
+    void removeSelected() {
+        if (selected instanceof Prop prop) {
+            props.remove(prop);
+            status("Removed " + prop.getName());
+        } else if (selected instanceof StudioLight light) {
+            lights.remove(light);
+            status("Removed " + light.getName());
+        } else {
+            return;
+        }
+        sceneChanged();
+    }
+
+    /** Called after any click, key or scroll; undo records a step once the user pauses. */
+    void noteActivity() {
+        historyCountdown = HISTORY_PAUSE;
+    }
+
+    void undo() {
+        // An action from just now may not be recorded yet.
+        recordHistory();
+        String state = history.undo();
+        if (state == null) {
+            status("Nothing to undo");
+        } else {
+            restore(state, "Undone");
+        }
+    }
+
+    void redo() {
+        recordHistory();
+        String state = history.redo();
+        if (state == null) {
+            status("Nothing to redo");
+        } else {
+            restore(state, "Redone");
+        }
+    }
+
+    private void recordHistory() {
+        historyCountdown = -1f;
+        history.record(snapshot());
+    }
+
+    // The scene as undo remembers it: everything a saved scene has, except where the camera stands.
+    private String snapshot() {
+        SceneData scene = SceneSession.capture(this);
+        scene.position = SNAPSHOT_POSITION;
+        scene.rotation = SNAPSHOT_ROTATION;
+        return SceneJson.snapshot(scene);
+    }
+
+    private void restore(String state, String done) {
+        // Selection is kept by position in the list, because restoring may replace the objects themselves.
+        int propIndex = selected instanceof Prop prop ? props.getAll().indexOf(prop) : -1;
+        int lightIndex = selected instanceof StudioLight light ? lights.getAll().indexOf(light) : -1;
+        List<String> problems;
+        try {
+            problems = SceneSession.restore(this, SceneJson.fromSnapshot(state));
+        } catch (IOException e) {
+            status("Could not undo: " + e.getMessage());
+            return;
+        }
+        history.settle(snapshot());
+        library.refresh();
+        inspector.refresh();
+        select(propIndex >= 0 && propIndex < props.getAll().size() ? props.getAll().get(propIndex)
+                : lightIndex >= 0 && lightIndex < lights.getAll().size() ? lights.getAll().get(lightIndex) : null);
+        layout();
+        status(problems.isEmpty() ? done : done + "; could not restore: " + String.join(", ", problems));
+        // The status message counts as activity, but nothing new happened.
+        historyCountdown = -1f;
+    }
+
+    /** Jumps to saved view {@code index} (0 for the first), if there is one. */
+    void goToView(int index) {
+        if (index < views.getAll().size()) {
+            goToView(views.getAll().get(index));
+        }
     }
 
     AspectRatio aspect() {
@@ -513,6 +646,12 @@ public class Workspace extends BaseAppState {
         }
         inspector.update();
         library.update();
+        if (historyCountdown >= 0f) {
+            historyCountdown -= tpf;
+            if (historyCountdown < 0f) {
+                recordHistory();
+            }
+        }
     }
 
     /** Places every bar and dock for the current window size, then fits the 3D view into the space left. */
@@ -597,5 +736,6 @@ public class Workspace extends BaseAppState {
     protected void cleanup(Application app) {
         app.getInputManager().removeRawInputListener(viewDragging);
         app.getInputManager().removeRawInputListener(popupKeyGuard);
+        app.getInputManager().removeRawInputListener(shortcuts);
     }
 }

@@ -22,6 +22,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Turns the studio into a {@link SceneData} for saving, and sets the studio up from one after opening.
@@ -151,26 +152,8 @@ final class SceneSession {
      */
     static List<String> apply(Workspace workspace, SceneData scene) {
         List<String> problems = new ArrayList<>();
-
-        workspace.props.clear();
-        for (SceneData.Item item : scene.objects) {
-            Prop prop = addProp(workspace, item, problems);
-            if (prop != null) {
-                workspace.props.setPlacement(prop, item.x, item.z, item.turn, item.size);
-            }
-        }
-
-        workspace.lights.clear();
-        for (SceneData.LightItem item : scene.lights) {
-            Equipment equipment = enumValue(Equipment.class, item.equipment, problems);
-            if (equipment == null) {
-                continue;
-            }
-            StudioLight light = workspace.lights.add(equipment, item.angle, item.height, item.distance,
-                    item.stops, item.shadows);
-            workspace.lights.setKelvin(light, item.kelvin);
-            workspace.lights.setSize(light, item.size);
-        }
+        applyProps(workspace, scene, problems);
+        applyLights(workspace, scene, problems);
 
         workspace.backdrop.clear();
         if (scene.premadeBackdrop != null) {
@@ -192,6 +175,153 @@ final class SceneSession {
         workspace.camera.setPose(
                 new Vector3f(scene.position[0], scene.position[1], scene.position[2]),
                 new Quaternion(scene.rotation[0], scene.rotation[1], scene.rotation[2], scene.rotation[3]));
+        applySettings(workspace, scene, problems);
+        return problems;
+    }
+
+    /**
+     * Puts the studio back to an earlier state, for undo and redo. The camera stays where it is, and only
+     * the parts that differ are rebuilt, so undoing a move does not load every model again.
+     */
+    static List<String> restore(Workspace workspace, SceneData scene) {
+        List<String> problems = new ArrayList<>();
+        if (sameProps(workspace.props.getAll(), scene.objects)) {
+            for (int i = 0; i < scene.objects.size(); i++) {
+                Prop prop = workspace.props.getAll().get(i);
+                SceneData.Item item = scene.objects.get(i);
+                if (prop.getKind() == Prop.Kind.TEXT) {
+                    workspace.props.setText(prop, item.text == null ? "Text" : item.text);
+                    workspace.props.setColour(prop, new ColorRGBA(item.colour[0], item.colour[1], item.colour[2], 1f));
+                }
+                workspace.props.setPlacement(prop, item.x, item.z, item.turn, item.size);
+            }
+        } else {
+            applyProps(workspace, scene, problems);
+        }
+
+        if (sameLights(workspace.lights.getAll(), scene.lights)) {
+            for (int i = 0; i < scene.lights.size(); i++) {
+                StudioLight light = workspace.lights.getAll().get(i);
+                SceneData.LightItem item = scene.lights.get(i);
+                workspace.lights.setPlacement(light, item.angle, item.height, item.distance);
+                workspace.lights.setPower(light, item.stops);
+                workspace.lights.setKelvin(light, item.kelvin);
+                workspace.lights.setSize(light, item.size);
+            }
+        } else {
+            applyLights(workspace, scene, problems);
+        }
+
+        restoreBackdrop(workspace, scene, problems);
+        workspace.floor.setVisible(scene.floor);
+        StageSet stage = workspace.stageSet;
+        File setFile = stage.getFile();
+        ColorRGBA sweep = stage.getSweepColour();
+        boolean sameSet = stage.getKind().name().equals(scene.setKind)
+                && Objects.equals(stage.getBuiltIn() == null ? null : stage.getBuiltIn().name(), scene.setName)
+                && Objects.equals(setFile == null ? null : setFile.getAbsolutePath(), scene.setFile)
+                && (!"SWEEP".equals(scene.setKind) || near(sweep.r, scene.setColour[0])
+                        && near(sweep.g, scene.setColour[1]) && near(sweep.b, scene.setColour[2]));
+        if (!sameSet) {
+            applySet(workspace, scene, problems);
+        } else if (stage.getKind() != StageSet.Kind.NONE) {
+            stage.setPlacement(scene.setX, scene.setZ, scene.setTurn, scene.setScale);
+        }
+
+        applySettings(workspace, scene, problems);
+        return problems;
+    }
+
+    // Snapshots keep four decimals, so compare colours with a little room.
+    private static boolean near(float a, float b) {
+        return Math.abs(a - b) < 0.001f;
+    }
+
+    private static void applyProps(Workspace workspace, SceneData scene, List<String> problems) {
+        workspace.props.clear();
+        for (SceneData.Item item : scene.objects) {
+            Prop prop = addProp(workspace, item, problems);
+            if (prop != null) {
+                workspace.props.setPlacement(prop, item.x, item.z, item.turn, item.size);
+            }
+        }
+    }
+
+    private static void applyLights(Workspace workspace, SceneData scene, List<String> problems) {
+        workspace.lights.clear();
+        for (SceneData.LightItem item : scene.lights) {
+            Equipment equipment = enumValue(Equipment.class, item.equipment, problems);
+            if (equipment == null) {
+                continue;
+            }
+            StudioLight light = workspace.lights.add(equipment, item.angle, item.height, item.distance,
+                    item.stops, item.shadows);
+            workspace.lights.setKelvin(light, item.kelvin);
+            workspace.lights.setSize(light, item.size);
+        }
+    }
+
+    // The same objects in the same order (only their placement, words or colour may differ).
+    private static boolean sameProps(List<Prop> props, List<SceneData.Item> items) {
+        if (props.size() != items.size()) {
+            return false;
+        }
+        for (int i = 0; i < items.size(); i++) {
+            Prop prop = props.get(i);
+            SceneData.Item item = items.get(i);
+            if (!prop.getKind().name().equals(item.kind)
+                    || !Objects.equals(prop.getBuiltIn() == null ? null : prop.getBuiltIn().name(), item.builtIn)
+                    || !Objects.equals(prop.getFile() == null ? null : prop.getFile().getAbsolutePath(), item.file)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // The same equipment in the same order, with the same shadow setting (which is fixed when a light is made).
+    private static boolean sameLights(List<StudioLight> lights, List<SceneData.LightItem> items) {
+        if (lights.size() != items.size()) {
+            return false;
+        }
+        for (int i = 0; i < items.size(); i++) {
+            StudioLight light = lights.get(i);
+            SceneData.LightItem item = items.get(i);
+            if (!light.getEquipment().name().equals(item.equipment) || light.castsShadows() != item.shadows) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // Unlike opening a scene, imported backdrops stay in the library; only the one shown changes.
+    private static void restoreBackdrop(Workspace workspace, SceneData scene, List<String> problems) {
+        if (scene.premadeBackdrop != null) {
+            PremadeBackdrop premade = enumValue(PremadeBackdrop.class, scene.premadeBackdrop, problems);
+            if (premade != null && !workspace.backdrop.isShowing(premade)) {
+                workspace.backdrop.show(premade);
+            }
+            return;
+        }
+        if (scene.backdropFile == null) {
+            workspace.backdrop.showNone();
+            return;
+        }
+        for (BackdropImage image : workspace.backdrop.getImported()) {
+            if (image.getFile().getAbsolutePath().equals(scene.backdropFile)) {
+                workspace.backdrop.show(image);
+                return;
+            }
+        }
+        File file = new File(scene.backdropFile);
+        try {
+            workspace.backdrop.add(file, ImageImporter.load(file));
+        } catch (IOException e) {
+            problems.add("backdrop " + file.getName());
+        }
+    }
+
+    // Lens, exposure, effect layers, crop and saved views: shared by opening a scene and by undo.
+    private static void applySettings(Workspace workspace, SceneData scene, List<String> problems) {
         workspace.camera.setFocalLength(scene.focalLength);
         workspace.camera.setLocked(scene.locked);
         workspace.post.setExposure(scene.exposure);
@@ -225,7 +355,6 @@ final class SceneSession {
                     new Quaternion(item.rotation[0], item.rotation[1], item.rotation[2], item.rotation[3]),
                     item.focalLength, aspectFrom(item.aspect, item.aspectWidth, item.aspectHeight, problems)));
         }
-        return problems;
     }
 
     // A preset is found by its name; a custom shape is rebuilt from its saved sides if they are usable.

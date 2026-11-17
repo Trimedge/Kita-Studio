@@ -57,6 +57,28 @@ From left to right:
 - While a menu or window (Help, bug report, custom crop shape) is open, typing does not move the camera or a light.
 - Light keys move at 60 degrees and 2 metres per second while held.
 
+### Keyboard shortcuts
+
+Ctrl is Cmd on a Mac. Shortcuts do nothing while you type in a text box. Help, then **Keyboard shortcuts** (or F1) shows this list in the studio.
+
+| Keys | What it does |
+|---|---|
+| Ctrl+Z | Undo |
+| Ctrl+Shift+Z, Ctrl+Y | Redo |
+| Ctrl+N | New scene |
+| Ctrl+O | Open a scene |
+| Ctrl+S / Ctrl+Shift+S | Save / save as |
+| Ctrl+E | Export the picture |
+| Delete, Backspace | Remove the selected object or light |
+| Esc | Select nothing |
+| G | Rule-of-thirds grid on or off |
+| H | Show or hide the light shapes |
+| T | Lock or free the tripod |
+| 1 to 9 | Jump to saved view 1 to 9 |
+| F1 | This list |
+
+Undo and redo (also the arrow buttons next to Save) cover changes to the scene: objects, lights, backdrop, set, lens, exposure, crop, effects and saved views. Looking around with the camera is not undone. Each pause counts as one step, so a whole slider drag undoes at once. Opening a scene or starting a new one clears the history.
+
 ### How dragging feels
 
 Objects slide across the floor under the pointer. Lights move the way a photographer moves a light stand. They hang above eye level, where the floor is not under the pointer, so they follow the mouse's movement rather than its position. For a light behind the subject the turn is flipped, so either way the light goes the way the mouse does.

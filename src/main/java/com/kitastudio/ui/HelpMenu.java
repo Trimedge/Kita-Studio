@@ -40,7 +40,8 @@ final class HelpMenu {
     /** Opens the menu just below {@code anchor} (the Help button); a click anywhere else closes it. */
     void open(Button anchor) {
         Container menu = new Container(StudioStyle.MENU);
-        addItem(menu, Icon.KEYBOARD, "Controls and tips", this::showControls);
+        addItem(menu, Icon.CAMERA, "Controls and tips", this::showControls);
+        addItem(menu, Icon.KEYBOARD, "Keyboard shortcuts  (F1)", this::showShortcuts);
         addItem(menu, Icon.BUG, "Report a bug\u2026", this::showBugReport);
         addItem(menu, Icon.HEART, "Credits", this::showCredits);
         addItem(menu, Icon.INFO, "About " + AppInfo.NAME, this::showAbout);
@@ -98,6 +99,27 @@ final class HelpMenu {
             control(dialog, "J L I K U O", "Move the selected light");
             control(dialog, "Mouse wheel on a list", "Scroll it");
             control(dialog, "Double-click a slider", "Reset it");
+            text(dialog, "More keys: Help, then Keyboard shortcuts (F1).");
+        });
+    }
+
+    void showShortcuts() {
+        Widgets.showDialog("Keyboard shortcuts", DIALOG_WIDTH, dialog -> {
+            text(dialog, "Ctrl is Cmd on a Mac. Shortcuts pause while you type in a box.");
+            heading(dialog, "Scene");
+            control(dialog, "Ctrl+Z", "Undo");
+            control(dialog, "Ctrl+Shift+Z, Ctrl+Y", "Redo");
+            control(dialog, "Ctrl+N", "New scene");
+            control(dialog, "Ctrl+O", "Open a scene");
+            control(dialog, "Ctrl+S / Ctrl+Shift+S", "Save / save as");
+            control(dialog, "Ctrl+E", "Export the picture");
+            control(dialog, "Delete, Backspace", "Remove the selected item");
+            control(dialog, "Esc", "Select nothing");
+            heading(dialog, "View");
+            control(dialog, "G", "Rule-of-thirds grid");
+            control(dialog, "H", "Show or hide the light shapes");
+            control(dialog, "T", "Lock or free the tripod");
+            control(dialog, "1 to 9", "Jump to a saved view");
         });
     }
 

@@ -57,7 +57,9 @@ enum Icon {
     GAUGE("gauge"),
     SLIDERS("sliders-horizontal"),
     PALETTE("palette"),
-    CHECK("check");
+    CHECK("check"),
+    UNDO("undo-2"),
+    REDO("redo-2");
 
     private final String lucideName;
 
