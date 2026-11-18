@@ -210,6 +210,7 @@ public final class SceneFile {
             each.text = item.text;
             each.colour = item.colour.clone();
             each.x = item.x;
+            each.y = item.y;
             each.z = item.z;
             each.turn = item.turn;
             each.size = item.size;

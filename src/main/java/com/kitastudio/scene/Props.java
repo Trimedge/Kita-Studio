@@ -32,6 +32,8 @@ public class Props {
     public static final float MIN_SIZE = 0.1f;
     public static final float MAX_SIZE = 4f;
     public static final float MAX_OFFSET = 5f;
+    // The highest an object can be lifted above the floor, in metres.
+    public static final float MAX_HEIGHT = 5f;
     // New props are placed side by side this far apart, so they do not appear inside each other.
     private static final float SPACING = 1.6f;
 
@@ -158,32 +160,35 @@ public class Props {
     }
 
     /**
-     * Where {@code ray} meets the floor, written into {@code store}. Returns false when the ray points
-     * at or above the horizon and never reaches the floor.
+     * Where {@code ray} meets the level plane {@code height} metres above the floor, written into {@code store}.
+     * Returns false when the ray never reaches it (pointing level, or away from it).
      */
-    public boolean pointOnFloor(Ray ray, Vector3f store) {
+    public boolean pointAtHeight(Ray ray, float height, Vector3f store) {
         Vector3f origin = ray.getOrigin();
         Vector3f direction = ray.getDirection();
-        // The floor is the flat plane at height 0; a ray only reaches it while it points downwards.
-        if (direction.y > -0.001f) {
+        if (FastMath.abs(direction.y) < 0.001f) {
             return false;
         }
-        float distance = -origin.y / direction.y;
+        float distance = (height - origin.y) / direction.y;
+        if (distance <= 0f) {
+            return false;
+        }
         store.set(direction).multLocal(distance).addLocal(origin);
         return true;
     }
 
     /**
-     * Moves, turns and sizes a prop. {@code x} and {@code z} are metres from the set's centre,
-     * {@code turn} is degrees, {@code size} is its largest side in metres.
+     * Moves, turns and sizes a prop. {@code x} and {@code z} are metres from the set's centre, {@code y} metres
+     * above the floor, {@code turn} is degrees, {@code size} is its largest side in metres.
      */
-    public void setPlacement(Prop prop, float x, float z, float turn, float size) {
+    public void setPlacement(Prop prop, float x, float y, float z, float turn, float size) {
         prop.setPlacement(
                 FastMath.clamp(x, -MAX_OFFSET, MAX_OFFSET),
+                FastMath.clamp(y, 0f, MAX_HEIGHT),
                 FastMath.clamp(z, -MAX_OFFSET, MAX_OFFSET),
                 turn,
                 FastMath.clamp(size, MIN_SIZE, MAX_SIZE));
-        prop.holder.setLocalTranslation(prop.getX(), 0, prop.getZ());
+        prop.holder.setLocalTranslation(prop.getX(), prop.getY(), prop.getZ());
         prop.holder.setLocalRotation(
                 rotation.fromAngleNormalAxis(prop.getTurn() * FastMath.DEG_TO_RAD, Vector3f.UNIT_Y));
         prop.holder.setLocalScale(prop.getSize());
@@ -200,7 +205,7 @@ public class Props {
 
         Prop prop = new Prop(kind, uniqueName(baseName), holder, builtIn, file);
         props.add(prop);
-        setPlacement(prop, nextFreeX(), 0, 0, size);
+        setPlacement(prop, nextFreeX(), 0, 0, 0, size);
         return prop;
     }
 

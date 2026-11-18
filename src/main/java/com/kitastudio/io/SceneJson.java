@@ -80,6 +80,7 @@ public final class SceneJson {
                     .append(", \"text\": ").append(text(item.text))
                     .append(", \"colour\": ").append(numbers(item.colour))
                     .append(", \"x\": ").append(number(item.x))
+                    .append(", \"y\": ").append(number(item.y))
                     .append(", \"z\": ").append(number(item.z))
                     .append(", \"turn\": ").append(number(item.turn))
                     .append(", \"size\": ").append(number(item.size)).append("}");
@@ -192,6 +193,7 @@ public final class SceneJson {
             item.text = text(object, "text", null);
             item.colour = floats(object.has("colour") ? object.getAsJsonArray("colour") : null, item.colour);
             item.x = number(object, "x", 0);
+            item.y = number(object, "y", 0);
             item.z = number(object, "z", 0);
             item.turn = number(object, "turn", 0);
             item.size = number(object, "size", 1.8f);

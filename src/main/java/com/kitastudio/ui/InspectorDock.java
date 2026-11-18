@@ -251,12 +251,13 @@ final class InspectorDock {
                     prop.getX()));
             itemScrubbers.add(scrubber(card, "Front / back", "%+.1f m", -Props.MAX_OFFSET, Props.MAX_OFFSET, 0, 0.1,
                     prop.getZ()));
+            itemScrubbers.add(scrubber(card, "Height", "%.2f m", 0, Props.MAX_HEIGHT, 0, 0.01, prop.getY()));
             itemScrubbers.add(scrubber(card, "Turn", "%.0f\u00B0", -180, 180, 0, 5, prop.getTurn()));
             float defaultSize = prop.getKind() == Prop.Kind.TEXT ? Props.DEFAULT_TEXT_SIZE : Props.DEFAULT_SIZE;
             itemScrubbers.add(scrubber(card, "Size", "%.1f m", Props.MIN_SIZE, Props.MAX_SIZE, defaultSize,
                     0.1, prop.getSize()));
             if (prop.getKind() != Prop.Kind.TEXT) {
-                Widgets.hint(card, "Drag, or double-click to reset");
+                Widgets.hint(card, "Shift + drag in the view lifts it");
             }
         } else if (selected instanceof StudioLight light) {
             Container card = Widgets.card(propertiesPage, light.getEquipment().getDisplayName());
@@ -603,7 +604,8 @@ final class InspectorDock {
         Object selected = workspace.selected();
         if (selected instanceof Prop prop) {
             if (anyChanged) {
-                workspace.props.setPlacement(prop, value(0), value(1), value(2), value(3));
+                // Scrubbers in order: left/right, front/back, height, turn, size.
+                workspace.props.setPlacement(prop, value(0), value(2), value(1), value(3), value(4));
             }
         } else if (selected instanceof StudioLight light) {
             if (anyChanged) {

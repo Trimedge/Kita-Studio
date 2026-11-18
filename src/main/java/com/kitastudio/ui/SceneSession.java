@@ -110,6 +110,7 @@ final class SceneSession {
             ColorRGBA colour = prop.getColour();
             item.colour = new float[] {colour.r, colour.g, colour.b};
             item.x = prop.getX();
+            item.y = prop.getY();
             item.z = prop.getZ();
             item.turn = prop.getTurn();
             item.size = prop.getSize();
@@ -203,7 +204,7 @@ final class SceneSession {
                     workspace.props.setText(prop, item.text == null ? "Text" : item.text);
                     workspace.props.setColour(prop, new ColorRGBA(item.colour[0], item.colour[1], item.colour[2], 1f));
                 }
-                workspace.props.setPlacement(prop, item.x, item.z, item.turn, item.size);
+                workspace.props.setPlacement(prop, item.x, item.y, item.z, item.turn, item.size);
             }
         } else {
             applyProps(workspace, scene, problems);
@@ -252,7 +253,7 @@ final class SceneSession {
         for (SceneData.Item item : scene.objects) {
             Prop prop = addProp(workspace, item, problems);
             if (prop != null) {
-                workspace.props.setPlacement(prop, item.x, item.z, item.turn, item.size);
+                workspace.props.setPlacement(prop, item.x, item.y, item.z, item.turn, item.size);
             }
         }
     }

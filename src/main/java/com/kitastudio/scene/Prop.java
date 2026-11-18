@@ -25,6 +25,8 @@ public class Prop {
     private String text;
     private final ColorRGBA colour = new ColorRGBA(ColorRGBA.White);
     private float x;
+    // Metres above the floor; 0 stands it on the floor.
+    private float y;
     private float z;
     private float turn;
     private float size;
@@ -74,6 +76,11 @@ public class Prop {
         return x;
     }
 
+    /** Metres above the floor; 0 stands it on the floor. */
+    public float getY() {
+        return y;
+    }
+
     /** Metres towards the camera from the set's centre (negative is further back). */
     public float getZ() {
         return z;
@@ -101,8 +108,9 @@ public class Prop {
         this.colour.set(colour.r, colour.g, colour.b, 1f);
     }
 
-    void setPlacement(float x, float z, float turn, float size) {
+    void setPlacement(float x, float y, float z, float turn, float size) {
         this.x = x;
+        this.y = y;
         this.z = z;
         this.turn = turn;
         this.size = size;

@@ -36,6 +36,19 @@ class SceneJsonTest {
     }
 
     @Test
+    void keepsObjectHeightAndStandsOlderObjectsOnTheFloor() throws IOException {
+        SceneData scene = new SceneData();
+        SceneData.Item lifted = new SceneData.Item();
+        lifted.builtIn = "VASE";
+        lifted.y = 1.25f;
+        scene.objects.add(lifted);
+
+        assertEquals(1.25f, read(SceneJson.write(scene)).objects.get(0).y);
+        SceneData old = read("{\"objects\": [{\"kind\": \"MODEL\", \"builtIn\": \"VASE\", \"x\": 1, \"z\": 2}]}");
+        assertEquals(0f, old.objects.get(0).y);
+    }
+
+    @Test
     void keepsGuideAndReadsTheOldThirdsSwitch() throws IOException {
         SceneData scene = new SceneData();
         scene.guide = "GOLDEN_SPIRAL";

@@ -17,6 +17,8 @@ public class SceneData {
         public String text;
         public float[] colour = {1, 1, 1};
         public float x;
+        // Metres above the floor; missing (0) in scenes saved before objects could be lifted.
+        public float y;
         public float z;
         public float turn;
         public float size;
