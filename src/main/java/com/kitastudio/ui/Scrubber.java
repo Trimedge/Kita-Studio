@@ -4,6 +4,7 @@ import com.jme3.input.MouseInput;
 import com.jme3.math.FastMath;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Spatial;
+import com.jme3.scene.Spatial.CullHint;
 import com.simsilica.lemur.Axis;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
@@ -11,6 +12,7 @@ import com.simsilica.lemur.DefaultRangedValueModel;
 import com.simsilica.lemur.FillMode;
 import com.simsilica.lemur.HAlignment;
 import com.simsilica.lemur.Label;
+import com.simsilica.lemur.Panel;
 import com.simsilica.lemur.ProgressBar;
 import com.simsilica.lemur.RangedValueModel;
 import com.simsilica.lemur.component.SpringGridLayout;
@@ -27,6 +29,8 @@ final class Scrubber {
     // Two clicks closer together than this count as a double-click.
     private static final long DOUBLE_CLICK_MILLIS = 350;
     private static final float BAR_HEIGHT = 22f;
+    // The purple fill has rounded ends 8 px wide each (StudioStyle); narrower than both, they would spill out.
+    private static final float MIN_FILL_WIDTH = 16f;
 
     private final RangedValueModel model;
     private final double step;
@@ -58,7 +62,15 @@ final class Scrubber {
         value.setTextHAlignment(HAlignment.Right);
 
         Container line = box.addChild(new Container(new SpringGridLayout(Axis.X, Axis.Y, FillMode.First, FillMode.Even)));
-        bar = line.addChild(new ProgressBar(model, StudioStyle.NAME));
+        bar = line.addChild(new ProgressBar(model, StudioStyle.NAME) {
+            @Override
+            public void updateLogicalState(float tpf) {
+                super.updateLogicalState(tpf);
+                // Near the minimum the fill is too thin for its rounded ends, so it is left out instead.
+                Panel fill = getValueIndicator();
+                fill.setCullHint(fill.getSize().x < MIN_FILL_WIDTH ? CullHint.Always : CullHint.Inherit);
+            }
+        });
         bar.setPreferredSize(new Vector3f(20, BAR_HEIGHT, 0));
         CursorEventControl.addListenersToSpatial(bar, new BarListener());
         Button less = line.addChild(Widgets.iconButton(Icon.MINUS));
