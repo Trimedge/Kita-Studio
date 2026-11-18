@@ -3,7 +3,6 @@ package com.kitastudio.ui;
 import com.jme3.input.KeyInput;
 import com.jme3.input.event.KeyInputEvent;
 import com.jme3.input.event.MouseButtonEvent;
-import com.jme3.input.event.MouseMotionEvent;
 import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.TextField;
 import com.simsilica.lemur.event.DefaultRawInputListener;
@@ -123,14 +122,6 @@ final class Shortcuts extends DefaultRawInputListener {
     @Override
     public void onMouseButtonEvent(MouseButtonEvent event) {
         if (event.isReleased()) {
-            workspace.noteActivity();
-        }
-    }
-
-    @Override
-    public void onMouseMotionEvent(MouseMotionEvent event) {
-        // Scrolling over a slider changes it without a click.
-        if (event.getDeltaWheel() != 0) {
             workspace.noteActivity();
         }
     }

@@ -23,7 +23,7 @@ import com.simsilica.lemur.event.CursorMotionEvent;
 import com.simsilica.lemur.event.DefaultCursorListener;
 import java.util.Locale;
 
-/** A big slider: click or drag the bar, wheel to nudge, double-click to reset, - and + to step. */
+/** A big slider: click or drag the bar, double-click to reset, - and + to step. The wheel scrolls the page instead. */
 final class Scrubber {
 
     // Two clicks closer together than this count as a double-click.
@@ -157,9 +157,6 @@ final class Scrubber {
         public void cursorMoved(CursorMotionEvent event, Spatial target, Spatial capture) {
             if (dragging) {
                 setFromScreen(event.getX());
-                event.setConsumed();
-            } else if (event.getScrollDelta() != 0) {
-                nudge(event.getScrollDelta() > 0 ? 1 : -1);
                 event.setConsumed();
             }
         }

@@ -7,6 +7,8 @@ uniform COLORTEXTURE m_Texture;
 uniform float m_Strength;
 uniform vec2 m_Resolution;
 uniform vec3 m_ColorScale;
+uniform vec4 m_Tone;
+uniform float m_Blacks;
 uniform float g_Time;
 varying vec2 texCoord;
 
@@ -14,6 +16,34 @@ varying vec2 texCoord;
 float luma(vec3 c) {
     return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
+
+#if MODE == 0
+// The tone sliders, like Lightroom's: t holds contrast, highlights, shadows and whites, each from -1 to 1,
+// and blacks is separate. They work on brightness as the eye sees it; the picture here is linear light, so it
+// is converted to the eye's scale (gamma 2.2) and back.
+vec3 tone(vec3 c, vec4 t, float blacks) {
+    vec3 p = pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
+    float start = clamp(luma(p), 0.0, 1.0);
+    // Whites and Blacks move the ends: which brightness becomes pure white, and which pure black.
+    float white = 1.0 - 0.25 * t.w;
+    float black = -0.15 * blacks;
+    float l = (start - black) / (white - black);
+    // Shadows and Highlights bend the dark and bright middle tones (peaks at a third and two thirds),
+    // leaving pure black and pure white where they are.
+    float m = clamp(l, 0.0, 1.0);
+    l += 0.3 * t.z * 6.75 * m * (1.0 - m) * (1.0 - m);
+    l += 0.3 * t.y * 6.75 * m * m * (1.0 - m);
+    // Contrast: an S-curve around the middle; below zero it flattens gently towards middle grey.
+    m = clamp(l, 0.0, 1.0);
+    float curve = m * m * (3.0 - 2.0 * m);
+    l = t.x >= 0.0 ? mix(l, curve, t.x) : mix(l, 0.5, -0.3 * t.x);
+    // Scaling keeps colours as they are; near black there is nothing to scale, so the change is added instead.
+    vec3 scaled = p * (l / max(start, 0.0001));
+    vec3 added = p + (l - start);
+    p = max(mix(added, scaled, smoothstep(0.0, 0.1, start)), vec3(0.0));
+    return pow(p, vec3(2.2));
+}
+#endif
 
 // A cheap repeatable "random" number between 0 and 1 for a position.
 float hash(vec2 p) {
@@ -40,8 +70,12 @@ void main() {
     vec2 pixel = texCoord * m_Resolution;
 
 #if MODE == 0
-    // Colour grade: exposure (brighter or darker) and white balance (warmer or cooler) in one multiply.
+    // Colour grade: exposure (brighter or darker) and white balance (warmer or cooler) in one multiply,
+    // then the tone sliders, skipped while they are all at zero.
     c *= m_ColorScale;
+    if (m_Tone != vec4(0.0) || m_Blacks != 0.0) {
+        c = tone(c, m_Tone, m_Blacks);
+    }
 
 #elif MODE == 1
     // Dither: only a few brightness levels per colour, with a fixed dot pattern standing in for the rest,

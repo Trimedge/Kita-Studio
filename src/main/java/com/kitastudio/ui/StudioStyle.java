@@ -53,7 +53,10 @@ final class StudioStyle {
     static final ColorRGBA INK = rgb(0x141414);
     static final ColorRGBA MUTED = rgb(0x7A7A7A);
     static final ColorRGBA ACCENT = rgb(0xB154F9);
-    private static final ColorRGBA CANVAS = rgb(0xF2F2F2);
+    // The docks' grey; also the background of scrolling dock pages.
+    static final ColorRGBA CANVAS = rgb(0xF2F2F2);
+    // Space between a dock's edge and its contents.
+    static final float DOCK_MARGIN = 12f;
     private static final ColorRGBA SOFT = rgb(0xEEEEEE);
     private static final ColorRGBA TRACK = rgb(0xE4E4E4);
     private static final ColorRGBA ACCENT_TINT = rgb(0xF4E9FE);
@@ -127,7 +130,8 @@ final class StudioStyle {
         styles.getSelector(TOP_BAR.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 14, 10));
         styles.getSelector(STATUS_BAR.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 14, 4));
         styles.getSelector(RAIL.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 8, 10));
-        styles.getSelector(DOCK.getId(), NAME).set("background", new QuadBackgroundComponent(CANVAS, 12, 12));
+        styles.getSelector(DOCK.getId(), NAME).set("background",
+                new QuadBackgroundComponent(CANVAS, DOCK_MARGIN, DOCK_MARGIN));
 
         // White cards with soft corners; the bottom inset is the gap to the next card.
         Attributes card = styles.getSelector(CARD.getId(), NAME);

@@ -3,6 +3,7 @@ package com.kitastudio.ui;
 import com.kitastudio.camera.AspectRatio;
 import com.kitastudio.camera.PostProcessing;
 import com.kitastudio.camera.StudioCamera;
+import com.kitastudio.camera.ToneControl;
 import com.kitastudio.lights.StudioLight;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +21,12 @@ final class ShotDetails {
         lines.add(String.format(Locale.ROOT, "Focal length: %.0f mm", camera.getFocalLength()));
         lines.add(String.format(Locale.ROOT, "Exposure: %+.1f stops", post.getExposure()));
         lines.add(String.format(Locale.ROOT, "White balance: %.0f K", post.getWhiteBalance()));
+        // Only the tone sliders that were moved, so an untouched shot stays short.
+        for (ToneControl control : ToneControl.values()) {
+            if (post.getTone(control) != 0f) {
+                lines.add(String.format(Locale.ROOT, "%s: %+.0f", control.getDisplayName(), post.getTone(control)));
+            }
+        }
         lines.add("Crop: " + aspect.getDisplayName());
         if (lights.isEmpty()) {
             lines.add("Lights: none");

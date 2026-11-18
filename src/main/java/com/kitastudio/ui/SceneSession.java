@@ -8,6 +8,7 @@ import com.kitastudio.camera.ColourFilter;
 import com.kitastudio.camera.Effect;
 import com.kitastudio.camera.EffectLayer;
 import com.kitastudio.camera.SavedView;
+import com.kitastudio.camera.ToneControl;
 import com.kitastudio.io.ImageImporter;
 import com.kitastudio.io.SceneData;
 import com.kitastudio.lights.Equipment;
@@ -69,6 +70,11 @@ final class SceneSession {
         scene.locked = workspace.camera.isLocked();
         scene.exposure = workspace.post.getExposure();
         scene.whiteBalance = workspace.post.getWhiteBalance();
+        scene.contrast = workspace.post.getTone(ToneControl.CONTRAST);
+        scene.highlights = workspace.post.getTone(ToneControl.HIGHLIGHTS);
+        scene.shadows = workspace.post.getTone(ToneControl.SHADOWS);
+        scene.whites = workspace.post.getTone(ToneControl.WHITES);
+        scene.blacks = workspace.post.getTone(ToneControl.BLACKS);
         AspectRatio aspect = workspace.aspect();
         scene.aspect = aspect.getId();
         scene.aspectWidth = aspect.getWidth();
@@ -326,6 +332,11 @@ final class SceneSession {
         workspace.camera.setLocked(scene.locked);
         workspace.post.setExposure(scene.exposure);
         workspace.post.setWhiteBalance(scene.whiteBalance);
+        workspace.post.setTone(ToneControl.CONTRAST, scene.contrast);
+        workspace.post.setTone(ToneControl.HIGHLIGHTS, scene.highlights);
+        workspace.post.setTone(ToneControl.SHADOWS, scene.shadows);
+        workspace.post.setTone(ToneControl.WHITES, scene.whites);
+        workspace.post.setTone(ToneControl.BLACKS, scene.blacks);
         workspace.post.clearLayers();
         for (SceneData.LayerItem item : scene.layers) {
             EffectLayer layer = null;

@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Everything done to the picture after the 3D scene is drawn: shadows, exposure, white balance, smoothing, effects. */
+/** Everything done to the picture after the 3D scene is drawn: shadows, exposure, white balance, tone, smoothing, effects. */
 public class PostProcessing implements ShadowHost {
 
     public static final float DEFAULT_WHITE_BALANCE = 5500f;
@@ -38,11 +38,13 @@ public class PostProcessing implements ShadowHost {
     private final ViewPort viewPort;
     private final List<AbstractShadowFilter<?>> shadows = new ArrayList<>();
     private final List<EffectLayer> layers = new ArrayList<>();
-    private final ShaderEffectFilter grade = new ShaderEffectFilter("Exposure and white balance", 0);
+    private final ShaderEffectFilter grade = new ShaderEffectFilter("Exposure, white balance and tone", 0);
     private final FXAAFilter antiAliasing = new FXAAFilter();
     private boolean antiAliasingOn = true;
     private float exposure;
     private float whiteBalance = DEFAULT_WHITE_BALANCE;
+    // Indexed by ToneControl.ordinal(), each from -100 to +100.
+    private final float[] tone = new float[ToneControl.values().length];
     // Reused when white balance changes.
     private final ColorRGBA neutral = new ColorRGBA();
     private final ColorRGBA lightColour = new ColorRGBA();
@@ -88,6 +90,18 @@ public class PostProcessing implements ShadowHost {
     public void setWhiteBalance(float kelvin) {
         whiteBalance = kelvin;
         updateGrade();
+    }
+
+    public float getTone(ToneControl control) {
+        return tone[control.ordinal()];
+    }
+
+    /** Sets one tone slider, from -100 to +100 (0 changes nothing); see MatDefs/Effects/Effect.frag. */
+    public void setTone(ToneControl control, float value) {
+        tone[control.ordinal()] = FastMath.clamp(value, ToneControl.MIN, ToneControl.MAX);
+        grade.setTone(tone[ToneControl.CONTRAST.ordinal()] / 100f, tone[ToneControl.HIGHLIGHTS.ordinal()] / 100f,
+                tone[ToneControl.SHADOWS.ordinal()] / 100f, tone[ToneControl.WHITES.ordinal()] / 100f,
+                tone[ToneControl.BLACKS.ordinal()] / 100f);
     }
 
     /** The layers, bottom first: the first is applied first, the last ends up on top. */

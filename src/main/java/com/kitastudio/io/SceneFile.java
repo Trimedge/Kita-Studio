@@ -179,6 +179,11 @@ public final class SceneFile {
         copy.locked = scene.locked;
         copy.exposure = scene.exposure;
         copy.whiteBalance = scene.whiteBalance;
+        copy.contrast = scene.contrast;
+        copy.highlights = scene.highlights;
+        copy.shadows = scene.shadows;
+        copy.whites = scene.whites;
+        copy.blacks = scene.blacks;
         copy.aspect = scene.aspect;
         copy.aspectWidth = scene.aspectWidth;
         copy.aspectHeight = scene.aspectHeight;

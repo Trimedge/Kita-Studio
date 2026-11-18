@@ -7,6 +7,7 @@ import com.kitastudio.camera.EffectLayer;
 import com.kitastudio.camera.PostProcessing;
 import com.kitastudio.camera.SavedView;
 import com.kitastudio.camera.StudioCamera;
+import com.kitastudio.camera.ToneControl;
 import com.kitastudio.lights.Equipment;
 import com.kitastudio.lights.Lights;
 import com.kitastudio.lights.StudioLight;
@@ -47,7 +48,9 @@ final class InspectorDock {
     private final ScrollingList sceneList;
     private final Container tabs;
     private Container rail;
-    private final Container pageHolder;
+    // Marks where the page starts; the page itself is drawn by its own clipped view, so it can scroll.
+    private final Container pageStart;
+    private final ScrollingPage page;
     private final Container propertiesPage = new Container();
     private final Container cameraPage;
     private final Container effectsPage;
@@ -67,6 +70,10 @@ final class InspectorDock {
     private Scrubber focalLength;
     private Scrubber exposure;
     private Scrubber whiteBalance;
+    // Kept once: values() makes a new array each call, and update() runs every frame (AGENTS.md rule 3).
+    private static final ToneControl[] TONES = ToneControl.values();
+    // Indexed by ToneControl.ordinal().
+    private final Scrubber[] tone = new Scrubber[TONES.length];
     private Container tripodChoice;
     private ScrollingList viewList;
     private Container viewHint;
@@ -91,7 +98,8 @@ final class InspectorDock {
         sceneList = new ScrollingList(sceneCard, 4);
 
         tabs = Widgets.optionsTrack(panel);
-        pageHolder = panel.addChild(new Container());
+        pageStart = panel.addChild(new Container());
+        page = new ScrollingPage(workspace.getApplication());
         cameraPage = buildCamera();
         effectsPage = buildEffects();
         showTabs();
@@ -192,8 +200,7 @@ final class InspectorDock {
 
     private void showTab(Tab newTab) {
         tab = newTab;
-        pageHolder.clearChildren();
-        pageHolder.addChild(switch (newTab) {
+        page.show(switch (newTab) {
             case PROPERTIES -> propertiesPage;
             case CAMERA -> cameraPage;
             case EFFECTS -> effectsPage;
@@ -223,7 +230,7 @@ final class InspectorDock {
             itemScrubbers.add(scrubber(card, "Size", "%.1f m", Props.MIN_SIZE, Props.MAX_SIZE, defaultSize,
                     0.1, prop.getSize()));
             if (prop.getKind() != Prop.Kind.TEXT) {
-                Widgets.hint(card, "Drag, scroll, or double-click to reset");
+                Widgets.hint(card, "Drag, or double-click to reset");
             }
         } else if (selected instanceof StudioLight light) {
             Container card = Widgets.card(propertiesPage, light.getEquipment().getDisplayName());
@@ -292,6 +299,14 @@ final class InspectorDock {
                 PostProcessing.DEFAULT_WHITE_BALANCE, 100);
         Widgets.hint(lens, "Set to the lights' Kelvin for true white");
 
+        // After exposure, as in a photo editor: these shape the brightness the lights made.
+        Container toneCard = Widgets.card(page, "Tone");
+        for (ToneControl control : TONES) {
+            tone[control.ordinal()] = scrubber(toneCard, control.getDisplayName(), "%+.0f", ToneControl.MIN,
+                    ToneControl.MAX, 0, 1, post.getTone(control));
+        }
+        Widgets.hint(toneCard, "Finishing touches: light the shot first");
+
         Container tripod = Widgets.card(page, "Tripod");
         tripodChoice = Widgets.optionsTrack(tripod);
         showTripod();
@@ -352,6 +367,9 @@ final class InspectorDock {
         focalLength.show(workspace.camera.getFocalLength());
         exposure.show(workspace.post.getExposure());
         whiteBalance.show(workspace.post.getWhiteBalance());
+        for (ToneControl control : TONES) {
+            tone[control.ordinal()].show(workspace.post.getTone(control));
+        }
         showTripod();
         showViews();
         showEffects();
@@ -484,8 +502,16 @@ final class InspectorDock {
         });
     }
 
-    // Every frame: reads the scrubbers, scroll bars and text box.
-    void update() {
+    // Every frame: reads the scrubbers, scroll bars and text box, and places the page under the tabs.
+    void update(float tpf) {
+        if (panel.getParent() == null) {
+            page.update(0f, 0f, 0f, 0f, tpf);
+        } else {
+            // From just under the tabs to the dock's bottom edge (its background keeps a margin there too).
+            float top = pageStart.getWorldTranslation().y;
+            float bottom = panel.getWorldTranslation().y - panel.getSize().y + StudioStyle.DOCK_MARGIN;
+            page.update(pageStart.getWorldTranslation().x, bottom, pageStart.getSize().x, top - bottom, tpf);
+        }
         sceneList.update();
         layerList.update();
         viewList.update();
@@ -505,9 +531,19 @@ final class InspectorDock {
         if (whiteBalance.changed()) {
             workspace.post.setWhiteBalance(whiteBalance.value());
         }
+        for (ToneControl control : TONES) {
+            if (tone[control.ordinal()].changed()) {
+                workspace.post.setTone(control, tone[control.ordinal()].value());
+            }
+        }
         if (layerStrength != null && layerStrength.changed()) {
             workspace.post.setStrength(chosenLayer, layerStrength.value() / 100f);
         }
+    }
+
+    /** Call after every update, just before drawing. */
+    void render() {
+        page.render();
     }
 
     private void readItemScrubbers() {

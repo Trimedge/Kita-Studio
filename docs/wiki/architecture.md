@@ -44,6 +44,15 @@ The engine runs on its own thread; Swing runs on another.
 
 Menus and windows are Lemur popups, shown above everything else. Windows (modal popups) also dim the studio and ignore clicks behind them until closed; clicking outside a menu closes it. `Widgets.showDialog` builds a window with a title, a close button and the caller's content; the Help windows and the custom crop window use it.
 
+**Scrolling dock pages.** Lemur cannot clip, so a page taller than the dock would spill out. `ScrollingPage` draws the right dock's page in a view of its own, cut to the space under the tabs, and scrolls it by moving the page inside that view. Its camera is set so that world units are screen pixels, as in the interface, so the page's own code (row positions, the colour wheel's placement, slider drags) works unchanged. The page holder has a background in the dock's grey, so the gaps between cards catch the wheel, and it consumes clicks so they never reach the 3D view. Views draw in the order they are made, and Lemur tries the most recently added pick root first, which sets this order:
+
+1. The 3D view and its picture processing.
+2. The interface (`guiNode`): bars and docks.
+3. `ScrollingPage`: the page, drawn over its dock's background. It renders like the interface: a parallel camera, drawn back to front by depth (`GuiComparator`).
+4. `PopupLayer`: Lemur's `PopupState` puts every menu and window in this node (`setGuiNode`), so they stay above the page and a window's dimming covers it too.
+
+`PopupLayer` must therefore be created after every `ScrollingPage`. Every extra view needs a camera of its own, even one the same size as the interface's: Lemur keeps one pick ray per camera, built from the depth of the first root it checks, so a shared camera would hand the interface a ray made for another layer and every click would miss. Nodes in these extra views are updated by `Workspace` (logic in `update`, positions in `render`), since the engine only updates its own root and interface nodes. Sliders no longer react to the mouse wheel, because a slider passing under the pointer would catch the scroll.
+
 **Popup key guard.** While a popup is open, typing must not move the camera or a light. Text boxes see each key first, because Lemur listens before the studio; leftover key presses are stopped by a small raw input listener. Key releases still pass, so a key held when the window opened is not left stuck.
 
 ## Input order
@@ -66,8 +75,8 @@ Looking around is `ViewDragging`'s, not the fly camera's: `CameraKeys` deletes t
 
 Undo works on snapshots, not on a list of commands, so every change is covered without each control knowing about undo.
 
-- A snapshot is the scene as `scene.json` text (`SceneSession.capture`, then `SceneJson.snapshot`), without the save time and with the camera's position and direction left out: looking around is not an edit. Lens, exposure, white balance, crop, grid, tripod lock, effects and saved views are included.
-- `Shortcuts` calls `Workspace.noteActivity()` on every mouse release, key release and scroll; Swing results arriving through `enqueue` call it through `status` or `sceneChanged`. 0.4 seconds after the last activity, the workspace takes a snapshot, and `UndoHistory` keeps it as a step if it differs from the last one. A slider drag or a typed word therefore becomes one step. Undo first records anything still waiting, so a change made just before Ctrl+Z is not lost.
+- A snapshot is the scene as `scene.json` text (`SceneSession.capture`, then `SceneJson.snapshot`), without the save time and with the camera's position and direction left out: looking around is not an edit. Lens, exposure, white balance, tone, crop, grid, tripod lock, effects and saved views are included.
+- `Shortcuts` calls `Workspace.noteActivity()` on every mouse release and key release; Swing results arriving through `enqueue` call it through `status` or `sceneChanged`. 0.4 seconds after the last activity, the workspace takes a snapshot, and `UndoHistory` keeps it as a step if it differs from the last one. A slider drag or a typed word therefore becomes one step. Undo first records anything still waiting, so a change made just before Ctrl+Z is not lost.
 - `UndoHistory` holds up to 100 steps. A new step clears redo; opening a scene or starting a new one clears both.
 - `SceneSession.restore` puts a snapshot back. Unlike opening a scene, it keeps the camera where it is and only rebuilds what differs: if the same objects and lights are there in the same order, it just moves and adjusts them, so undoing a slider does not load every model again. Added, removed or reordered items rebuild that list; the 3D set is rebuilt only when it changed; imported backdrops stay in the library. The selection is kept by its position in the list.
 - Showing or hiding the light shapes is a view setting and is not part of undo.
@@ -78,7 +87,7 @@ Undo works on snapshots, not on a list of commands, so every change is covered w
 
 1. Shadows first (they belong to the scene).
 2. The visible effect layers, from the bottom of the stack to the top.
-3. Exposure and white balance, slotted in before the first colour look or finishing effect.
+3. Exposure, white balance and the tone sliders (one grade filter), slotted in before the first colour look or finishing effect.
 4. Edge smoothing (FXAA), slotted in before the first layer that makes its own pixel pattern. Finishing effects must come after it, or it would blur their pattern away.
 
 Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDefs/Effects/Effect.frag`, via `ShaderEffectFilter`); the others use jMonkeyEngine's ready-made filters. Every layer has its own engine filter, so an effect can be stacked twice.
@@ -105,6 +114,7 @@ Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDef
 - **ColourFilter**, **Effect**, **EffectLayer**: see [Photography units](photography-units.md#colour-filters).
 - **PostProcessing**: the picture pipeline above.
 - **Quality**: Low / Medium / High preview settings.
+- **ToneControl**: the five tone sliders; `PostProcessing.setTone` passes them to the grade filter. See [Photography units](photography-units.md#tone-contrast-highlights-shadows-whites-blacks).
 - **StudioCamera**: the 3D view only uses the part of the window the docks leave free; each edge is a share from 0 to 1, and `setViewArea` must be called again after a resize. `rayThrough` gives the line from the camera through a screen point (pixels from the bottom left) for picking. The camera turns like a head: positive pan looks left, positive tilt up (radians); turning and moving do nothing while locked.
 
 ### lights
@@ -149,6 +159,7 @@ Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDef
 - **ColourWheel**: opens in a popup beside a dock, level with its row but never off the bottom of the window. The callback gets the same colour object on every step, so callers must copy it.
 - **ScrollingList**: Lemur has no scrolling list, so this builds one from a column of rows and a slider. Lemur sends a mouse event to the nearest listening part, and buttons listen, so the list's wheel and drag listener is added to every listening part inside it.
 - **Scrubber**: a value set elsewhere is shown without being reported back as a change.
+- **ScrollingPage**, **PopupLayer**: see Scrolling dock pages above.
 - **Widgets**: shared cards, icon buttons, rows, colour chips, option switches and `showDialog`.
 - **LaunchWindow**: the Swing launcher. **LaunchTile** is a self-painted card whose picture is cover-cropped (plain grey without one). **PillButton** is a self-painted rounded button (PRIMARY, SOFT, CHOSEN, QUIET). **RoundedPanel** paints rounded white cards. **SlimScrollBarUI** is a thin handle-only scroll bar. **Logo** loads `Branding/logo.png` and supplies window and taskbar icon sizes.
 - **FileDialogs**: see Threads.

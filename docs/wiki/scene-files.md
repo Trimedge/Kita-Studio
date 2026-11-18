@@ -65,6 +65,11 @@ Paths are kept relative to the model's folder. Files outside that folder (paths 
     "locked": false,
     "exposure": 0,
     "whiteBalance": 5500,
+    "contrast": 0,
+    "highlights": 0,
+    "shadows": 0,
+    "whites": 0,
+    "blacks": 0,
     "aspect": "WIDE",
     "aspectWidth": 16,
     "aspectHeight": 9,
@@ -113,6 +118,7 @@ Paths are kept relative to the model's folder. Files outside that folder (paths 
 | `locked` | Tripod lock. |
 | `exposure` | Stops. |
 | `whiteBalance` | Kelvin. |
+| `contrast`, `highlights`, `shadows`, `whites`, `blacks` | The tone sliders, -100 to +100. Missing in scenes saved before they existed, which open with all of them at 0. |
 | `aspect` | A crop preset's name (`FREE`, `SQUARE`, `PORTRAIT`, `CLASSIC`, `FOUR_THIRDS`, `STORY`, `WIDE`, `CINEMA`) or `CUSTOM`. |
 | `aspectWidth`, `aspectHeight` | The crop's width and height. Only read back when `aspect` is `CUSTOM`; presets are found by name. |
 | `thirds` | Whether the rule-of-thirds grid is shown. |

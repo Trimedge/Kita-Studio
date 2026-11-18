@@ -26,6 +26,16 @@ White balance works as on a real camera: set it to the colour of the light (in K
 
 In maths: the picture is divided by the colour of the light it is set for, then scaled back to the same overall brightness, so white balance only changes the tint, not the exposure.
 
+## Tone (Contrast, Highlights, Shadows, Whites, Blacks)
+
+The Tone card on the Camera tab has the five sliders of Lightroom's Light panel, each from -100 to +100; 0 leaves the picture alone. They are finishing touches: the light itself should do the real work.
+
+- **Contrast**: above zero, an S-curve darkens the darks and brightens the brights; below zero, everything moves gently towards middle grey.
+- **Highlights** and **Shadows**: brighten or darken the bright and dark middle tones (strongest at two thirds and one third of the way up), without moving pure black or pure white. Highlights down and Shadows up is the classic way to soften a harsh shot.
+- **Whites** and **Blacks**: move the ends of the scale. Whites up makes more of the picture pure white; Blacks down makes more of it pure black.
+
+How it is done: after exposure and white balance, in the same pass (`Effect.frag`, mode 0). The picture there is linear light, so each pixel's brightness is converted to the eye's scale (gamma 2.2), the curves are applied, and the colour is scaled by the change, so tints stay as they were. Near black, where there is nothing to scale, the change is added instead. While every slider is at zero the step is skipped.
+
 ## Focal length (millimetres)
 
 The lens is set in millimetres, from 14 mm (wide angle, sees more) to 200 mm (telephoto, zooms in); the default is 50 mm. The camera acts like a full-frame camera with a 24 mm tall sensor: the viewing angle is `2 x atan(24 / (2 x focal length))`.

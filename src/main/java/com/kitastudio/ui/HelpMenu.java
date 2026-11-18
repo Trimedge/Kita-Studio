@@ -97,7 +97,7 @@ final class HelpMenu {
             control(dialog, "W A S D", "Move the camera");
             control(dialog, "Q / Z", "Move up / down");
             control(dialog, "J L I K U O", "Move the selected light");
-            control(dialog, "Mouse wheel on a list", "Scroll it");
+            control(dialog, "Mouse wheel on a list or page", "Scroll it");
             control(dialog, "Double-click a slider", "Reset it");
             text(dialog, "More keys: Help, then Keyboard shortcuts (F1).");
         });

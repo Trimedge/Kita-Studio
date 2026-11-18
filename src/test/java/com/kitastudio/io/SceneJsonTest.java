@@ -36,6 +36,27 @@ class SceneJsonTest {
     }
 
     @Test
+    void keepsToneAndOpensOlderScenesUntoned() throws IOException {
+        SceneData scene = new SceneData();
+        scene.contrast = 25;
+        scene.highlights = -40;
+        scene.shadows = 30;
+        scene.whites = 10;
+        scene.blacks = -15;
+
+        SceneData back = read(SceneJson.write(scene));
+
+        assertEquals(25f, back.contrast);
+        assertEquals(-40f, back.highlights);
+        assertEquals(30f, back.shadows);
+        assertEquals(10f, back.whites);
+        assertEquals(-15f, back.blacks);
+        SceneData old = read("{\"camera\": {\"exposure\": 1}}");
+        assertEquals(0f, old.contrast);
+        assertEquals(0f, old.blacks);
+    }
+
+    @Test
     void keepsSavedViews() throws IOException {
         SceneData scene = new SceneData();
         SceneData.ViewItem view = new SceneData.ViewItem();

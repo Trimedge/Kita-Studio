@@ -45,6 +45,11 @@ public final class SceneJson {
         json.append("    \"locked\": ").append(scene.locked).append(",\n");
         json.append("    \"exposure\": ").append(number(scene.exposure)).append(",\n");
         json.append("    \"whiteBalance\": ").append(number(scene.whiteBalance)).append(",\n");
+        json.append("    \"contrast\": ").append(number(scene.contrast)).append(",\n");
+        json.append("    \"highlights\": ").append(number(scene.highlights)).append(",\n");
+        json.append("    \"shadows\": ").append(number(scene.shadows)).append(",\n");
+        json.append("    \"whites\": ").append(number(scene.whites)).append(",\n");
+        json.append("    \"blacks\": ").append(number(scene.blacks)).append(",\n");
         json.append("    \"aspect\": ").append(text(scene.aspect)).append(",\n");
         json.append("    \"aspectWidth\": ").append(number(scene.aspectWidth)).append(",\n");
         json.append("    \"aspectHeight\": ").append(number(scene.aspectHeight)).append(",\n");
@@ -140,6 +145,12 @@ public final class SceneJson {
             scene.locked = flag(camera, "locked", false);
             scene.exposure = number(camera, "exposure", 0);
             scene.whiteBalance = number(camera, "whiteBalance", scene.whiteBalance);
+            // Scenes saved before the tone sliders existed open with all of them at zero.
+            scene.contrast = number(camera, "contrast", 0);
+            scene.highlights = number(camera, "highlights", 0);
+            scene.shadows = number(camera, "shadows", 0);
+            scene.whites = number(camera, "whites", 0);
+            scene.blacks = number(camera, "blacks", 0);
             scene.aspect = text(camera, "aspect", scene.aspect);
             scene.aspectWidth = number(camera, "aspectWidth", 0);
             scene.aspectHeight = number(camera, "aspectHeight", 0);

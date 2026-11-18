@@ -48,8 +48,8 @@ From left to right:
 | J / L | Circle the selected light left / right |
 | I / K | Move the selected light closer / farther |
 | U / O | Raise / lower the selected light |
-| Mouse wheel over a list | Scroll it |
-| Drag, scroll or double-click a slider | Change it; double-click resets it |
+| Mouse wheel over a list or the right dock's page | Scroll it |
+| Drag or double-click a slider | Change it; double-click resets it |
 
 - The mouse wheel does not zoom the camera: zoom belongs to the focal length slider on the Camera tab.
 - When the tripod is **Locked** (Camera tab), the keys and mouse cannot move or turn the camera, like a camera on a tripod. The focal length can still change, as you can zoom a lens on a tripod.
@@ -76,7 +76,7 @@ Ctrl is Cmd on a Mac. Shortcuts do nothing while you type in a text box. Help, t
 | 1 to 9 | Jump to saved view 1 to 9 |
 | F1 | This list |
 
-Undo and redo (also the arrow buttons next to Save) cover changes to the scene: objects, lights, backdrop, set, lens, exposure, crop, effects and saved views. Looking around with the camera is not undone. Each pause counts as one step, so a whole slider drag undoes at once. Opening a scene or starting a new one clears the history.
+Undo and redo (also the arrow buttons next to Save) cover changes to the scene: objects, lights, backdrop, set, lens, exposure, tone, crop, effects and saved views. Looking around with the camera is not undone. Each pause counts as one step, so a whole slider drag undoes at once. Opening a scene or starting a new one clears the history.
 
 ### How dragging feels
 
@@ -84,7 +84,9 @@ Objects slide across the floor under the pointer. Lights move the way a photogra
 
 ### Sliders
 
-Sliders (scrubbers) show the name and value on one line and a wide bar below. Click anywhere on the bar to jump there, drag to adjust, use the mouse wheel to nudge, double-click to reset, or use the - and + buttons for one step. Values snap to whole steps.
+Sliders (scrubbers) show the name and value on one line and a wide bar below. Click anywhere on the bar to jump there, drag to adjust, double-click to reset, or use the - and + buttons for one step. Values snap to whole steps. The mouse wheel never changes a slider: it scrolls the page, so a slider passing under the pointer is left alone.
+
+When the right dock's page (Properties, Camera or Effects) is taller than the space under the tabs, it scrolls: use the mouse wheel over it, or drag the purple handle at its right edge.
 
 ## Library (left dock)
 
@@ -108,7 +110,7 @@ Sliders (scrubbers) show the name and value on one line and a wide bar below. Cl
 At the top is everything in the scene (objects first, then lights), like a layers panel: the selected item is purple, arrows move it within its group, and a bin removes it. Below are three tabs:
 
 - **Properties** of the selected item: left/right, front/back, turn and size for an object (text also gets its words and colour); power, colour, angle, height, distance and size for a light.
-- **Camera**: focal length, exposure, white balance, the tripod lock and saved views.
+- **Camera**: focal length, exposure, white balance, the Tone sliders (Contrast, Highlights, Shadows, Whites, Blacks, as in Lightroom; see [Photography units](photography-units.md#tone-contrast-highlights-shadows-whites-blacks)), the tripod lock and saved views.
 - **Effects**: the effect stack.
 
 ### Saved views

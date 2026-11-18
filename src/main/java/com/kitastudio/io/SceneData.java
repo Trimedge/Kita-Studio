@@ -62,6 +62,12 @@ public class SceneData {
     public boolean locked;
     public float exposure;
     public float whiteBalance = 5500;
+    // The tone sliders, each from -100 to +100.
+    public float contrast;
+    public float highlights;
+    public float shadows;
+    public float whites;
+    public float blacks;
     // A preset's name ("WIDE"), or "CUSTOM".
     public String aspect = "FREE";
     // The crop's width and height; only read back when aspect is "CUSTOM" (presets are found by name).

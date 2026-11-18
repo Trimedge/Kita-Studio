@@ -9,7 +9,7 @@ MaterialDef KitaEffect {
         Int NumSamplesDepth
         Texture2D Texture
 
-        // 0 = colour grade (exposure and white balance), 1 = dither, 2 = film grain, 3 = vignette,
+        // 0 = colour grade (exposure, white balance and tone), 1 = dither, 2 = film grain, 3 = vignette,
         // 4 = black and white, 5 = sepia, 6 = chromatic aberration, 7 = pixelate, 8 = halftone, 9 = scanlines,
         // 10 = colour filter
         Int Mode
@@ -19,6 +19,9 @@ MaterialDef KitaEffect {
         Vector2 Resolution
         // Colour multiplier: exposure and white balance for the grade, the filter's colour for mode 10.
         Vector3 ColorScale : 1.0 1.0 1.0
+        // Colour grade only, each from -1 to 1: contrast, highlights, shadows, whites; and blacks.
+        Vector4 Tone : 0.0 0.0 0.0 0.0
+        Float Blacks : 0.0
     }
 
     Technique {

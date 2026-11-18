@@ -4,6 +4,7 @@ import com.jme3.app.Application;
 import com.jme3.app.SimpleApplication;
 import com.jme3.app.state.BaseAppState;
 import com.jme3.math.Vector3f;
+import com.jme3.renderer.RenderManager;
 import com.jme3.scene.Node;
 import com.jme3.system.AppSettings;
 import com.kitastudio.camera.AspectRatio;
@@ -129,6 +130,7 @@ public class Workspace extends BaseAppState {
     // Seconds until undo records the latest change; negative when nothing is waiting.
     private float historyCountdown = -1f;
     private HelpMenu helpMenu;
+    private PopupLayer popupLayer;
     // The picture shape a new scene starts with, when no scene is opened.
     private final AspectRatio startAspect;
 
@@ -176,6 +178,8 @@ public class Workspace extends BaseAppState {
         rail = library.buildRail();
         inspector = new InspectorDock(this);
         inspectorRail = inspector.buildRail();
+        // After the inspector's scrolling page, so menus and windows draw above it.
+        popupLayer = new PopupLayer(app);
         for (Panel panel : allPanels()) {
             // Clicks on any dock or bar stop there, so they never turn the camera behind it.
             MouseEventControl.addListenersToSpatial(panel, new DefaultMouseListener());
@@ -795,9 +799,10 @@ public class Workspace extends BaseAppState {
             lastHeight = height;
             layout();
         }
-        inspector.update();
+        inspector.update(tpf);
         library.update();
         exportDialog.update();
+        popupLayer.update(tpf);
         if (historyCountdown >= 0f) {
             historyCountdown -= tpf;
             if (historyCountdown < 0f) {
@@ -882,6 +887,13 @@ public class Workspace extends BaseAppState {
         for (Panel panel : allPanels()) {
             panel.removeFromParent();
         }
+    }
+
+    // Views besides the engine's own need their pieces placed by hand before drawing.
+    @Override
+    public void render(RenderManager renderManager) {
+        inspector.render();
+        popupLayer.render();
     }
 
     @Override

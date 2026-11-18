@@ -4,6 +4,7 @@ import com.jme3.asset.AssetManager;
 import com.jme3.material.Material;
 import com.jme3.math.Vector2f;
 import com.jme3.math.Vector3f;
+import com.jme3.math.Vector4f;
 import com.jme3.post.Filter;
 import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.ViewPort;
@@ -17,6 +18,9 @@ class ShaderEffectFilter extends Filter {
     private final int mode;
     private float strength = 0.5f;
     private final Vector3f colorScale = new Vector3f(1, 1, 1);
+    // Colour grade only: contrast, highlights, shadows, whites (x, y, z, w) and blacks, each from -1 to 1.
+    private final Vector4f tone = new Vector4f();
+    private float blacks;
     private Material material;
 
     ShaderEffectFilter(String name, int mode) {
@@ -39,6 +43,16 @@ class ShaderEffectFilter extends Filter {
         }
     }
 
+    /** Only used by the colour grade (mode 0): the tone sliders, each from -1 to 1. */
+    void setTone(float contrast, float highlights, float shadows, float whites, float blacks) {
+        tone.set(contrast, highlights, shadows, whites);
+        this.blacks = blacks;
+        if (material != null) {
+            material.setVector4("Tone", tone);
+            material.setFloat("Blacks", blacks);
+        }
+    }
+
     // Called by the engine when the filter is added and whenever the picture changes size.
     @Override
     protected void initFilter(AssetManager assetManager, RenderManager renderManager, ViewPort viewPort,
@@ -47,6 +61,8 @@ class ShaderEffectFilter extends Filter {
         material.setInt("Mode", mode);
         material.setFloat("Strength", strength);
         material.setVector3("ColorScale", colorScale);
+        material.setVector4("Tone", tone);
+        material.setFloat("Blacks", blacks);
         material.setVector2("Resolution", new Vector2f(width, height));
     }
 
