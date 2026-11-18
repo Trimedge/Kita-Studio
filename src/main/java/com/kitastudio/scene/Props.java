@@ -152,6 +152,11 @@ public class Props {
         return pickDistance;
     }
 
+    /** The middle of the prop's shape in the scene, written into {@code store}; for focusing the camera on it. */
+    public Vector3f centreOf(Prop prop, Vector3f store) {
+        return store.set(prop.holder.getWorldBound().getCenter());
+    }
+
     /**
      * Where {@code ray} meets the floor, written into {@code store}. Returns false when the ray points
      * at or above the horizon and never reaches the floor.

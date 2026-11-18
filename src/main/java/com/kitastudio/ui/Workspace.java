@@ -3,6 +3,7 @@ package com.kitastudio.ui;
 import com.jme3.app.Application;
 import com.jme3.app.SimpleApplication;
 import com.jme3.app.state.BaseAppState;
+import com.jme3.math.Ray;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.RenderManager;
 import com.jme3.scene.Node;
@@ -50,6 +51,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -680,6 +682,27 @@ public class Workspace extends BaseAppState {
         setAspect(view.getAspect());
         inspector.refresh();
         status("View \u201C" + view.getName() + "\u201D");
+    }
+
+    /**
+     * Sets the focus distance to the selected object, as a photographer focuses on the subject: on the surface
+     * the camera sees (the face of a bust), not the middle of the object behind it.
+     */
+    void focusOnSelected() {
+        if (!(selected instanceof Prop prop)) {
+            status("Select an object to focus on it.");
+            return;
+        }
+        Vector3f target = props.centreOf(prop, new Vector3f());
+        Vector3f eye = camera.getPosition();
+        Ray ray = new Ray(eye, target.subtract(eye).normalizeLocal());
+        if (props.pick(ray) == prop) {
+            target.set(ray.getDirection()).multLocal(props.getPickDistance()).addLocal(eye);
+        }
+        camera.focusOn(target);
+        inspector.refresh();
+        // status() also counts as activity, so undo records the new focus.
+        status(String.format(Locale.ROOT, "Focused on %s, %.1f m away", prop.getName(), camera.getFocusDistance()));
     }
 
     Quality quality() {

@@ -51,6 +51,7 @@ enum Icon {
     RESET("rotate-ccw"),
     LAYERS("layers"),
     APERTURE("aperture"),
+    FOCUS("focus"),
     WAND("wand-sparkles"),
     MONITOR("monitor"),
     CROP("crop"),

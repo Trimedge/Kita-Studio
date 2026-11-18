@@ -22,6 +22,7 @@ import com.simsilica.lemur.event.CursorEventControl;
 import com.simsilica.lemur.event.CursorMotionEvent;
 import com.simsilica.lemur.event.DefaultCursorListener;
 import java.util.Locale;
+import java.util.function.DoubleFunction;
 
 /** A big slider: click or drag the bar, double-click to reset, - and + to step. The wheel scrolls the page instead. */
 final class Scrubber {
@@ -36,6 +37,8 @@ final class Scrubber {
     private final double step;
     private final double defaultValue;
     private final String format;
+    // Shows the value its own way instead of with the format; null to use the format.
+    private DoubleFunction<String> label;
     private final Label value;
     private final ProgressBar bar;
     // Lemur models do not call us back; changed() asks each frame whether the value moved.
@@ -104,6 +107,12 @@ final class Scrubber {
         changes.update();
     }
 
+    /** Shows the value as {@code label} gives it, for values that are not plain numbers (such as f-numbers). */
+    void setLabel(DoubleFunction<String> label) {
+        this.label = label;
+        showText(model.getValue());
+    }
+
     private void nudge(int steps) {
         set(model.getValue() + steps * step);
     }
@@ -126,7 +135,7 @@ final class Scrubber {
     }
 
     private void showText(double newValue) {
-        value.setText(String.format(Locale.ROOT, format, newValue));
+        value.setText(label != null ? label.apply(newValue) : String.format(Locale.ROOT, format, newValue));
     }
 
     // Lemur keeps sending moves while the button is held, even off the bar, so dragging past the ends works.

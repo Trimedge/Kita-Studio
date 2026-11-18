@@ -19,6 +19,8 @@ final class ShotDetails {
         List<String> lines = new ArrayList<>();
         // Locale.ROOT: always a dot as the decimal mark, whatever the computer's language.
         lines.add(String.format(Locale.ROOT, "Focal length: %.0f mm", camera.getFocalLength()));
+        lines.add(String.format(Locale.ROOT, "Aperture: %s, focused at %.1f m",
+                StudioCamera.apertureName(camera.getAperture()), camera.getFocusDistance()));
         lines.add(String.format(Locale.ROOT, "Exposure: %+.1f stops", post.getExposure()));
         lines.add(String.format(Locale.ROOT, "White balance: %.0f K", post.getWhiteBalance()));
         // Only the tone sliders that were moved, so an untouched shot stays short.

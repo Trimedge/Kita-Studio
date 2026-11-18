@@ -78,6 +78,9 @@ final class InspectorDock {
         new ColorRGBA(0.85f, 0.60f, 0.15f, 1f)};
 
     private Scrubber focalLength;
+    // Over indexes into StudioCamera.APERTURES, shown as f-numbers.
+    private Scrubber aperture;
+    private Scrubber focusDistance;
     private Scrubber exposure;
     private Scrubber whiteBalance;
     // Kept once: values() makes a new array each call, and update() runs every frame (AGENTS.md rule 3).
@@ -220,6 +223,17 @@ final class InspectorDock {
         markRail();
     }
 
+    // The aperture slider's position for an f-number: the nearest of the lens's third stops.
+    private static int apertureIndex(float fNumber) {
+        int nearest = 0;
+        for (int i = 1; i < StudioCamera.APERTURES.length; i++) {
+            if (Math.abs(StudioCamera.APERTURES[i] - fNumber) < Math.abs(StudioCamera.APERTURES[nearest] - fNumber)) {
+                nearest = i;
+            }
+        }
+        return nearest;
+    }
+
     private void buildProperties() {
         propertiesPage.clearChildren();
         itemScrubbers.clear();
@@ -302,14 +316,25 @@ final class InspectorDock {
         StudioCamera camera = workspace.camera;
         PostProcessing post = workspace.post;
 
-        Container lens = Widgets.card(page, "Lens and exposure");
+        Container lens = Widgets.card(page, "Lens");
         focalLength = new Scrubber(lens, "Focal length", "%.0f mm", StudioCamera.MIN_FOCAL_LENGTH,
                 StudioCamera.MAX_FOCAL_LENGTH, StudioCamera.DEFAULT_FOCAL_LENGTH, 1);
         focalLength.show(camera.getFocalLength());
-        exposure = new Scrubber(lens, "Exposure", "%+.1f EV", -3, 3, 0, 0.1);
-        whiteBalance = new Scrubber(lens, "White balance", "%.0f K", 2500, 10000,
+        aperture = new Scrubber(lens, "Aperture", "%.0f", 0, StudioCamera.APERTURES.length - 1,
+                apertureIndex(StudioCamera.DEFAULT_APERTURE), 1);
+        aperture.setLabel(index -> StudioCamera.apertureName(StudioCamera.APERTURES[(int) Math.round(index)]));
+        aperture.show(apertureIndex(camera.getAperture()));
+        focusDistance = scrubber(lens, "Focus distance", "%.1f m", StudioCamera.MIN_FOCUS_DISTANCE,
+                StudioCamera.MAX_FOCUS_DISTANCE, StudioCamera.DEFAULT_FOCUS_DISTANCE, 0.1, camera.getFocusDistance());
+        Button focus = lens.addChild(Widgets.button(Icon.FOCUS, "Focus on selected", StudioStyle.CHOICE));
+        focus.addClickCommands(source -> workspace.focusOnSelected());
+        Widgets.hint(lens, "Low f-numbers blur more beyond the focus");
+
+        Container exposureCard = Widgets.card(page, "Exposure");
+        exposure = new Scrubber(exposureCard, "Exposure", "%+.1f EV", -3, 3, 0, 0.1);
+        whiteBalance = new Scrubber(exposureCard, "White balance", "%.0f K", 2500, 10000,
                 PostProcessing.DEFAULT_WHITE_BALANCE, 100);
-        Widgets.hint(lens, "Set to the lights' Kelvin for true white");
+        Widgets.hint(exposureCard, "Set to the lights' Kelvin for true white");
 
         // After exposure, as in a photo editor: these shape the brightness the lights made.
         Container toneCard = Widgets.card(page, "Tone");
@@ -377,6 +402,8 @@ final class InspectorDock {
     /** Shows the camera and effect settings as they are now, for example after opening a saved scene. */
     void refresh() {
         focalLength.show(workspace.camera.getFocalLength());
+        aperture.show(apertureIndex(workspace.camera.getAperture()));
+        focusDistance.show(workspace.camera.getFocusDistance());
         exposure.show(workspace.post.getExposure());
         whiteBalance.show(workspace.post.getWhiteBalance());
         for (ToneControl control : TONES) {
@@ -536,6 +563,12 @@ final class InspectorDock {
 
         if (focalLength.changed()) {
             workspace.camera.setFocalLength(focalLength.value());
+        }
+        if (aperture.changed()) {
+            workspace.camera.setAperture(StudioCamera.APERTURES[Math.round(aperture.value())]);
+        }
+        if (focusDistance.changed()) {
+            workspace.camera.setFocusDistance(focusDistance.value());
         }
         if (exposure.changed()) {
             workspace.post.setExposure(exposure.value());
