@@ -1,6 +1,8 @@
 package com.kitastudio.ui;
 
 import com.jme3.system.AppSettings;
+import com.jme3.system.JmeVersion;
+import com.kitastudio.AppInfo;
 import com.kitastudio.camera.AspectRatio;
 import com.kitastudio.camera.Quality;
 import com.kitastudio.io.SceneFile;
@@ -10,6 +12,7 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -20,6 +23,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.net.URI;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -61,6 +65,7 @@ public final class LaunchWindow {
 
     private static final String HOME_PAGE = "home";
     private static final String SETTINGS_PAGE = "settings";
+    private static final String ABOUT_PAGE = "about";
 
     /** The window settings, a scene to open (null for a new scene), and a new scene's picture shape. */
     public record Launch(AppSettings settings, File scene, AspectRatio aspect) {
@@ -107,6 +112,7 @@ public final class LaunchWindow {
         pageArea.setOpaque(false);
         pageArea.add(scrolling(buildHomePage()), HOME_PAGE);
         pageArea.add(scrolling(buildSettingsPage()), SETTINGS_PAGE);
+        pageArea.add(scrolling(buildAboutPage()), ABOUT_PAGE);
 
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(LaunchStyle.CANVAS);
@@ -151,11 +157,16 @@ public final class LaunchWindow {
 
         PillButton home = fullWidth(new PillButton("Home", PillButton.Look.CHOSEN));
         PillButton settingsLink = fullWidth(new PillButton("Settings", PillButton.Look.QUIET));
-        home.addActionListener(event -> showPage(HOME_PAGE, home, settingsLink));
-        settingsLink.addActionListener(event -> showPage(SETTINGS_PAGE, settingsLink, home));
+        PillButton about = fullWidth(new PillButton("About", PillButton.Look.QUIET));
+        PillButton[] links = {home, settingsLink, about};
+        home.addActionListener(event -> showPage(HOME_PAGE, home, links));
+        settingsLink.addActionListener(event -> showPage(SETTINGS_PAGE, settingsLink, links));
+        about.addActionListener(event -> showPage(ABOUT_PAGE, about, links));
         sidebar.add(home);
         sidebar.add(Box.createVerticalStrut(4));
         sidebar.add(settingsLink);
+        sidebar.add(Box.createVerticalStrut(4));
+        sidebar.add(about);
 
         sidebar.add(Box.createVerticalGlue());
         PillButton quit = fullWidth(new PillButton("Quit", PillButton.Look.QUIET));
@@ -170,10 +181,11 @@ public final class LaunchWindow {
         return sidebar;
     }
 
-    private void showPage(String page, PillButton picked, PillButton other) {
+    private void showPage(String page, PillButton picked, PillButton[] links) {
         pages.show(pageArea, page);
-        picked.setLook(PillButton.Look.CHOSEN);
-        other.setLook(PillButton.Look.QUIET);
+        for (PillButton link : links) {
+            link.setLook(link == picked ? PillButton.Look.CHOSEN : PillButton.Look.QUIET);
+        }
     }
 
     private JComponent buildHomePage() {
@@ -366,6 +378,68 @@ public final class LaunchWindow {
         card.setMaximumSize(new Dimension(560, card.getPreferredSize().height));
         page.add(card);
         return page;
+    }
+
+    private JComponent buildAboutPage() {
+        JPanel page = verticalPanel(null);
+        JLabel name = label(AppInfo.NAME, LaunchStyle.medium(24f), LaunchStyle.INK);
+        name.setIcon(new ImageIcon(Logo.at(48)));
+        name.setIconTextGap(14);
+        page.add(name);
+        page.add(Box.createVerticalStrut(4));
+        page.add(label("Version " + AppInfo.VERSION, LaunchStyle.regular(14f), LaunchStyle.MUTED));
+        page.add(Box.createVerticalStrut(28));
+
+        JPanel card = verticalPanel(LaunchStyle.CARD);
+        card.add(label(AppInfo.DESCRIPTION, LaunchStyle.regular(13f), LaunchStyle.INK));
+        card.add(Box.createVerticalStrut(6));
+        card.add(label(JmeVersion.FULL_NAME + " \u00B7 Java " + System.getProperty("java.version"),
+                LaunchStyle.regular(12f), LaunchStyle.MUTED));
+        card.add(Box.createVerticalStrut(14));
+        JLabel status = label(" ", LaunchStyle.regular(12f), LaunchStyle.MUTED);
+        PillButton project = new PillButton("Project page", PillButton.Look.SOFT);
+        project.setAlignmentX(Component.LEFT_ALIGNMENT);
+        project.addActionListener(event -> openProjectPage(status));
+        card.add(project);
+        card.add(Box.createVerticalStrut(4));
+        card.add(status);
+        card.setMaximumSize(new Dimension(560, card.getPreferredSize().height));
+        page.add(card);
+        page.add(Box.createVerticalStrut(28));
+
+        page.add(label("Credits", LaunchStyle.medium(15f), LaunchStyle.INK));
+        page.add(Box.createVerticalStrut(4));
+        page.add(label(AppInfo.NAME + " is built on free and open work by others. Thank you.",
+                LaunchStyle.regular(13f), LaunchStyle.MUTED));
+        page.add(Box.createVerticalStrut(10));
+        JPanel credits = verticalPanel(LaunchStyle.CARD);
+        for (AppInfo.Credit credit : AppInfo.CREDITS) {
+            credits.add(label(credit.name(), LaunchStyle.medium(13f), LaunchStyle.INK));
+            credits.add(label(credit.use(), LaunchStyle.regular(12f), LaunchStyle.MUTED));
+            credits.add(Box.createVerticalStrut(8));
+        }
+        credits.setMaximumSize(new Dimension(560, credits.getPreferredSize().height));
+        page.add(credits);
+        return page;
+    }
+
+    // Starting a browser can block, so it runs on its own thread; the message comes back on Swing's thread.
+    private static void openProjectPage(JLabel status) {
+        status.setText("Opening your browser\u2026");
+        Thread opener = new Thread(() -> {
+            String message;
+            try {
+                Desktop.getDesktop().browse(URI.create(AppInfo.REPOSITORY_URL));
+                message = "Opened in your browser.";
+            } catch (Exception e) {
+                // Some Linux setups have no browser Java can start.
+                message = "Could not open a browser. Visit " + AppInfo.REPOSITORY_URL;
+            }
+            String shown = message;
+            SwingUtilities.invokeLater(() -> status.setText(shown));
+        }, "OpenBrowser");
+        opener.setDaemon(true);
+        opener.start();
     }
 
     // A group of buttons where exactly one is picked, shown in purple; columns sets how many per row.

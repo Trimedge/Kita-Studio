@@ -129,12 +129,9 @@ final class HelpMenu {
         Widgets.showDialog("Credits", DIALOG_WIDTH, dialog -> {
             text(dialog, AppInfo.NAME + " is built on free and open work by others. Thank you.");
             heading(dialog, "Made with");
-            control(dialog, "jMonkeyEngine", "3D engine \u00B7 BSD 3-Clause");
-            control(dialog, "Lemur", "Interface toolkit \u00B7 BSD 3-Clause");
-            control(dialog, "FlatLaf", "Look of the launch and file windows \u00B7 Apache 2.0");
-            control(dialog, "Lucide", "Icons \u00B7 ISC");
-            control(dialog, "Inter", "Typeface by Rasmus Andersson \u00B7 SIL OFL 1.1");
-            control(dialog, "Poly Haven", "Models and backdrops \u00B7 CC0");
+            for (AppInfo.Credit credit : AppInfo.CREDITS) {
+                control(dialog, credit.name(), credit.use());
+            }
         });
     }
 
@@ -146,7 +143,7 @@ final class HelpMenu {
             mark.setMargin(12f, 0f);
             name.setIcon(mark);
             text(dialog, "Version " + AppInfo.VERSION);
-            text(dialog, "A virtual photo studio: light, frame and export a shot with real photography controls.");
+            text(dialog, AppInfo.DESCRIPTION);
             text(dialog, JmeVersion.FULL_NAME + " \u00B7 Java " + System.getProperty("java.version"));
 
             Container buttons = dialog.addChild(Widgets.evenRow());
