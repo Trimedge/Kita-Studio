@@ -1,7 +1,9 @@
 package com.kitastudio.ui;
 
 import com.jme3.input.InputManager;
+import com.jme3.input.KeyInput;
 import com.jme3.input.MouseInput;
+import com.jme3.input.event.KeyInputEvent;
 import com.jme3.input.event.MouseButtonEvent;
 import com.jme3.input.event.MouseMotionEvent;
 import com.jme3.math.FastMath;
@@ -13,8 +15,9 @@ import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.event.DefaultRawInputListener;
 
 /**
- * Mouse work in the 3D view: left-drag moves an object or light, right-drag looks around. Consumes what it
- * handles, so the camera and the interface leave it alone.
+ * Mouse work in the 3D view: left-drag moves an object or light (Shift + drag lifts an object), right-drag looks
+ * around, or circles the selected object when orbiting is on, where the wheel also moves closer or farther.
+ * Consumes what it handles, so the camera and the interface leave it alone.
  */
 final class ViewDragging extends DefaultRawInputListener {
 
@@ -23,21 +26,43 @@ final class ViewDragging extends DefaultRawInputListener {
     private static final float METRES_PER_PIXEL = 0.012f;
     // How far the camera turns for each pixel the mouse moves, in radians; the engine's fly camera speed.
     private static final float LOOK_PER_PIXEL = 1f / 1024f;
+    // How far the camera circles an object for each pixel, in radians (about a third of a degree).
+    private static final float ORBIT_PER_PIXEL = 0.006f;
+    // The engine counts 120 for each click of the mouse wheel.
+    private static final float WHEEL_UNITS_PER_CLICK = 120f;
 
     private final Workspace workspace;
     // Reused on every mouse move while dragging (AGENTS.md rule 3: no new objects per frame).
     private final Ray ray = new Ray();
     private final Vector3f point = new Vector3f();
+    // Orbiting: the middle of the object the camera circles. Lifting: the level direction the lift plane faces.
+    private final Vector3f orbitTarget = new Vector3f();
+    private final Vector3f liftFacing = new Vector3f();
+    // Axis drags: the object's place and the gizmo's middle when the drag started.
+    private final Vector3f axisOrigin = new Vector3f();
+    private final Vector3f startPlace = new Vector3f();
+    private final Vector3f scratch = new Vector3f();
 
     // What is being dragged: an object or a light, or neither.
     private Prop draggedProp;
     private StudioLight draggedLight;
     // True while the right button is held to look around.
     private boolean looking;
+    // While looking: whether the camera circles the selected object instead of turning on the spot.
+    private boolean orbiting;
+    // Whether Shift is held, and whether the dragged object is being lifted rather than slid.
+    private boolean shift;
+    private boolean lifting;
+    // The gizmo axis an object is being dragged along (MoveGizmo.X, Y or Z), or -1 for a free drag.
+    private int dragAxis = -1;
+    // Where along that axis the pointer was when the drag started, in metres from axisOrigin.
+    private float axisStart;
     // Whether the interface took mouse clicks before a drag paused it, to put back afterwards.
     private boolean interfaceWasOn;
-    // For objects: offset from the floor point under the mouse, so the object does not jump when the drag starts.
+    // For objects: offset from the point under the mouse, so the object does not jump when a drag starts or
+    // switches between sliding and lifting.
     private float offsetX;
+    private float offsetY;
     private float offsetZ;
     // For lights: where the mouse was last time, to measure how far it moved.
     private int lastX;
@@ -95,6 +120,7 @@ final class ViewDragging extends DefaultRawInputListener {
         Object finished = draggedProp != null ? draggedProp : draggedLight;
         draggedProp = null;
         draggedLight = null;
+        dragAxis = -1;
         resumeInterface();
         // The sliders show the old position while dragging; show the new one now.
         workspace.select(finished);
@@ -112,13 +138,29 @@ final class ViewDragging extends DefaultRawInputListener {
             event.setConsumed();
             pauseInterface();
             looking = true;
+            orbiting = workspace.orbitTarget(orbitTarget);
             workspace.getApplication().getInputManager().setCursorVisible(false);
+        }
+    }
+
+    @Override
+    public void onKeyEvent(KeyInputEvent event) {
+        if (event.getKeyCode() == KeyInput.KEY_LSHIFT || event.getKeyCode() == KeyInput.KEY_RSHIFT) {
+            shift = event.isPressed();
         }
     }
 
     // Picks whatever is nearest under the pointer: an object or a light marker.
     private void startDrag(MouseButtonEvent event) {
         workspace.camera.rayThrough(event.getX(), event.getY(), ray);
+        // An arrow of the move gizmo comes first: it sits on top of the selected object.
+        int axis = workspace.gizmo().axisAt(event.getX(), event.getY());
+        if (axis >= 0 && workspace.selected() instanceof Prop selectedProp && startAxisDrag(selectedProp, axis)) {
+            event.setConsumed();
+            pauseInterface();
+            draggedProp = selectedProp;
+            return;
+        }
         Prop prop = workspace.props.pick(ray);
         StudioLight light = workspace.lights.pick(ray);
         if (light != null && (prop == null || workspace.lights.getPickDistance() < workspace.props.getPickDistance())) {
@@ -137,22 +179,60 @@ final class ViewDragging extends DefaultRawInputListener {
         event.setConsumed();
         pauseInterface();
         draggedProp = prop;
-        if (workspace.props.pointOnFloor(ray, point)) {
+        anchor(prop, shift);
+        workspace.select(prop);
+    }
+
+    // Starts sliding (on the level the object stands at) or lifting (on an upright plane facing the camera) from
+    // where the pointer is now, so the object does not jump.
+    private void anchor(Prop prop, boolean lift) {
+        lifting = lift;
+        liftFacing.set(ray.getDirection().x, 0f, ray.getDirection().z);
+        if (lifting) {
+            offsetY = heightUnderPointer(prop) == null ? 0f : prop.getY() - point.y;
+        } else if (workspace.props.pointAtHeight(ray, prop.getY(), point)) {
             offsetX = prop.getX() - point.x;
             offsetZ = prop.getZ() - point.z;
         } else {
             offsetX = 0;
             offsetZ = 0;
         }
-        workspace.select(prop);
+    }
+
+    // Where the pointer's ray meets the upright plane through the object that faces the camera, in {@code point};
+    // null when the ray runs along the plane.
+    private Vector3f heightUnderPointer(Prop prop) {
+        float along = ray.getDirection().dot(liftFacing);
+        if (FastMath.abs(along) < 0.0001f) {
+            return null;
+        }
+        point.set(prop.getX(), 0f, prop.getZ()).subtractLocal(ray.getOrigin());
+        float distance = point.dot(liftFacing) / along;
+        return point.set(ray.getDirection()).multLocal(distance).addLocal(ray.getOrigin());
     }
 
     @Override
     public void onMouseMotionEvent(MouseMotionEvent event) {
+        if (event.getDeltaWheel() != 0 && !isActive()) {
+            dollyTowardsSelection(event);
+            return;
+        }
+        if (!isActive()) {
+            // Shows which arrow a click would grab; over a dock the arrows are hidden behind it.
+            boolean overView = workspace.isOverView(event.getX(), event.getY());
+            workspace.gizmo().highlight(overView ? workspace.gizmo().axisAt(event.getX(), event.getY()) : -1);
+            return;
+        }
         if (looking) {
             // Uses how far the mouse moved; the hidden pointer's position can run off the window.
             event.setConsumed();
-            workspace.camera.turn(-event.getDX() * LOOK_PER_PIXEL, event.getDY() * LOOK_PER_PIXEL);
+            if (orbiting) {
+                // Like grabbing the world: drag right and the object turns right, drag down and the camera rises.
+                workspace.camera.orbit(orbitTarget, -event.getDX() * ORBIT_PER_PIXEL,
+                        -event.getDY() * ORBIT_PER_PIXEL);
+            } else {
+                workspace.camera.turn(-event.getDX() * LOOK_PER_PIXEL, event.getDY() * LOOK_PER_PIXEL);
+            }
             return;
         }
         if (draggedLight != null) {
@@ -166,12 +246,61 @@ final class ViewDragging extends DefaultRawInputListener {
             return;
         }
         event.setConsumed();
+        Prop prop = draggedProp;
         workspace.camera.rayThrough(event.getX(), event.getY(), ray);
-        // Above the horizon the pointer is not over the floor; the object waits where it is.
-        if (workspace.props.pointOnFloor(ray, point)) {
-            workspace.props.setPlacement(draggedProp, point.x + offsetX, point.z + offsetZ,
-                    draggedProp.getTurn(), draggedProp.getSize());
+        if (dragAxis >= 0) {
+            moveAlongAxis(prop);
+            return;
         }
+        if (shift != lifting) {
+            anchor(prop, shift);
+        }
+        if (lifting) {
+            if (heightUnderPointer(prop) != null) {
+                workspace.props.setPlacement(prop, prop.getX(), point.y + offsetY, prop.getZ(), prop.getTurn(),
+                        prop.getSize());
+            }
+        } else if (workspace.props.pointAtHeight(ray, prop.getY(), point)) {
+            // Beyond the horizon the pointer misses the object's level; the object waits where it is.
+            workspace.props.setPlacement(prop, point.x + offsetX, prop.getY(), point.z + offsetZ, prop.getTurn(),
+                    prop.getSize());
+        }
+    }
+
+    // The wheel over the 3D view, with orbiting on and an object selected, moves the camera closer or farther.
+    private void dollyTowardsSelection(MouseMotionEvent event) {
+        if (!workspace.isOverView(event.getX(), event.getY())
+                || GuiGlobals.getInstance().getPopupState().hasActivePopups()
+                || !workspace.orbitTarget(orbitTarget)) {
+            return;
+        }
+        event.setConsumed();
+        workspace.camera.dolly(orbitTarget, event.getDeltaWheel() / WHEEL_UNITS_PER_CLICK);
+        workspace.noteActivity();
+    }
+
+    // Starts dragging {@code prop} along one axis from where the pointer meets that axis; false when the axis
+    // points along the pointer's line of sight, where the drag could not follow the pointer.
+    private boolean startAxisDrag(Prop prop, int axis) {
+        workspace.props.centreOf(prop, axisOrigin);
+        float along = MoveGizmo.along(axis, axisOrigin, ray, scratch);
+        if (Float.isNaN(along)) {
+            return false;
+        }
+        dragAxis = axis;
+        axisStart = along;
+        startPlace.set(prop.getX(), prop.getY(), prop.getZ());
+        return true;
+    }
+
+    // Moves the object along the drag axis by as far as the pointer has moved along it since the drag started.
+    private void moveAlongAxis(Prop prop) {
+        float along = MoveGizmo.along(dragAxis, axisOrigin, ray, scratch);
+        if (Float.isNaN(along)) {
+            return;
+        }
+        scratch.set(MoveGizmo.direction(dragAxis)).multLocal(along - axisStart).addLocal(startPlace);
+        workspace.props.setPlacement(prop, scratch.x, scratch.y, scratch.z, prop.getTurn(), prop.getSize());
     }
 
     // Screen y counts up. Behind the subject the turn is flipped, so the light always goes the way the mouse does.

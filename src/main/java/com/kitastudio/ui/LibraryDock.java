@@ -454,6 +454,12 @@ final class LibraryDock {
         apply.addClickCommands(source -> workspace.applyDisplay());
         Widgets.hint(window, "You can also drag the window's edges.");
 
+        Container mouse = Widgets.card(settingsPage, "Right-drag in the view");
+        Widgets.options(Widgets.optionsTrack(mouse), new String[] {"Look around", "Orbit selected"},
+                workspace.isOrbitOn() ? 1 : 0, index -> workspace.setOrbitOn(index == 1));
+        Widgets.hint(mouse, "Orbit circles the selected object;");
+        Widgets.hint(mouse, "the wheel then moves closer or farther.");
+
         Container extras = Widgets.card(settingsPage, "Frame rate counter");
         Widgets.options(Widgets.optionsTrack(extras), new String[] {"Hidden", "Shown"}, 0,
                 index -> workspace.setFrameRateShown(index == 1));

@@ -69,6 +69,8 @@ public class Workspace extends BaseAppState {
     // Docks sit in front of the framing aids.
     private static final float DOCK_DEPTH = 10f;
     private static final float[] WHOLE_PICTURE = {0, 0, 1, 1};
+    // The name the orbit choice is stored under with the window settings, so it is kept between runs.
+    private static final String ORBIT_SETTING = "KitaOrbitSelected";
     // Undo waits this long after the last click, key or scroll, so one slider drag or typed word is one step.
     private static final float HISTORY_PAUSE = 0.4f;
     // Undo snapshots leave the camera's position out (looking around is not an edit), so it is fixed here.
@@ -96,6 +98,9 @@ public class Workspace extends BaseAppState {
     private Label title;
     private Label status;
     private FramingOverlay framing;
+    private MoveGizmo gizmo;
+    // Reused every frame for the gizmo (AGENTS.md rule 3).
+    private final Vector3f gizmoCentre = new Vector3f();
     private LibraryDock library;
     private InspectorDock inspector;
     private Container aspectSlot;
@@ -178,6 +183,7 @@ public class Workspace extends BaseAppState {
         StudioStyle.apply(app.getAssetManager());
 
         framing = new FramingOverlay(gui);
+        gizmo = new MoveGizmo(gui, app.getAssetManager(), camera);
         buildTopBar();
         buildStatusBar();
         library = new LibraryDock(this);
@@ -753,6 +759,40 @@ public class Workspace extends BaseAppState {
         return settings;
     }
 
+    /** Whether right-drag circles the selected object (and the wheel moves closer) instead of looking around. */
+    boolean isOrbitOn() {
+        return settings.getBoolean(ORBIT_SETTING);
+    }
+
+    /** Turns orbiting on or off and remembers the choice for next time. */
+    void setOrbitOn(boolean on) {
+        settings.putBoolean(ORBIT_SETTING, on);
+        SettingsStore.save(settings);
+    }
+
+    /** With orbiting on and an object selected, writes the object's middle into {@code store}; false otherwise. */
+    boolean orbitTarget(Vector3f store) {
+        if (!isOrbitOn() || !(selected instanceof Prop prop)) {
+            return false;
+        }
+        props.centreOf(prop, store);
+        return true;
+    }
+
+    /** Whether a window point (pixels from the bottom left) is over the 3D view, not a dock or bar. */
+    boolean isOverView(float x, float y) {
+        com.jme3.renderer.Camera view = getApplication().getCamera();
+        float shareX = x / view.getWidth();
+        float shareY = y / view.getHeight();
+        return shareX >= view.getViewPortLeft() && shareX <= view.getViewPortRight()
+                && shareY >= view.getViewPortBottom() && shareY <= view.getViewPortTop();
+    }
+
+    /** The move gizmo's arrows on the selected object. */
+    MoveGizmo gizmo() {
+        return gizmo;
+    }
+
     /** Applies new window settings (size, full screen, vertical sync) by restarting the display. */
     void applyDisplay() {
         SettingsStore.save(settings);
@@ -855,6 +895,8 @@ public class Workspace extends BaseAppState {
             lastHeight = height;
             layout();
         }
+        // The move gizmo follows the selected object, and the camera, every frame.
+        gizmo.update(selected instanceof Prop prop ? props.centreOf(prop, gizmoCentre) : null);
         inspector.update(tpf);
         library.update();
         exportDialog.update();
