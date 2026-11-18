@@ -28,29 +28,39 @@ import com.simsilica.lemur.text.DocumentModel;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The right dock: the scene list above the Properties, Camera and Effects tabs, with an icon rail at the edge. */
+/** The right dock: Scene (what is in the shot), Properties, Camera and Effects tabs, with an icon rail at the edge. */
 final class InspectorDock {
 
     private enum Tab {
-        PROPERTIES(Icon.SLIDERS),
-        CAMERA(Icon.APERTURE),
-        EFFECTS(Icon.WAND);
+        SCENE("In the shot", Icon.LAYERS),
+        PROPERTIES("Properties", Icon.SLIDERS),
+        CAMERA("Camera", Icon.APERTURE),
+        EFFECTS("Effects", Icon.WAND);
 
+        // Shown at the top of the dock while the tab is open.
+        final String title;
         final Icon icon;
 
-        Tab(Icon icon) {
+        Tab(String title, Icon icon) {
+            this.title = title;
             this.icon = icon;
         }
     }
 
+    private static final String[] TAB_NAMES = {"Scene", "Properties", "Camera", "Effects"};
+    // Rows the scene list shows before it scrolls.
+    private static final int SCENE_ROWS = 12;
+
     private final Workspace workspace;
     private final Container panel;
+    private final Label title;
     private final ScrollingList sceneList;
     private final Container tabs;
     private Container rail;
     // Marks where the page starts; the page itself is drawn by its own clipped view, so it can scroll.
     private final Container pageStart;
     private final ScrollingPage page;
+    private final Container scenePage = new Container();
     private final Container propertiesPage = new Container();
     private final Container cameraPage;
     private final Container effectsPage;
@@ -90,16 +100,16 @@ final class InspectorDock {
         this.workspace = workspace;
         panel = new Container(new SpringGridLayout(Axis.Y, Axis.X, FillMode.None, FillMode.Even), StudioStyle.DOCK);
         Container header = panel.addChild(Widgets.row());
-        header.addChild(new Label("Scene", StudioStyle.DOCK_TITLE));
+        title = header.addChild(new Label(Tab.PROPERTIES.title, StudioStyle.DOCK_TITLE));
         Button fold = header.addChild(Widgets.iconButton(Icon.PANEL_RIGHT_CLOSE));
         fold.addClickCommands(source -> workspace.setInspectorOpen(false));
-
-        Container sceneCard = Widgets.card(panel, "In the shot");
-        sceneList = new ScrollingList(sceneCard, 4);
 
         tabs = Widgets.optionsTrack(panel);
         pageStart = panel.addChild(new Container());
         page = new ScrollingPage(workspace.getApplication());
+        Container sceneCard = Widgets.card(scenePage, "Objects and lights");
+        sceneList = new ScrollingList(sceneCard, SCENE_ROWS);
+        Widgets.hint(sceneCard, "Click to select; arrows reorder; the bin removes");
         cameraPage = buildCamera();
         effectsPage = buildEffects();
         showTabs();
@@ -143,7 +153,8 @@ final class InspectorDock {
     void showSelection() {
         showSceneList();
         buildProperties();
-        if (workspace.selected() != null && tab != Tab.PROPERTIES) {
+        // Picking something on the Camera or Effects tab opens its properties; the Scene tab stays, for its list.
+        if (workspace.selected() != null && (tab == Tab.CAMERA || tab == Tab.EFFECTS)) {
             showTab(Tab.PROPERTIES);
             showTabs();
         }
@@ -194,13 +205,14 @@ final class InspectorDock {
     }
 
     private void showTabs() {
-        Widgets.options(tabs, new String[] {"Properties", "Camera", "Effects"}, tab.ordinal(),
-                index -> showTab(Tab.values()[index]));
+        Widgets.options(tabs, TAB_NAMES, tab.ordinal(), index -> showTab(Tab.values()[index]));
     }
 
     private void showTab(Tab newTab) {
         tab = newTab;
+        title.setText(newTab.title);
         page.show(switch (newTab) {
+            case SCENE -> scenePage;
             case PROPERTIES -> propertiesPage;
             case CAMERA -> cameraPage;
             case EFFECTS -> effectsPage;
