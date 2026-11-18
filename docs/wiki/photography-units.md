@@ -118,6 +118,23 @@ You can also type your own width and height in any units (7 and 5, or 2.39 and 1
 
 Shapes are shown with up to two decimals (2.39:1, 7:5). `AspectRatio.fit(width, height)` finds the largest rectangle of the shape that fits inside an area, centred, and returns it as x, y, width and height. How custom shapes are saved is in [Scene files](scene-files.md#camera).
 
+## Composition guides
+
+The **Guides** button in the top bar draws one composition guide over the crop, as Lightroom's crop overlays do. Guides help place the subject; they never appear in exports.
+
+| Guide | What it shows | Use it to |
+|---|---|---|
+| Rule of thirds | Lines a third and two thirds across and up | Put the subject or the horizon on a line or a crossing |
+| Golden ratio | The same, at 0.382 and 0.618 (the golden ratio, 1.618…) | A calmer, more centred version of thirds |
+| Diagonals | Corner to corner | Line up leading lines and diagonal subjects |
+| Golden triangles | One diagonal, and lines from the other two corners meeting it at right angles | Place diagonal subjects along a line and the point of interest where the lines meet |
+| Centre cross | The middle | Symmetric, centred shots, such as product photos |
+| Golden spiral | Quarter circles in ever smaller golden squares | Lead the eye in to the point where the spiral ends |
+
+The golden triangles and spiral have a direction: **Turn to the next corner** in the menu points them at each corner in turn. The spiral is drawn along the crop's long side and stretched to fit it, as photo editors do. **G** hides the guide and brings the same one back.
+
+In code, `CompositionGuide.lines(turn, aspect)` gives each guide as straight pieces in a unit square, which `FramingOverlay` stretches over the crop as thin turned panels. The golden triangles are worked out on the crop's real shape, so their lines meet the diagonal at right angles on screen.
+
 ## Backdrop cropping
 
 A backdrop picture is cropped to cover the view without stretching, like "cover" on a phone wallpaper, and is re-cropped whenever the view changes shape.

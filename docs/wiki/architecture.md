@@ -75,7 +75,7 @@ Looking around is `ViewDragging`'s, not the fly camera's: `CameraKeys` deletes t
 
 Undo works on snapshots, not on a list of commands, so every change is covered without each control knowing about undo.
 
-- A snapshot is the scene as `scene.json` text (`SceneSession.capture`, then `SceneJson.snapshot`), without the save time and with the camera's position and direction left out: looking around is not an edit. Lens, exposure, white balance, tone, crop, grid, tripod lock, effects and saved views are included.
+- A snapshot is the scene as `scene.json` text (`SceneSession.capture`, then `SceneJson.snapshot`), without the save time and with the camera's position and direction left out: looking around is not an edit. Lens, exposure, white balance, tone, crop, composition guide, tripod lock, effects and saved views are included.
 - `Shortcuts` calls `Workspace.noteActivity()` on every mouse release and key release; Swing results arriving through `enqueue` call it through `status` or `sceneChanged`. 0.4 seconds after the last activity, the workspace takes a snapshot, and `UndoHistory` keeps it as a step if it differs from the last one. A slider drag or a typed word therefore becomes one step. Undo first records anything still waiting, so a change made just before Ctrl+Z is not lost.
 - `UndoHistory` holds up to 100 steps. A new step clears redo; opening a scene or starting a new one clears both.
 - `SceneSession.restore` puts a snapshot back. Unlike opening a scene, it keeps the camera where it is and only rebuilds what differs: if the same objects and lights are there in the same order, it just moves and adjusts them, so undoing a slider does not load every model again. Added, removed or reordered items rebuild that list; the 3D set is rebuilt only when it changed; imported backdrops stay in the library. The selection is kept by its position in the list.
@@ -112,6 +112,7 @@ Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDef
 ### camera
 
 - **AspectRatio**: crop shape presets plus custom shapes, with the limits and `fit`. Preset ids are saved in scenes and must not change.
+- **CompositionGuide**: the composition guides as straight pieces in a unit square; see [Photography units](photography-units.md#composition-guides). Ids are saved in scenes and must not change.
 - **ColourFilter**, **Effect**, **EffectLayer**: see [Photography units](photography-units.md#colour-filters).
 - **PostProcessing**: the picture pipeline above.
 - **LensBlurFilter**: depth of field; see [Photography units](photography-units.md#aperture-and-depth-of-field). It reads the camera's projection every frame, so an export frame (with its narrowed viewing angle and larger picture) blurs by the same share of the picture as the preview.
@@ -149,9 +150,10 @@ Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDef
 
 ### ui
 
-- **Workspace**: the app state that builds and runs the studio and is the only place that knows where things go on screen; on resize it places every bar and dock again and fits the 3D view into what is left. Docks reach other parts through its fields and small shared methods (`status`, `select`, `sceneChanged`, `setFraming`, `setAspect`, `setQuality`). Every top-bar control is stretched to the bar's inner height so text lines up; the bar is a little taller than its buttons to separate it from the docks. The crop button and the Thirds and Lights toggles each live in their own slot container, so they can be rebuilt in place.
+- **Workspace**: the app state that builds and runs the studio and is the only place that knows where things go on screen; on resize it places every bar and dock again and fits the 3D view into what is left. Docks reach other parts through its fields and small shared methods (`status`, `select`, `sceneChanged`, `setFraming`, `setAspect`, `setQuality`). Every top-bar control is stretched to the bar's inner height so text lines up; the bar is a little taller than its buttons to separate it from the docks. The crop and guide buttons and the Lights toggle each live in their own slot container, so they can be rebuilt in place.
 - **FramingMenu**: the crop shape menu and the custom shape window.
-- **FramingOverlay**: draws the crop bands and the thirds grid, and gives the crop to exports.
+- **FramingOverlay**: draws the crop bands and the composition guide, and gives the crop to exports.
+- **GuideMenu**: the Guides button's menu.
 - **ExportDialog**: the export window the Export button opens (format, JPG quality, size, shot details; export, copy, or export all saved views). It shows or hides the JPG slider and custom size box, then sizes and centres itself again.
 - **ShotDetails**: the shot's settings as text for exported files.
 - **SceneSession**: turns the studio into `SceneData` and back.

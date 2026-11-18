@@ -75,7 +75,8 @@ Paths are kept relative to the model's folder. Files outside that folder (paths 
     "aspect": "WIDE",
     "aspectWidth": 16,
     "aspectHeight": 9,
-    "thirds": false
+    "guide": "THIRDS",
+    "guideTurn": 0
   },
   "stage": {
     "premadeBackdrop": "",
@@ -124,7 +125,7 @@ Paths are kept relative to the model's folder. Files outside that folder (paths 
 | `contrast`, `highlights`, `shadows`, `whites`, `blacks` | The tone sliders, -100 to +100. Missing in scenes saved before they existed, which open with all of them at 0. |
 | `aspect` | A crop preset's name (`FREE`, `SQUARE`, `PORTRAIT`, `CLASSIC`, `FOUR_THIRDS`, `STORY`, `WIDE`, `CINEMA`) or `CUSTOM`. |
 | `aspectWidth`, `aspectHeight` | The crop's width and height. Only read back when `aspect` is `CUSTOM`; presets are found by name. |
-| `thirds` | Whether the rule-of-thirds grid is shown. |
+| `guide`, `guideTurn` | The composition guide (`THIRDS`, `GOLDEN_RATIO`, `DIAGONALS`, `GOLDEN_TRIANGLES`, `CENTRE`, `GOLDEN_SPIRAL`, or `NONE`) and which corner it points to (0 to 3). Scenes saved before there were several guides have `"thirds": true` or `false` instead, read as `THIRDS` or `NONE`. |
 
 A `CUSTOM` shape whose width and height break the limits (see [Photography units](photography-units.md#custom-shapes)), or an unknown preset name, opens as Free and is reported as a problem.
 

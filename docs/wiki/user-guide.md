@@ -31,7 +31,7 @@ From left to right:
 - New scene, open and save a `.kitas` scene.
 - **Frame** controls:
   - the **crop shape button**, labelled with the current shape (such as "16:9"). It opens a menu of all shapes; a check marks the current one. The last item, "Custom…", opens a window where you type a width and a height. Commas work as decimal points ("2,39"). Each side must be from 0.1 to 100, and the long side at most 10 times the short side; otherwise a message under the boxes explains what to fix.
-  - **Thirds**: shows or hides the rule-of-thirds grid.
+  - **Guides**: a menu of composition guides drawn over the crop: rule of thirds, golden ratio, diagonals, golden triangles, centre cross and golden spiral (see [Photography units](photography-units.md#composition-guides)). The button shows the guide's name while one is on. For the spiral and triangles, **Turn to the next corner** points them elsewhere.
   - **Lights**: shows or hides the small shapes that mark where lights stand.
 - **Export** (opens the export window, see [Export](#export)), and **Help** at the far right (controls and tips, bug report, credits, About).
 
@@ -70,7 +70,7 @@ Ctrl is Cmd on a Mac. Shortcuts do nothing while you type in a text box. Help, t
 | Ctrl+E | Export the picture |
 | Delete, Backspace | Remove the selected object or light |
 | Esc | Select nothing |
-| G | Rule-of-thirds grid on or off |
+| G | Show or hide the composition guide (the last one chosen; thirds at first) |
 | H | Show or hide the light shapes |
 | T | Lock or free the tripod |
 | 1 to 9 | Jump to saved view 1 to 9 |
