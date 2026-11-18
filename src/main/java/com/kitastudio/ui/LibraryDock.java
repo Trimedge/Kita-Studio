@@ -42,6 +42,7 @@ final class LibraryDock {
         LIGHTING("Lighting", Icon.LIGHTBULB),
         SETTINGS("Settings", Icon.SETTINGS);
 
+        // Shown at the top of the dock, and under the rail icon when the rails show names.
         final String title;
         final Icon icon;
 
@@ -58,7 +59,9 @@ final class LibraryDock {
     private final Workspace workspace;
     private final Container panel;
     private final Label title;
-    private final Container pageHolder;
+    // Marks where the page starts; the page itself is drawn by its own clipped view, so a tall page scrolls.
+    private final Container pageStart;
+    private final ScrollingPage pageView;
     private final Map<Page, Container> pages = new EnumMap<>(Page.class);
     private final Map<PremadeBackdrop, Texture2D> thumbnails = new EnumMap<>(PremadeBackdrop.class);
     private Container rail;
@@ -81,7 +84,9 @@ final class LibraryDock {
         title = header.addChild(new Label("", StudioStyle.DOCK_TITLE));
         Button fold = header.addChild(Widgets.iconButton(Icon.PANEL_LEFT_CLOSE));
         fold.addClickCommands(source -> workspace.setLibraryOpen(false));
-        pageHolder = panel.addChild(new Container());
+        pageStart = panel.addChild(new Container());
+        // Made before the studio's PopupLayer, so menus and windows draw above it.
+        pageView = new ScrollingPage(workspace.getApplication());
 
         pages.put(Page.OBJECTS, buildObjects());
         pages.put(Page.BACKDROPS, buildBackdrops());
@@ -101,14 +106,13 @@ final class LibraryDock {
         return rail;
     }
 
-    /** Redraws the rail so the open page's icon is purple. */
+    /** Redraws the rail so the open page's icon is purple, with names under the icons if the user wants them. */
     void markRail() {
         rail.clearChildren();
+        boolean names = workspace.areRailLabelsShown();
         for (Page each : Page.values()) {
             boolean open = workspace.isLibraryOpen() && each == page;
-            Button button = rail.addChild(new Button("",
-                    open ? StudioStyle.CHOSEN_RAIL_BUTTON : StudioStyle.RAIL_BUTTON));
-            button.setIcon(Icons.component(each.icon, open ? StudioStyle.ACCENT : StudioStyle.MUTED));
+            Button button = rail.addChild(Widgets.railButton(each.icon, names ? each.title : null, open));
             button.addClickCommands(source -> {
                 if (workspace.isLibraryOpen() && page == each) {
                     workspace.setLibraryOpen(false);
@@ -120,9 +124,23 @@ final class LibraryDock {
         }
     }
 
-    void update() {
+    // Every frame: places the page under the header and reads the lists and sliders.
+    void update(float tpf) {
+        if (panel.getParent() == null) {
+            pageView.update(0f, 0f, 0f, 0f, tpf);
+        } else {
+            // From just under the header to the dock's bottom edge (its background keeps a margin there too).
+            float top = pageStart.getWorldTranslation().y;
+            float bottom = panel.getWorldTranslation().y - panel.getSize().y + StudioStyle.DOCK_MARGIN;
+            pageView.update(pageStart.getWorldTranslation().x, bottom, pageStart.getSize().x, top - bottom, tpf);
+        }
         importedBackdrops.update();
         readSetScrubbers();
+    }
+
+    /** Call after every update, just before drawing. */
+    void render() {
+        pageView.render();
     }
 
     private void readSetScrubbers() {
@@ -143,8 +161,7 @@ final class LibraryDock {
     private void showPage(Page newPage) {
         page = newPage;
         title.setText(newPage.title);
-        pageHolder.clearChildren();
-        pageHolder.addChild(pages.get(newPage));
+        pageView.show(pages.get(newPage));
     }
 
     private Container buildObjects() {
@@ -469,9 +486,30 @@ final class LibraryDock {
         Widgets.hint(mouse, "Orbit circles the selected object;");
         Widgets.hint(mouse, "the wheel then moves closer or farther.");
 
+        Container sidebar = Widgets.card(settingsPage, "Sidebar icons");
+        Widgets.options(Widgets.optionsTrack(sidebar), new String[] {"Icons only", "With names"},
+                workspace.areRailLabelsShown() ? 1 : 0, index -> workspace.setRailLabelsShown(index == 1));
+        Widgets.hint(sidebar, "Names under the icons on both sides.");
+
+        Container autosave = Widgets.card(settingsPage, "Autosave every");
+        int[] minutes = Workspace.AUTOSAVE_MINUTES;
+        String[] intervals = new String[minutes.length];
+        int pickedInterval = 0;
+        for (int i = 0; i < minutes.length; i++) {
+            intervals[i] = minutes[i] + " min";
+            if (minutes[i] == workspace.autosaveMinutes()) {
+                pickedInterval = i;
+            }
+        }
+        Widgets.options(Widgets.optionsTrack(autosave), intervals, pickedInterval,
+                index -> workspace.setAutosaveMinutes(minutes[index]));
+        Widgets.hint(autosave, "Turn it on with Autosave in the top bar.");
+        Widgets.hint(autosave, "A new scene is autosaved once it has been saved.");
+
         Container extras = Widgets.card(settingsPage, "Frame rate counter");
-        Widgets.options(Widgets.optionsTrack(extras), new String[] {"Hidden", "Shown"}, 0,
-                index -> workspace.setFrameRateShown(index == 1));
+        Widgets.options(Widgets.optionsTrack(extras), new String[] {"Hidden", "Shown"},
+                workspace.isFrameRateShown() ? 1 : 0, index -> workspace.setFrameRateShown(index == 1));
+        Widgets.hint(extras, "Shown at the right of the status bar.");
         return settingsPage;
     }
 

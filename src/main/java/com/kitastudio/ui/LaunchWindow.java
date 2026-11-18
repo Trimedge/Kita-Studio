@@ -374,6 +374,28 @@ public final class LaunchWindow {
                 index -> qualities[index].writeTo(settings)));
         card.add(label("Shadow detail and edge smoothing. Low suits laptops; exports always use High.",
                 LaunchStyle.regular(12f), LaunchStyle.MUTED));
+        card.add(Box.createVerticalStrut(14));
+
+        // The same choices as the studio's Autosave button and Settings page.
+        card.add(label("Autosave", LaunchStyle.medium(13f), LaunchStyle.INK));
+        card.add(options(new String[] {"Off", "On"}, settings.getBoolean(Workspace.AUTOSAVE_SETTING) ? 1 : 0, 2,
+                index -> settings.putBoolean(Workspace.AUTOSAVE_SETTING, index == 1)));
+        int[] minutes = Workspace.AUTOSAVE_MINUTES;
+        String[] intervals = new String[minutes.length];
+        int pickedInterval = 0;
+        int savedMinutes = Workspace.knownInterval(settings.getInteger(Workspace.AUTOSAVE_MINUTES_SETTING));
+        for (int i = 0; i < minutes.length; i++) {
+            intervals[i] = "Every " + minutes[i] + " min";
+            if (minutes[i] == savedMinutes) {
+                pickedInterval = i;
+            }
+        }
+        card.add(options(intervals, pickedInterval, minutes.length,
+                index -> settings.putInteger(Workspace.AUTOSAVE_MINUTES_SETTING, minutes[index])));
+        card.add(label("Saves the open scene to its own file when it has changed.",
+                LaunchStyle.regular(12f), LaunchStyle.MUTED));
+        card.add(label("A new scene is autosaved once it has been saved.", LaunchStyle.regular(12f),
+                LaunchStyle.MUTED));
         // A readable width for the card, however wide the window is.
         card.setMaximumSize(new Dimension(560, card.getPreferredSize().height));
         page.add(card);

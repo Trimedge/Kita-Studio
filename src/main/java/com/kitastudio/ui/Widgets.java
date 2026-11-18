@@ -20,6 +20,7 @@ import com.simsilica.lemur.component.SpringGridLayout;
 import com.simsilica.lemur.style.ElementId;
 import com.simsilica.lemur.HAlignment;
 import com.simsilica.lemur.Insets3f;
+import com.simsilica.lemur.VAlignment;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -139,6 +140,26 @@ final class Widgets {
         Button button = new Button(text, look);
         button.setIcon(Icons.component(icon, look == StudioStyle.PRIMARY ? StudioStyle.WHITE
                 : look == StudioStyle.CHOSEN ? StudioStyle.ACCENT : StudioStyle.INK));
+        return button;
+    }
+
+    /**
+     * A big icon button for a side rail, purple while its page is open. With {@code name}, the name sits small
+     * under the icon; null shows the icon alone.
+     */
+    static Button railButton(Icon icon, String name, boolean open) {
+        Button button = new Button(name == null ? "" : name, name == null
+                ? (open ? StudioStyle.CHOSEN_RAIL_BUTTON : StudioStyle.RAIL_BUTTON)
+                : (open ? StudioStyle.CHOSEN_NAMED_RAIL_BUTTON : StudioStyle.NAMED_RAIL_BUTTON));
+        IconComponent mark = Icons.component(icon, open ? StudioStyle.ACCENT : StudioStyle.MUTED);
+        if (name != null) {
+            // The icon on top, centred, with the name centred below it.
+            mark.setHAlignment(HAlignment.Center);
+            mark.setVAlignment(VAlignment.Top);
+            mark.setMargin(0f, 2f);
+            button.setTextHAlignment(HAlignment.Center);
+        }
+        button.setIcon(mark);
         return button;
     }
 

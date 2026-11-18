@@ -103,6 +103,8 @@ final class Shortcuts extends DefaultRawInputListener {
             case KeyInput.KEY_H -> workspace.toggleLightShapes();
             case KeyInput.KEY_T -> workspace.toggleTripod();
             case KeyInput.KEY_F1 -> workspace.showShortcuts();
+            // 0 opens the Main camera tab; 1 to 9 the saved views' tabs.
+            case KeyInput.KEY_0 -> workspace.showCamera(null);
             default -> {
                 int view = viewNumber(key);
                 if (view < 0) {
@@ -114,7 +116,7 @@ final class Shortcuts extends DefaultRawInputListener {
         return true;
     }
 
-    // Keys 1 to 9 jump to saved views 1 to 9; -1 for any other key.
+    // Keys 1 to 9 open the camera tabs of saved views 1 to 9; -1 for any other key.
     private static int viewNumber(int key) {
         return key >= KeyInput.KEY_1 && key <= KeyInput.KEY_9 ? key - KeyInput.KEY_1 : -1;
     }

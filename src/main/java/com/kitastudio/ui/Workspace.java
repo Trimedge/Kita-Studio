@@ -3,6 +3,7 @@ package com.kitastudio.ui;
 import com.jme3.app.Application;
 import com.jme3.app.SimpleApplication;
 import com.jme3.app.state.BaseAppState;
+import com.jme3.math.Quaternion;
 import com.jme3.math.Ray;
 import com.jme3.math.Vector3f;
 import com.jme3.renderer.RenderManager;
@@ -49,6 +50,8 @@ import com.jme3.input.event.KeyInputEvent;
 import com.simsilica.lemur.Insets3f;
 import java.io.File;
 import java.io.IOException;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -64,13 +67,35 @@ public class Workspace extends BaseAppState {
     private static final float TOP_BAR_GAP = 14f;
     private static final float STATUS_BAR = 28f;
     private static final float RAIL = 56f;
+    // With names under the icons the rails widen so the longest names ("Backdrops", "Properties") fit.
+    private static final float LABELLED_RAIL = 84f;
+    // Whether the rails show names under their icons, kept with the window settings like the orbit choice.
+    private static final String RAIL_LABELS_SETTING = "KitaRailLabels";
+    // The docks' narrowest widths: their contents are laid out for these. The user can drag them wider.
     static final float LIBRARY = 300f;
     private static final float INSPECTOR = 330f;
+    // How wide the user can drag a dock, and the 3D view's narrowest width while docks are dragged wider.
+    private static final float MAX_DOCK = 640f;
+    private static final float MIN_VIEW = 400f;
+    // The dragged widths, kept with the window settings like the orbit choice.
+    private static final String LIBRARY_WIDTH_SETTING = "KitaLibraryWidth";
+    private static final String INSPECTOR_WIDTH_SETTING = "KitaInspectorWidth";
     // Docks sit in front of the framing aids.
     private static final float DOCK_DEPTH = 10f;
+    // The strips for resizing docks sit just in front of them, so they win a click on the edge.
+    private static final float GRIP_DEPTH = 11f;
     private static final float[] WHOLE_PICTURE = {0, 0, 1, 1};
     // The name the orbit choice is stored under with the window settings, so it is kept between runs.
     private static final String ORBIT_SETTING = "KitaOrbitSelected";
+    // Autosave's switch and interval, kept with the window settings in the same way; the launcher sets them too.
+    static final String AUTOSAVE_SETTING = "KitaAutosave";
+    static final String AUTOSAVE_MINUTES_SETTING = "KitaAutosaveMinutes";
+    /** The autosave intervals on offer, in minutes. */
+    static final int[] AUTOSAVE_MINUTES = {1, 2, 5, 10};
+    private static final int DEFAULT_AUTOSAVE_MINUTES = 5;
+    // When an autosave is due while the studio is busy (exporting, saving, dragging), it tries again this much later.
+    private static final float AUTOSAVE_RETRY = 5f;
+    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
     // Undo waits this long after the last click, key or scroll, so one slider drag or typed word is one step.
     private static final float HISTORY_PAUSE = 0.4f;
     // Undo snapshots leave the camera's position out (looking around is not an edit), so it is fixed here.
@@ -97,8 +122,18 @@ public class Workspace extends BaseAppState {
     private Container inspectorRail;
     private Label title;
     private Label status;
+    // The frame rate counter at the right of the status bar, and what it has counted since it last updated.
+    private Label frameRate;
+    private boolean frameRateShown;
+    private int countedFrames;
+    private float countedTime;
     private FramingOverlay framing;
     private MoveGizmo gizmo;
+    // The camera tabs above the 3D view. The open tab's saved view, or null while Main is open; and where the Main
+    // camera was when another tab was opened (null while Main is open, or before any other tab was).
+    private CameraTabs cameraTabs;
+    private SavedView openCamera;
+    private SavedView mainCamera;
     // Reused every frame for the gizmo (AGENTS.md rule 3).
     private final Vector3f gizmoCentre = new Vector3f();
     private LibraryDock library;
@@ -110,8 +145,16 @@ public class Workspace extends BaseAppState {
     // The guide G brings back after hiding it; thirds until the user picks another.
     private CompositionGuide lastGuide = CompositionGuide.THIRDS;
     private Container markerSlot;
+    private Container autosaveSlot;
     private boolean libraryOpen = true;
     private boolean inspectorOpen = true;
+    // The dock widths the user dragged to (at least LIBRARY and INSPECTOR), and their edge strips.
+    private float libraryWidth;
+    private float inspectorWidth;
+    private DockGrip libraryGrip;
+    private DockGrip inspectorGrip;
+    // Set while a dock edge is dragged; update() lays the window out again.
+    private boolean layoutPending;
     private int lastWidth;
     private int lastHeight;
     // The export's longest side in pixels, or 0 for the size of the view on screen (see ExportDialog.SIZES).
@@ -124,6 +167,20 @@ public class Workspace extends BaseAppState {
 
     // The scene file being worked on, or null for a new scene that was never saved.
     private File sceneFile;
+    // Counts scenes opened or started, so a save that finishes after the scene was replaced leaves the new one alone.
+    private int sceneNumber;
+    // The open scene as last saved, opened or started (SceneJson.snapshot text, camera included): autosave skips
+    // a scene that matches it, and closing the studio only asks to save when the scene differs from it.
+    private String savedState;
+    // The "save before closing?" window while it is open, so a second click on the close button opens no other.
+    private Container closeDialog;
+    // True while a scene file is being written; a second save would write the same ".part" file at once.
+    private boolean saving;
+    // Read once from the settings, as update() checks them every frame.
+    private boolean autosaveOn;
+    private int autosaveMinutes;
+    // Seconds until autosave next looks for changes.
+    private float autosaveCountdown;
     // A scene to open as soon as the studio is ready (chosen in the launch window), or null.
     private File startScene;
     private final ViewDragging viewDragging = new ViewDragging(this);
@@ -163,6 +220,12 @@ public class Workspace extends BaseAppState {
         this.quality = Quality.readFrom(settings);
         this.startScene = startScene;
         this.startAspect = startAspect == null ? AspectRatio.FREE : startAspect;
+        this.autosaveOn = settings.getBoolean(AUTOSAVE_SETTING);
+        this.autosaveMinutes = knownInterval(settings.getInteger(AUTOSAVE_MINUTES_SETTING));
+        this.autosaveCountdown = autosaveMinutes * 60f;
+        // Missing (0) or out-of-range stored widths fall back inside the limits.
+        this.libraryWidth = clampDock(settings.getInteger(LIBRARY_WIDTH_SETTING), LIBRARY, MAX_DOCK);
+        this.inspectorWidth = clampDock(settings.getInteger(INSPECTOR_WIDTH_SETTING), INSPECTOR, MAX_DOCK);
     }
 
     /** The light the keyboard moves: the selected item if it is a light, otherwise none. */
@@ -186,10 +249,13 @@ public class Workspace extends BaseAppState {
         gizmo = new MoveGizmo(gui, app.getAssetManager(), camera);
         buildTopBar();
         buildStatusBar();
+        cameraTabs = new CameraTabs(this);
         library = new LibraryDock(this);
         rail = library.buildRail();
         inspector = new InspectorDock(this);
         inspectorRail = inspector.buildRail();
+        libraryGrip = new DockGrip(this::resizeLibrary, this::rememberDockWidths);
+        inspectorGrip = new DockGrip(this::resizeInspector, this::rememberDockWidths);
         // After the inspector's scrolling page, so menus and windows draw above it.
         popupLayer = new PopupLayer(app);
         for (Panel panel : allPanels()) {
@@ -213,6 +279,7 @@ public class Workspace extends BaseAppState {
         } else {
             setFraming(startAspect, null, 0);
             history.reset(snapshot());
+            savedState = SceneJson.snapshot(fileCapture());
         }
     }
 
@@ -238,6 +305,9 @@ public class Workspace extends BaseAppState {
         undo.addClickCommands(source -> undo());
         Button redo = topBar.addChild(Widgets.iconButton(Icon.REDO));
         redo.addClickCommands(source -> redo());
+        gap();
+        autosaveSlot = topBar.addChild(new Container());
+        showAutosaveToggle();
 
         gap();
         Label frame = topBar.addChild(new Label("Frame", StudioStyle.HINT));
@@ -329,6 +399,74 @@ public class Workspace extends BaseAppState {
         toggle.addClickCommands(source -> toggleLightShapes());
     }
 
+    // Purple while autosave is on; saves only go to a scene's own file, so an untitled scene waits for its first save.
+    private void showAutosaveToggle() {
+        autosaveSlot.clearChildren();
+        Button toggle = autosaveSlot.addChild(Widgets.button(Icon.HISTORY, "Autosave",
+                autosaveOn ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
+        toggle.addClickCommands(source -> setAutosaveOn(!autosaveOn));
+    }
+
+    boolean isAutosaveOn() {
+        return autosaveOn;
+    }
+
+    /** Turns autosave on or off and remembers the choice for next time. */
+    void setAutosaveOn(boolean on) {
+        autosaveOn = on;
+        settings.putBoolean(AUTOSAVE_SETTING, on);
+        SettingsStore.save(settings);
+        autosaveCountdown = autosaveMinutes * 60f;
+        showAutosaveToggle();
+        if (!on) {
+            status("Autosave off");
+        } else if (sceneFile == null) {
+            status("Autosave on: save the scene once, then it saves itself every " + autosaveMinutes + " min");
+        } else {
+            status("Autosave on: saves " + sceneFile.getName() + " every " + autosaveMinutes + " min");
+        }
+    }
+
+    /** Minutes between autosaves, one of {@link #AUTOSAVE_MINUTES}. */
+    int autosaveMinutes() {
+        return autosaveMinutes;
+    }
+
+    /** Sets the minutes between autosaves and remembers them; the wait starts again from now. */
+    void setAutosaveMinutes(int minutes) {
+        autosaveMinutes = knownInterval(minutes);
+        settings.putInteger(AUTOSAVE_MINUTES_SETTING, autosaveMinutes);
+        SettingsStore.save(settings);
+        autosaveCountdown = autosaveMinutes * 60f;
+    }
+
+    // A stored interval that is not on offer (missing, or from another version) falls back to the default.
+    static int knownInterval(int minutes) {
+        for (int each : AUTOSAVE_MINUTES) {
+            if (each == minutes) {
+                return minutes;
+            }
+        }
+        return DEFAULT_AUTOSAVE_MINUTES;
+    }
+
+    // Saves the open scene to its own file, but only if it changed since it was last saved or opened.
+    private void autosave() {
+        autosaveCountdown = autosaveMinutes * 60f;
+        if (sceneFile == null) {
+            return;
+        }
+        // An export changes the view for a frame, and a drag is half done: try again shortly.
+        if (takingPicture || saving || isDraggingInView()) {
+            autosaveCountdown = AUTOSAVE_RETRY;
+            return;
+        }
+        SceneData scene = fileCapture();
+        if (!SceneJson.snapshot(scene).equals(savedState)) {
+            writeScene(scene, sceneFile, true, null);
+        }
+    }
+
     /** Shows or hides the composition guide (G): hiding remembers it, so the same one comes back. */
     void toggleGuide() {
         setGuide(framing.getGuide() == null ? lastGuide : null);
@@ -372,6 +510,9 @@ public class Workspace extends BaseAppState {
         statusBar.addChild(new Label(
                 "Drag objects or lights to move them  \u00B7  right-drag or arrows look  \u00B7  W A S D move  \u00B7  J L I K U O move the light  \u00B7  F1 shortcuts",
                 StudioStyle.HINT));
+        // Empty until the frame rate counter is switched on (Settings page).
+        frameRate = statusBar.addChild(new Label("", StudioStyle.HINT));
+        frameRate.setInsets(new Insets3f(2, 16, 2, 0));
     }
 
     /** Clears the studio back to a fresh scene: the bust and one softbox. */
@@ -393,15 +534,61 @@ public class Workspace extends BaseAppState {
     }
 
     void saveScene() {
+        saveScene(null);
+    }
+
+    // Saves to the scene's file, asking for one first if it has none; {@code after} runs once the file is written.
+    private void saveScene(Runnable after) {
         if (sceneFile == null) {
-            files.saveScene(this::saveSceneAs);
+            files.saveScene(file -> saveSceneAs(file, after));
         } else {
-            saveSceneAs(sceneFile);
+            saveSceneAs(sceneFile, after);
         }
     }
 
     void saveSceneAs() {
-        files.saveScene(this::saveSceneAs);
+        files.saveScene(file -> saveSceneAs(file, null));
+    }
+
+    /**
+     * The studio window's close button: closes straight away when everything is saved, otherwise asks whether to
+     * save first. Runs on the engine thread.
+     */
+    public void requestClose() {
+        // The window's own close button can shut it too, so ask Lemur whether it is still open.
+        if (closeDialog != null && GuiGlobals.getInstance().getPopupState().isPopup(closeDialog)) {
+            return;
+        }
+        if (SceneJson.snapshot(fileCapture()).equals(savedState)) {
+            getApplication().stop();
+            return;
+        }
+        String name = sceneFile == null ? "this new scene" : sceneFile.getName().replace(SceneFile.EXTENSION, "");
+        closeDialog = Widgets.showDialog("Save before closing?", 380f, dialog -> {
+            Label question = dialog.addChild(new Label("Save the changes to " + name
+                    + "? Without saving, they are lost.", StudioStyle.HINT));
+            question.setMaxWidth(340f);
+            Container buttons = dialog.addChild(Widgets.evenRow());
+            buttons.setInsets(new Insets3f(14, 0, 0, 0));
+            Button cancel = buttons.addChild(Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE));
+            cancel.addClickCommands(source -> closeCloseDialog());
+            Button discard = buttons.addChild(Widgets.button(Icon.TRASH, "Don't save", StudioStyle.CHOICE));
+            discard.addClickCommands(source -> {
+                closeCloseDialog();
+                getApplication().stop();
+            });
+            Button save = buttons.addChild(Widgets.button(Icon.SAVE, "Save", StudioStyle.PRIMARY));
+            save.addClickCommands(source -> {
+                closeCloseDialog();
+                // Closes only once the file is written; a failed or cancelled save leaves the studio open.
+                saveScene(() -> getApplication().stop());
+            });
+        });
+    }
+
+    private void closeCloseDialog() {
+        GuiGlobals.getInstance().getPopupState().closePopup(closeDialog);
+        closeDialog = null;
     }
 
     void openSceneFile() {
@@ -449,7 +636,9 @@ public class Workspace extends BaseAppState {
         if (busy()) {
             return;
         }
-        // A copy, so removing a view while the batch runs changes nothing.
+        // The open tab's camera may have moved since it was opened. A copy, so removing a view while the batch runs
+        // changes nothing.
+        syncOpenCamera();
         List<SavedView> all = List.copyOf(views.getAll());
         if (all.isEmpty()) {
             status("No saved views yet: save one on the Camera tab first.");
@@ -520,14 +709,25 @@ public class Workspace extends BaseAppState {
         return includeShotDetails ? ShotDetails.describe(camera, post, lights.getAll(), aspect()) : null;
     }
 
-    // Runs on the engine thread; the package is written on another thread so a big scene does not freeze the studio.
-    private void saveSceneAs(File file) {
+    // Runs on the engine thread; {@code after}, if given, runs once the file is written.
+    private void saveSceneAs(File file, Runnable after) {
         // The preview capture would replace an export's request, which then never finishes.
         if (busy()) {
             return;
         }
-        status("Saving\u2026");
-        SceneData scene = SceneSession.capture(this);
+        if (saving) {
+            status("Still saving; try again in a moment.");
+            return;
+        }
+        writeScene(fileCapture(), file, false, after);
+    }
+
+    // Runs on the engine thread; the package is written on another thread so a big scene does not freeze the studio.
+    private void writeScene(SceneData scene, File file, boolean auto, Runnable after) {
+        saving = true;
+        String state = SceneJson.snapshot(scene);
+        int savingScene = sceneNumber;
+        status(auto ? "Autosaving\u2026" : "Saving\u2026");
         // The light markers are studio helpers, not part of the picture: hidden for the preview's frame.
         lights.setMarkersShown(false);
         exporter.capture(framing.getCrop(), preview -> {
@@ -537,11 +737,24 @@ public class Workspace extends BaseAppState {
                     SceneFile.save(scene, preview, file);
                     SettingsStore.rememberScene(file);
                     getApplication().enqueue(() -> {
-                        setSceneFile(file);
-                        status("Saved " + file.getName());
+                        saving = false;
+                        // A new or opened scene replaced this one while it was written: leave that one alone.
+                        if (savingScene == sceneNumber) {
+                            setSceneFile(file);
+                            savedState = state;
+                            autosaveCountdown = autosaveMinutes * 60f;
+                        }
+                        status(auto ? "Autosaved " + file.getName() + " at " + LocalTime.now().format(CLOCK)
+                                : "Saved " + file.getName());
+                        if (after != null) {
+                            after.run();
+                        }
                     });
                 } catch (IOException e) {
-                    getApplication().enqueue(() -> status("Could not save: " + e.getMessage()));
+                    getApplication().enqueue(() -> {
+                        saving = false;
+                        status((auto ? "Could not autosave: " : "Could not save: ") + e.getMessage());
+                    });
                 }
             }, "SceneSave");
             writer.start();
@@ -557,6 +770,12 @@ public class Workspace extends BaseAppState {
         layout();
         history.reset(snapshot());
         historyCountdown = -1f;
+        sceneNumber++;
+        openCamera = null;
+        mainCamera = null;
+        cameraTabs.refresh();
+        savedState = SceneJson.snapshot(fileCapture());
+        autosaveCountdown = autosaveMinutes * 60f;
         return problems;
     }
 
@@ -655,6 +874,12 @@ public class Workspace extends BaseAppState {
             status("Could not undo: " + e.getMessage());
             return;
         }
+        // Undo replaces the saved views with copies; the open tab is found again by name.
+        openCamera = openCamera == null ? null : views.find(openCamera.getName());
+        if (openCamera == null) {
+            mainCamera = null;
+        }
+        cameraTabs.refresh();
         history.settle(snapshot());
         library.refresh();
         inspector.refresh();
@@ -666,10 +891,10 @@ public class Workspace extends BaseAppState {
         historyCountdown = -1f;
     }
 
-    /** Jumps to saved view {@code index} (0 for the first), if there is one. */
+    /** Opens the camera tab of saved view {@code index} (0 for the first), if there is one. */
     void goToView(int index) {
         if (index < views.getAll().size()) {
-            goToView(views.getAll().get(index));
+            showCamera(views.getAll().get(index));
         }
     }
 
@@ -705,21 +930,97 @@ public class Workspace extends BaseAppState {
         layout();
     }
 
-    /** Remembers the camera, lens and crop as they are now, under {@code name} (blank: "View N"). */
+    /** Remembers the camera, lens and crop as they are now, under {@code name} (blank: "View N"), as a new tab. */
     void saveView(String name) {
         SavedView view = views.save(name, camera, aspect());
+        cameraTabs.refresh();
         status("Saved view \u201C" + view.getName() + "\u201D");
     }
 
-    /** Jumps back to a saved view; works with the tripod locked too, since the user asked for it. */
-    void goToView(SavedView view) {
+    /** The saved view whose camera tab is open, or null while Main is open. */
+    SavedView openCamera() {
+        return openCamera;
+    }
+
+    /**
+     * Opens a camera tab: {@code view}, or Main for null. The tab being left keeps where its camera is now, so each
+     * tab is its own camera. Works with the tripod locked too, since the user asked for it.
+     */
+    void showCamera(SavedView view) {
+        if (busy() || view == openCamera) {
+            return;
+        }
+        if (openCamera == null) {
+            mainCamera = new SavedView("Main", camera.getPosition(), camera.getRotation(), camera.getFocalLength(),
+                    aspect());
+        } else {
+            syncOpenCamera();
+        }
+        openCamera = view;
+        SavedView destination = view == null ? mainCamera : view;
+        if (destination != null) {
+            views.moveCamera(destination, camera);
+            setAspect(destination.getAspect());
+        }
+        cameraTabs.refresh();
+        inspector.refresh();
+        status("Camera \u201C" + (view == null ? "Main" : view.getName()) + "\u201D");
+    }
+
+    /** Adds a camera tab where the camera is now and opens it, ready to be moved to a new angle. */
+    void newCamera() {
         if (busy()) {
             return;
         }
-        views.moveCamera(view, camera);
-        setAspect(view.getAspect());
+        syncOpenCamera();
+        if (openCamera == null) {
+            mainCamera = new SavedView("Main", camera.getPosition(), camera.getRotation(), camera.getFocalLength(),
+                    aspect());
+        }
+        openCamera = views.save(null, camera, aspect());
+        cameraTabs.refresh();
         inspector.refresh();
-        status("View \u201C" + view.getName() + "\u201D");
+        status("New camera \u201C" + openCamera.getName() + "\u201D: move it to set up its angle");
+    }
+
+    /** Forgets a saved view and its tab; if its tab is open, Main opens first. */
+    void removeView(SavedView view) {
+        if (view == openCamera) {
+            showCamera(null);
+            if (openCamera != null) {
+                // Busy (an export is running): leave it for now.
+                return;
+            }
+        }
+        views.remove(view);
+        cameraTabs.refresh();
+        inspector.refresh();
+        status("Removed camera \u201C" + view.getName() + "\u201D");
+    }
+
+    // Writes where the camera is now into the open tab's saved view.
+    private void syncOpenCamera() {
+        if (openCamera != null) {
+            openCamera = views.update(openCamera, camera, aspect());
+        }
+    }
+
+    // The scene as a file keeps it: the open tab's camera brought up to date, and Main as the scene's own camera
+    // (the camera a reopened scene starts with), whichever tab is open.
+    private SceneData fileCapture() {
+        syncOpenCamera();
+        SceneData scene = SceneSession.capture(this);
+        if (openCamera != null && mainCamera != null) {
+            Vector3f where = mainCamera.getPosition();
+            Quaternion facing = mainCamera.getRotation();
+            scene.position = new float[] {where.x, where.y, where.z};
+            scene.rotation = new float[] {facing.getX(), facing.getY(), facing.getZ(), facing.getW()};
+            scene.focalLength = mainCamera.getFocalLength();
+            scene.aspect = mainCamera.getAspect().getId();
+            scene.aspectWidth = mainCamera.getAspect().getWidth();
+            scene.aspectHeight = mainCamera.getAspect().getHeight();
+        }
+        return scene;
     }
 
     /**
@@ -768,6 +1069,23 @@ public class Workspace extends BaseAppState {
     void setOrbitOn(boolean on) {
         settings.putBoolean(ORBIT_SETTING, on);
         SettingsStore.save(settings);
+    }
+
+    /** Whether the side rails show each page's name under its icon. */
+    boolean areRailLabelsShown() {
+        return settings.getBoolean(RAIL_LABELS_SETTING);
+    }
+
+    /** Shows or hides the names under the rail icons and remembers the choice; layout redraws both rails. */
+    void setRailLabelsShown(boolean shown) {
+        settings.putBoolean(RAIL_LABELS_SETTING, shown);
+        SettingsStore.save(settings);
+        layout();
+    }
+
+    // The rails' width, wider while they show names.
+    private float railWidth() {
+        return areRailLabelsShown() ? LABELLED_RAIL : RAIL;
     }
 
     /** With orbiting on and an object selected, writes the object's middle into {@code store}; false otherwise. */
@@ -819,8 +1137,30 @@ public class Workspace extends BaseAppState {
         return inspectorOpen;
     }
 
+    boolean isFrameRateShown() {
+        return frameRateShown;
+    }
+
+    /**
+     * Shows the frames per second at the right of the status bar. The engine's own counter draws in the bottom
+     * left corner, under the status bar and rail, so the studio counts and shows its own.
+     */
     void setFrameRateShown(boolean shown) {
-        ((SimpleApplication) getApplication()).setDisplayFps(shown);
+        frameRateShown = shown;
+        countedFrames = 0;
+        countedTime = 0f;
+        frameRate.setText(shown ? "\u2026 fps" : "");
+    }
+
+    // Updates the counter twice a second with the average over that time, so it is readable rather than flickering.
+    private void countFrame(float tpf) {
+        countedFrames++;
+        countedTime += tpf;
+        if (countedTime >= 0.5f) {
+            frameRate.setText(Math.round(countedFrames / countedTime) + " fps");
+            countedFrames = 0;
+            countedTime = 0f;
+        }
     }
 
     // Shadow detail goes to the lights; edge smoothing and blur samples to the picture processing (AGENTS.md rule 5).
@@ -895,16 +1235,36 @@ public class Workspace extends BaseAppState {
             lastHeight = height;
             layout();
         }
-        // The move gizmo follows the selected object, and the camera, every frame.
-        gizmo.update(selected instanceof Prop prop ? props.centreOf(prop, gizmoCentre) : null);
+        // A dock edge was dragged: laid out once per frame, however many moves arrived.
+        if (layoutPending) {
+            layoutPending = false;
+            layout();
+        }
+        // The move gizmo follows the selected object or light, and the camera, every frame.
+        Vector3f gizmoAt = null;
+        if (selected instanceof Prop prop) {
+            gizmoAt = props.centreOf(prop, gizmoCentre);
+        } else if (selected instanceof StudioLight light) {
+            gizmoAt = lights.positionOf(light, gizmoCentre);
+        }
+        gizmo.update(gizmoAt);
         inspector.update(tpf);
-        library.update();
+        library.update(tpf);
+        if (frameRateShown) {
+            countFrame(tpf);
+        }
         exportDialog.update();
         popupLayer.update(tpf);
         if (historyCountdown >= 0f) {
             historyCountdown -= tpf;
             if (historyCountdown < 0f) {
                 recordHistory();
+            }
+        }
+        if (autosaveOn) {
+            autosaveCountdown -= tpf;
+            if (autosaveCountdown <= 0f) {
+                autosave();
             }
         }
     }
@@ -925,31 +1285,52 @@ public class Workspace extends BaseAppState {
 
         place(topBar, 0, height, width, TOP_BAR);
         place(statusBar, 0, STATUS_BAR, width, STATUS_BAR);
-        place(rail, 0, height - TOP_BAR, RAIL, middleHeight);
+        place(rail, 0, height - TOP_BAR, railWidth(), middleHeight);
         library.markRail();
 
-        float viewLeft = RAIL;
-        if (libraryOpen) {
-            place(library.panel(), RAIL, height - TOP_BAR, LIBRARY, middleHeight);
-            viewLeft += LIBRARY;
-        } else {
-            library.panel().removeFromParent();
+        // A window too small for the dragged widths gives the extra back, the library's first; never below the
+        // narrowest widths. The user's choice is kept for when the window grows again.
+        float libraryShown = libraryOpen ? libraryWidth : 0f;
+        float inspectorShown = inspectorOpen ? inspectorWidth : 0f;
+        float over = libraryShown + inspectorShown - (width - 2 * railWidth() - MIN_VIEW);
+        if (over > 0f && libraryOpen) {
+            float give = Math.min(over, libraryShown - LIBRARY);
+            libraryShown -= give;
+            over -= give;
+        }
+        if (over > 0f && inspectorOpen) {
+            inspectorShown -= Math.min(over, inspectorShown - INSPECTOR);
         }
 
-        place(inspectorRail, width - RAIL, height - TOP_BAR, RAIL, middleHeight);
+        float viewLeft = railWidth();
+        if (libraryOpen) {
+            place(library.panel(), railWidth(), height - TOP_BAR, libraryShown, middleHeight);
+            viewLeft += libraryShown;
+            placeGrip(libraryGrip, viewLeft, height - TOP_BAR, middleHeight);
+        } else {
+            library.panel().removeFromParent();
+            libraryGrip.panel().removeFromParent();
+        }
+
+        place(inspectorRail, width - railWidth(), height - TOP_BAR, railWidth(), middleHeight);
         inspector.markRail();
-        float viewRight = width - RAIL;
+        float viewRight = width - railWidth();
         if (inspectorOpen) {
-            place(inspector.panel(), viewRight - INSPECTOR, height - TOP_BAR, INSPECTOR, middleHeight);
-            viewRight -= INSPECTOR;
+            place(inspector.panel(), viewRight - inspectorShown, height - TOP_BAR, inspectorShown, middleHeight);
+            viewRight -= inspectorShown;
+            placeGrip(inspectorGrip, viewRight, height - TOP_BAR, middleHeight);
         } else {
             inspector.panel().removeFromParent();
+            inspectorGrip.panel().removeFromParent();
         }
 
         float left = viewLeft / width;
         float right = viewRight / width;
         float bottom = STATUS_BAR / height;
-        float top = (height - TOP_BAR) / height;
+        // The camera tabs sit across the top of the 3D view.
+        float top = (height - TOP_BAR - CameraTabs.HEIGHT) / height;
+        place(cameraTabs.panel(), viewLeft, height - TOP_BAR, viewRight - viewLeft, CameraTabs.HEIGHT);
+        cameraTabs.show(viewRight - viewLeft);
         post.changeView(() -> {
             if (alsoDuringViewChange != null) {
                 alsoDuringViewChange.run();
@@ -959,7 +1340,7 @@ public class Workspace extends BaseAppState {
         // Restarting the picture processing resets the picture's shape; set the lens again.
         camera.setFocalLength(camera.getFocalLength());
         backdrop.fitView();
-        framing.layout(viewLeft, STATUS_BAR, viewRight - viewLeft, middleHeight);
+        framing.layout(viewLeft, STATUS_BAR, viewRight - viewLeft, middleHeight - CameraTabs.HEIGHT);
     }
 
     // Lemur panels hang down from their top-left corner; y counts up from the bottom of the window.
@@ -971,8 +1352,40 @@ public class Workspace extends BaseAppState {
         }
     }
 
+    // Centred on a dock's inner edge at {@code x}, in front of the dock.
+    private void placeGrip(DockGrip grip, float x, float top, float gripHeight) {
+        place(grip.panel(), x - DockGrip.WIDTH / 2f, top, DockGrip.WIDTH, gripHeight);
+        grip.panel().setLocalTranslation(x - DockGrip.WIDTH / 2f, top, GRIP_DEPTH);
+    }
+
+    // The pointer is at {@code x}: the library's right edge follows it.
+    private void resizeLibrary(float x) {
+        float room = windowWidth() - 2 * railWidth() - MIN_VIEW - (inspectorOpen ? inspectorWidth : 0f);
+        libraryWidth = clampDock(x - railWidth(), LIBRARY, room);
+        layoutPending = true;
+    }
+
+    // The pointer is at {@code x}: the inspector's left edge follows it.
+    private void resizeInspector(float x) {
+        float room = windowWidth() - 2 * railWidth() - MIN_VIEW - (libraryOpen ? libraryWidth : 0f);
+        inspectorWidth = clampDock(windowWidth() - railWidth() - x, INSPECTOR, room);
+        layoutPending = true;
+    }
+
+    // Between the dock's narrowest width and the smaller of MAX_DOCK and the room the window leaves.
+    private static float clampDock(float wanted, float narrowest, float room) {
+        return Math.max(narrowest, Math.min(wanted, Math.min(MAX_DOCK, room)));
+    }
+
+    private void rememberDockWidths() {
+        settings.putInteger(LIBRARY_WIDTH_SETTING, Math.round(libraryWidth));
+        settings.putInteger(INSPECTOR_WIDTH_SETTING, Math.round(inspectorWidth));
+        SettingsStore.save(settings);
+    }
+
     private Panel[] allPanels() {
-        return new Panel[] {topBar, statusBar, rail, library.panel(), inspector.panel(), inspectorRail};
+        return new Panel[] {topBar, statusBar, rail, library.panel(), inspector.panel(), inspectorRail,
+                cameraTabs.panel()};
     }
 
     @Override
@@ -985,12 +1398,15 @@ public class Workspace extends BaseAppState {
         for (Panel panel : allPanels()) {
             panel.removeFromParent();
         }
+        libraryGrip.panel().removeFromParent();
+        inspectorGrip.panel().removeFromParent();
     }
 
     // Views besides the engine's own need their pieces placed by hand before drawing.
     @Override
     public void render(RenderManager renderManager) {
         inspector.render();
+        library.render();
         popupLayer.render();
     }
 

@@ -35,17 +35,20 @@ import java.util.List;
 final class InspectorDock {
 
     private enum Tab {
-        SCENE("In the shot", Icon.LAYERS),
-        PROPERTIES("Properties", Icon.SLIDERS),
-        CAMERA("Camera", Icon.APERTURE),
-        EFFECTS("Effects", Icon.WAND);
+        SCENE("In the shot", "Scene", Icon.LAYERS),
+        PROPERTIES("Properties", "Properties", Icon.SLIDERS),
+        CAMERA("Camera", "Camera", Icon.APERTURE),
+        EFFECTS("Effects", "Effects", Icon.WAND);
 
         // Shown at the top of the dock while the tab is open.
         final String title;
+        // The short name under the rail icon, when the rails show names.
+        final String railName;
         final Icon icon;
 
-        Tab(String title, Icon icon) {
+        Tab(String title, String railName, Icon icon) {
             this.title = title;
+            this.railName = railName;
             this.icon = icon;
         }
     }
@@ -135,17 +138,16 @@ final class InspectorDock {
         return rail;
     }
 
-    /** Redraws the rail so the open tab's icon is purple; with the dock folded, none is. */
+    /** Redraws the rail so the open tab's icon is purple (none with the dock folded), with names if wanted. */
     void markRail() {
         if (rail == null) {
             return;
         }
         rail.clearChildren();
+        boolean names = workspace.areRailLabelsShown();
         for (Tab each : Tab.values()) {
             boolean open = workspace.isInspectorOpen() && each == tab;
-            Button button = rail.addChild(new Button("",
-                    open ? StudioStyle.CHOSEN_RAIL_BUTTON : StudioStyle.RAIL_BUTTON));
-            button.setIcon(Icons.component(each.icon, open ? StudioStyle.ACCENT : StudioStyle.MUTED));
+            Button button = rail.addChild(Widgets.railButton(each.icon, names ? each.railName : null, open));
             button.addClickCommands(source -> {
                 if (workspace.isInspectorOpen() && tab == each) {
                     workspace.setInspectorOpen(false);
@@ -376,15 +378,14 @@ final class InspectorDock {
         return page;
     }
 
-    // The saved views: click one to jump back to it, or the bin to forget it.
+    // The saved views, which are also the camera tabs above the view: click one to open its tab, or the bin to
+    // forget it. The open tab's view is purple.
     private void showViews() {
         List<SavedView> views = workspace.views.getAll();
         viewList.show(views.size(), index -> {
             SavedView view = views.get(index);
-            return Widgets.listRow(Icon.CAMERA, view.getName(), false, () -> workspace.goToView(view), () -> {
-                workspace.views.remove(view);
-                showViews();
-            });
+            return Widgets.listRow(Icon.CAMERA, view.getName(), view == workspace.openCamera(),
+                    () -> workspace.showCamera(view), () -> workspace.removeView(view));
         });
         viewHint.clearChildren();
         if (views.isEmpty()) {

@@ -32,6 +32,31 @@ public final class SavedViews {
         views.remove(view);
     }
 
+    /**
+     * Moves {@code view} to where the camera is now, with its lens and {@code aspect}, keeping its name and place
+     * in the list; returns the updated view, or {@code view} unchanged if it is no longer saved.
+     */
+    public SavedView update(SavedView view, StudioCamera camera, AspectRatio aspect) {
+        int index = views.indexOf(view);
+        if (index < 0) {
+            return view;
+        }
+        SavedView updated = new SavedView(view.getName(), camera.getPosition(), camera.getRotation(),
+                camera.getFocalLength(), aspect);
+        views.set(index, updated);
+        return updated;
+    }
+
+    /** The saved view called {@code name}, or null. */
+    public SavedView find(String name) {
+        for (SavedView view : views) {
+            if (view.getName().equals(name)) {
+                return view;
+            }
+        }
+        return null;
+    }
+
     public void clear() {
         views.clear();
     }

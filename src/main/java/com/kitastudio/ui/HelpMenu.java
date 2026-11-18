@@ -121,7 +121,8 @@ final class HelpMenu {
             control(dialog, "G", "Show or hide the composition guide");
             control(dialog, "H", "Show or hide the light shapes");
             control(dialog, "T", "Lock or free the tripod");
-            control(dialog, "1 to 9", "Jump to a saved view");
+            control(dialog, "0", "Open the Main camera tab");
+            control(dialog, "1 to 9", "Open camera tab 1 to 9");
         });
     }
 

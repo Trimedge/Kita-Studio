@@ -43,6 +43,8 @@ final class StudioStyle {
     static final ElementId ICON_BUTTON = new ElementId("icon.button");
     static final ElementId RAIL_BUTTON = new ElementId("rail.button");
     static final ElementId CHOSEN_RAIL_BUTTON = new ElementId("chosen.rail.button");
+    static final ElementId NAMED_RAIL_BUTTON = new ElementId("named.rail.button");
+    static final ElementId CHOSEN_NAMED_RAIL_BUTTON = new ElementId("chosen.named.rail.button");
     static final ElementId MENU_ITEM = new ElementId("menuitem.button");
     static final ElementId THUMB = new ElementId("thumb.button");
     static final ElementId CHOSEN_THUMB = new ElementId("chosen.thumb.button");
@@ -71,6 +73,7 @@ final class StudioStyle {
     static void apply(AssetManager assetManager) {
         BitmapFont body = FontFactory.create(assetManager, "/Fonts/Inter-Regular.ttf", 13);
         BitmapFont small = FontFactory.create(assetManager, "/Fonts/Inter-Regular.ttf", 12);
+        BitmapFont tiny = FontFactory.create(assetManager, "/Fonts/Inter-Medium.ttf", 10);
         BitmapFont medium = FontFactory.create(assetManager, "/Fonts/Inter-Medium.ttf", 13);
         BitmapFont heading = FontFactory.create(assetManager, "/Fonts/Inter-Medium.ttf", 15);
         BitmapFont title = FontFactory.create(assetManager, "/Fonts/Inter-Medium.ttf", 18);
@@ -90,7 +93,7 @@ final class StudioStyle {
 
         styleText(styles, title, heading, medium, small);
         stylePanels(styles);
-        styleButtons(styles, medium);
+        styleButtons(styles, medium, tiny);
         styleSliders(styles);
 
         styles.setDefaultStyle(NAME);
@@ -159,7 +162,7 @@ final class StudioStyle {
         field.set("textVAlignment", VAlignment.Top);
     }
 
-    private static void styleButtons(Styles styles, BitmapFont medium) {
+    private static void styleButtons(Styles styles, BitmapFont medium, BitmapFont tiny) {
         // Ordinary buttons: light grey, rounded, purple text on hover.
         Attributes button = styles.getSelector("button", NAME);
         button.set("font", medium);
@@ -199,12 +202,21 @@ final class StudioStyle {
         icon.set("background", RoundedShapes.filled(CLEAR, 8, 6, 5));
         icon.set("insets", new Insets3f(0, 1, 0, 1));
 
-        // The left rail: big icon buttons; the open dock's button is purple.
+        // The side rails: big icon buttons, with an optional small name under the icon; the open dock's is purple.
         Attributes rail = styles.getSelector(RAIL_BUTTON.getId(), NAME);
         rail.set("background", RoundedShapes.filled(CLEAR, 10, 10, 9));
         rail.set("insets", new Insets3f(2, 0, 2, 0));
-        styles.getSelector(CHOSEN_RAIL_BUTTON.getId(), NAME)
-                .set("background", RoundedShapes.filled(ACCENT_TINT, 10, 10, 9));
+        rail.set("font", tiny);
+        rail.set("fontSize", 10f);
+        rail.set("color", MUTED);
+        Attributes chosenRail = styles.getSelector(CHOSEN_RAIL_BUTTON.getId(), NAME);
+        chosenRail.set("background", RoundedShapes.filled(ACCENT_TINT, 10, 10, 9));
+        chosenRail.set("color", ACCENT);
+        // With a name under the icon, little side padding, so the name has the rail's width.
+        styles.getSelector(NAMED_RAIL_BUTTON.getId(), NAME).set("background", RoundedShapes.filled(CLEAR, 10, 2, 6));
+        Attributes chosenNamed = styles.getSelector(CHOSEN_NAMED_RAIL_BUTTON.getId(), NAME);
+        chosenNamed.set("background", RoundedShapes.filled(ACCENT_TINT, 10, 2, 6));
+        chosenNamed.set("color", ACCENT);
 
         // Backdrop thumbnails: the picture itself, with a purple outline when it is showing.
         Attributes thumb = styles.getSelector(THUMB.getId(), NAME);
