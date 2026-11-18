@@ -99,7 +99,7 @@ public class Main extends SimpleApplication {
         cam.lookAt(SUBJECT_CENTRE, Vector3f.UNIT_Y);
         // The default fly camera speed is too fast for a small studio.
         flyCam.setMoveSpeed(5);
-        // Keep the mouse pointer free for the docks; hold the left button and drag to look around.
+        // Keep the mouse pointer free for the docks; the fly camera only moves (W A S D). Looking is ViewDragging's.
         flyCam.setDragToRotate(true);
         // The engine's debug counters would cover the shot; they never appear in exports anyway.
         setDisplayStatView(false);

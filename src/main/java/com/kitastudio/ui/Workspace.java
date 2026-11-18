@@ -157,6 +157,11 @@ public class Workspace extends BaseAppState {
         return selected instanceof StudioLight light ? light : null;
     }
 
+    /** True while the mouse moves something in the 3D view or looks around; shortcuts wait until it ends. */
+    boolean isDraggingInView() {
+        return viewDragging.isActive();
+    }
+
     @Override
     protected void initialize(Application app) {
         files = new FileDialogs(app);

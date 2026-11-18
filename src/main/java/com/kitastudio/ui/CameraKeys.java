@@ -7,12 +7,10 @@ import com.jme3.input.InputManager;
 import com.jme3.input.KeyInput;
 import com.jme3.input.controls.AnalogListener;
 import com.jme3.input.controls.KeyTrigger;
-import com.jme3.input.MouseInput;
-import com.jme3.input.controls.MouseButtonTrigger;
 import com.jme3.math.FastMath;
 import com.kitastudio.camera.StudioCamera;
 
-/** Arrow-key look and right-drag look; an app state because the fly camera maps its inputs after simpleInitApp. */
+/** Arrow-key look; an app state because the fly camera maps its inputs after simpleInitApp. */
 public class CameraKeys extends BaseAppState implements AnalogListener {
 
     private static final float TURN_SPEED = 80f * FastMath.DEG_TO_RAD;
@@ -35,9 +33,9 @@ public class CameraKeys extends BaseAppState implements AnalogListener {
         input.deleteMapping(CameraInput.FLYCAM_ZOOMIN);
         input.deleteMapping(CameraInput.FLYCAM_ZOOMOUT);
 
-        // Look around with the right button instead of the left, which belongs to the objects.
-        input.deleteTrigger(CameraInput.FLYCAM_ROTATEDRAG, new MouseButtonTrigger(MouseInput.BUTTON_LEFT));
-        input.addMapping(CameraInput.FLYCAM_ROTATEDRAG, new MouseButtonTrigger(MouseInput.BUTTON_RIGHT));
+        // Right-drag look is ViewDragging's: the fly camera's version leaves the pointer hidden and the view turning
+        // whenever the interface swallows the button's release. Without this mapping its mouse look never starts.
+        input.deleteMapping(CameraInput.FLYCAM_ROTATEDRAG);
 
         takeKey(input, KeyInput.KEY_LEFT, CameraInput.FLYCAM_LEFT, LOOK_LEFT);
         takeKey(input, KeyInput.KEY_RIGHT, CameraInput.FLYCAM_RIGHT, LOOK_RIGHT);

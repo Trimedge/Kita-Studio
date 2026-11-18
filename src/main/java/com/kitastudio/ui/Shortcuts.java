@@ -41,7 +41,10 @@ final class Shortcuts extends DefaultRawInputListener {
             return;
         }
         // Consumed: a popup is open (see Workspace's key guard). Typing in a box must not trigger shortcuts.
-        if (event.isConsumed() || GuiGlobals.getInstance().getCurrentFocus() instanceof TextField) {
+        // Mid-drag they wait too: undo could replace the dragged object, and a window opening would take the
+        // mouse back from the drag (see ViewDragging).
+        if (event.isConsumed() || workspace.isDraggingInView()
+                || GuiGlobals.getInstance().getCurrentFocus() instanceof TextField) {
             return;
         }
         boolean handled = control ? withControl(key, event.isRepeating()) : !event.isRepeating() && plain(key);

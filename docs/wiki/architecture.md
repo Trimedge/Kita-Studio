@@ -50,11 +50,13 @@ Menus and windows are Lemur popups, shown above everything else. Windows (modal 
 
 The engine hands every mouse event first to raw listeners, in the order they were added, then to the camera's controls; a consumed event goes no further.
 
-1. Lemur adds its listener first, so a click on a panel is consumed there.
-2. `ViewDragging` consumes a click on an object or light, so the camera does not turn while it moves.
-3. The fly camera and `CameraKeys` get the rest.
+1. Lemur adds its listener first (in `GuiGlobals.initialize`), so a click on a panel is consumed there. Every panel's mouse listener consumes releases as well as presses.
+2. `ViewDragging` therefore only sees presses in the 3D view. A left press on an object or light starts dragging it; a right press starts looking around (pointer hidden, ignored on a locked tripod). Both consume the press.
+3. The fly camera (W A S D) and `CameraKeys` (arrow keys) get the rest.
 
-Looking around is on the right button and dragging on the left, so they never clash. `CameraKeys` takes the arrow keys from the fly camera (whose arrow look only works while a button is held, because the pointer stays free for the interface) and removes wheel zoom, which would change the field of view behind the focal length slider's back. The fly camera registers its inputs when its own app state starts, after `simpleInitApp`, so `CameraKeys` must be an app state attached after it, or the fly camera would put its mappings back.
+**Drags and the interface.** The release of a drag can happen anywhere: over a dock, or, while looking around, wherever the hidden pointer has drifted (the engine keeps moving it, even off the window). If Lemur saw that release over a panel it would consume it, and the drag would never end: the pointer stays hidden, or the object keeps following the mouse. So while a drag or look runs, `ViewDragging` switches Lemur's mouse handling off (`GuiGlobals.setCursorEventsEnabled(false, true)`) and back on at the release. Lemur hides the pointer when switched off, so `ViewDragging` puts its visibility back. Opening a Lemur popup switches Lemur back on, so keyboard shortcuts wait until the drag ends (`Workspace.isDraggingInView`). If a press arrives while a drag still runs, its release was lost; the press only ends the drag.
+
+Looking around is `ViewDragging`'s, not the fly camera's: `CameraKeys` deletes the fly camera's drag-to-look mapping, which ignored releases while the tripod was locked and so could leave the view turning with no button held. `CameraKeys` also takes the arrow keys from the fly camera (whose arrow look only works while a button is held, because the pointer stays free for the interface) and removes wheel zoom, which would change the field of view behind the focal length slider's back. The fly camera registers its inputs when its own app state starts, after `simpleInitApp`, so `CameraKeys` must be an app state attached after it, or the fly camera would put its mappings back.
 
 ## Keyboard shortcuts
 
