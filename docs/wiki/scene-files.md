@@ -89,10 +89,10 @@ Paths are kept relative to the model's folder. Files outside that folder (paths 
     "setPlacement": [0, 0, 0, 1]
   },
   "objects": [
-    {"kind": "MODEL", "builtIn": "MARBLE_BUST", "file": "", "text": "", "colour": [1, 1, 1], "x": 0, "y": 0, "z": 0, "turn": 0, "size": 1.8}
+    {"kind": "MODEL", "builtIn": "MARBLE_BUST", "file": "", "text": "", "colour": [1, 1, 1], "x": 0, "y": 0, "z": 0, "turn": 0, "size": 1.8, "locked": false}
   ],
   "lights": [
-    {"equipment": "SOFTBOX", "shadows": true, "angle": -45, "height": 3.5, "distance": 4, "stops": 0, "kelvin": 5500, "size": 1, "surface": ""}
+    {"equipment": "SOFTBOX", "shadows": true, "angle": -45, "height": 3.5, "distance": 4, "stops": 0, "kelvin": 5500, "size": 1, "surface": "", "locked": false}
   ],
   "layers": [
     {"effect": "", "colourFilter": "WARM", "visible": true, "colour": [1, 1, 1], "strength": 0.5, "settings": []}
@@ -141,11 +141,11 @@ A `CUSTOM` shape whose width and height break the limits (see [Photography units
 
 ### Objects
 
-`kind` is `MODEL` (a built-in model's name in `builtIn`, such as `MARBLE_BUST`, or a model file in `file`), `TEXT` (words in `text`, letter colour in `colour`) or `CUTOUT` (a picture file in `file`). `x` and `z` are metres from the set's centre, `y` metres above the floor (0 to 5; missing in older scenes, which stand everything on the floor), `turn` is degrees, `size` is the largest side in metres.
+`kind` is `MODEL` (a built-in model's name in `builtIn`, such as `MARBLE_BUST`, or a model file in `file`), `TEXT` (words in `text`, letter colour in `colour`) or `CUTOUT` (a picture file in `file`). `x` and `z` are metres from the set's centre, `y` metres above the floor (0 to 5; missing in older scenes, which stand everything on the floor), `turn` is degrees, `size` is the largest side in metres. `locked` keeps the object from being clicked or moved in the 3D view (missing in older scenes: unlocked).
 
 ### Lights
 
-Photography terms: `equipment` (`SOFTBOX`, `SPOTLIGHT`, `BARE_BULB`, `SUN`, `REFLECTOR`), `shadows`, `angle` around the subject in degrees, `height` and `distance` in metres, power in `stops`, colour in `kelvin`, and `size`. `surface` is a reflector's covering (`WHITE`, `SILVER`, `GOLD`) and empty for lights; scenes saved before reflectors have none, and a reflector without one is White. A reflector's `stops` and `kelvin` are saved but unused.
+Photography terms: `equipment` (`SOFTBOX`, `SPOTLIGHT`, `BARE_BULB`, `SUN`, `REFLECTOR`), `shadows`, `angle` around the subject in degrees, `height` and `distance` in metres, power in `stops`, colour in `kelvin`, and `size`. `surface` is a reflector's covering (`WHITE`, `SILVER`, `GOLD`) and empty for lights; scenes saved before reflectors have none, and a reflector without one is White. A reflector's `stops` and `kelvin` are saved but unused. `locked` works as for objects, and also stops the light keys moving it.
 
 ### Layers
 
