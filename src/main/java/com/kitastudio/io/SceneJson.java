@@ -42,6 +42,8 @@ public final class SceneJson {
         json.append("    \"position\": ").append(numbers(scene.position)).append(",\n");
         json.append("    \"rotation\": ").append(numbers(scene.rotation)).append(",\n");
         json.append("    \"focalLength\": ").append(number(scene.focalLength)).append(",\n");
+        json.append("    \"aperture\": ").append(number(scene.aperture)).append(",\n");
+        json.append("    \"focusDistance\": ").append(number(scene.focusDistance)).append(",\n");
         json.append("    \"locked\": ").append(scene.locked).append(",\n");
         json.append("    \"exposure\": ").append(number(scene.exposure)).append(",\n");
         json.append("    \"whiteBalance\": ").append(number(scene.whiteBalance)).append(",\n");
@@ -142,6 +144,9 @@ public final class SceneJson {
             scene.position = floats(camera.getAsJsonArray("position"), scene.position);
             scene.rotation = floats(camera.getAsJsonArray("rotation"), scene.rotation);
             scene.focalLength = number(camera, "focalLength", scene.focalLength);
+            // Scenes saved before the aperture existed open at f/8, focused on a new scene's subject distance.
+            scene.aperture = number(camera, "aperture", scene.aperture);
+            scene.focusDistance = number(camera, "focusDistance", scene.focusDistance);
             scene.locked = flag(camera, "locked", false);
             scene.exposure = number(camera, "exposure", 0);
             scene.whiteBalance = number(camera, "whiteBalance", scene.whiteBalance);

@@ -59,6 +59,9 @@ public class SceneData {
     public float[] position = {0, 2, 9};
     public float[] rotation = {0, 0, 0, 1};
     public float focalLength = 50;
+    // f-number, and focus distance in metres.
+    public float aperture = 8;
+    public float focusDistance = 9;
     public boolean locked;
     public float exposure;
     public float whiteBalance = 5500;

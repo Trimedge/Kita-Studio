@@ -67,6 +67,8 @@ final class SceneSession {
         scene.position = new float[] {position.x, position.y, position.z};
         scene.rotation = new float[] {rotation.getX(), rotation.getY(), rotation.getZ(), rotation.getW()};
         scene.focalLength = workspace.camera.getFocalLength();
+        scene.aperture = workspace.camera.getAperture();
+        scene.focusDistance = workspace.camera.getFocusDistance();
         scene.locked = workspace.camera.isLocked();
         scene.exposure = workspace.post.getExposure();
         scene.whiteBalance = workspace.post.getWhiteBalance();
@@ -329,6 +331,8 @@ final class SceneSession {
     // Lens, exposure, effect layers, crop and saved views: shared by opening a scene and by undo.
     private static void applySettings(Workspace workspace, SceneData scene, List<String> problems) {
         workspace.camera.setFocalLength(scene.focalLength);
+        workspace.camera.setAperture(scene.aperture);
+        workspace.camera.setFocusDistance(scene.focusDistance);
         workspace.camera.setLocked(scene.locked);
         workspace.post.setExposure(scene.exposure);
         workspace.post.setWhiteBalance(scene.whiteBalance);

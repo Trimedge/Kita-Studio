@@ -57,6 +57,21 @@ class SceneJsonTest {
     }
 
     @Test
+    void keepsApertureAndFocusAndDefaultsOlderScenes() throws IOException {
+        SceneData scene = new SceneData();
+        scene.aperture = 2.8f;
+        scene.focusDistance = 3.4f;
+
+        SceneData back = read(SceneJson.write(scene));
+
+        assertEquals(2.8f, back.aperture);
+        assertEquals(3.4f, back.focusDistance);
+        SceneData old = read("{\"camera\": {\"focalLength\": 85}}");
+        assertEquals(8f, old.aperture);
+        assertEquals(9f, old.focusDistance);
+    }
+
+    @Test
     void keepsSavedViews() throws IOException {
         SceneData scene = new SceneData();
         SceneData.ViewItem view = new SceneData.ViewItem();

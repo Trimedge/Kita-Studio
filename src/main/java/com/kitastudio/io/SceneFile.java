@@ -176,6 +176,8 @@ public final class SceneFile {
         copy.position = scene.position.clone();
         copy.rotation = scene.rotation.clone();
         copy.focalLength = scene.focalLength;
+        copy.aperture = scene.aperture;
+        copy.focusDistance = scene.focusDistance;
         copy.locked = scene.locked;
         copy.exposure = scene.exposure;
         copy.whiteBalance = scene.whiteBalance;
