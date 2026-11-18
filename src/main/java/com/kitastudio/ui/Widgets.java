@@ -168,35 +168,37 @@ final class Widgets {
      * Pass a null {@code onRemove} for rows that cannot be removed.
      */
     static Panel listRow(Icon icon, String name, boolean chosen, Runnable onChoose, Runnable onRemove) {
-        return listRow(icon, name, chosen, onChoose, onRemove, null);
-    }
-
-    /**
-     * A list row as above; while it is chosen it also has up and down arrows, which call {@code onMove}
-     * with -1 (up) or +1 (down). Pass a null {@code onMove} for lists that cannot be rearranged.
-     */
-    static Panel listRow(Icon icon, String name, boolean chosen, Runnable onChoose, Runnable onRemove,
-                         IntConsumer onMove) {
         Container row = row();
         Button choose = row.addChild(button(icon, name, chosen ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
         choose.addClickCommands(source -> onChoose.run());
-        if (chosen && onMove != null) {
-            moveButtons(row, onMove);
-        }
-        if (onRemove != null) {
-            Button remove = row.addChild(iconButton(Icon.TRASH));
-            remove.addClickCommands(source -> onRemove.run());
-        }
+        addRemove(row, onRemove);
         shorten(choose, LIST_ROW_WIDTH - (row.getPreferredSize().x - choose.getPreferredSize().x));
         return row;
     }
 
-    /** Up and down arrows added to {@code row}; they call {@code onMove} with -1 (up) or +1 (down). */
-    static void moveButtons(Container row, IntConsumer onMove) {
-        Button up = row.addChild(iconButton(Icon.CHEVRON_UP));
-        up.addClickCommands(source -> onMove.accept(-1));
-        Button down = row.addChild(iconButton(Icon.CHEVRON_DOWN));
-        down.addClickCommands(source -> onMove.accept(1));
+    /**
+     * A list row as above with a padlock before the bin: closed and purple while {@code locked}, open and grey
+     * otherwise; clicking it calls {@code onLock}.
+     */
+    static Panel listRow(Icon icon, String name, boolean chosen, Runnable onChoose, Runnable onRemove,
+                         boolean locked, Runnable onLock) {
+        Container row = row();
+        Button choose = row.addChild(button(icon, name, chosen ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
+        choose.addClickCommands(source -> onChoose.run());
+        Button lock = row.addChild(new Button("", StudioStyle.ICON_BUTTON));
+        lock.setIcon(Icons.component(locked ? Icon.LOCK : Icon.UNLOCK,
+                locked ? StudioStyle.ACCENT : StudioStyle.MUTED));
+        lock.addClickCommands(source -> onLock.run());
+        addRemove(row, onRemove);
+        shorten(choose, LIST_ROW_WIDTH - (row.getPreferredSize().x - choose.getPreferredSize().x));
+        return row;
+    }
+
+    private static void addRemove(Container row, Runnable onRemove) {
+        if (onRemove != null) {
+            Button remove = row.addChild(iconButton(Icon.TRASH));
+            remove.addClickCommands(source -> onRemove.run());
+        }
     }
 
     /** What a colour chip row reports when a chip is clicked: which one, and the chip itself. */

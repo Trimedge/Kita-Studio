@@ -30,6 +30,8 @@ public class Prop {
     private float z;
     private float turn;
     private float size;
+    // Locked objects cannot be clicked or moved in the 3D view; the inspector still edits them.
+    private boolean locked;
 
     // The engine object stays inside the scene package. The shape hangs inside this holder,
     // already scaled to 1 metre and stood on the floor, so the holder alone sets place, turn and size.
@@ -94,6 +96,15 @@ public class Prop {
     /** Length of its largest side in metres. */
     public float getSize() {
         return size;
+    }
+
+    /** Whether the object is locked: it ignores clicks and drags in the 3D view. */
+    public boolean isLocked() {
+        return locked;
+    }
+
+    void setLocked(boolean locked) {
+        this.locked = locked;
     }
 
     void setName(String name) {

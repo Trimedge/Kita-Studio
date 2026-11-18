@@ -233,6 +233,10 @@ public class Lights {
             return null;
         }
         for (StudioLight light : lights) {
+            // Locked lights let the click through to whatever is behind them.
+            if (light.isLocked()) {
+                continue;
+            }
             hits.clear();
             light.marker.collideWith(ray, hits);
             if (hits.size() > 0 && hits.getClosestCollision().getDistance() < pickDistance) {
@@ -241,6 +245,11 @@ public class Lights {
             }
         }
         return nearest;
+    }
+
+    /** Locks or unlocks a light: a locked one ignores clicks, drags and the light keys in the 3D view. */
+    public void setLocked(StudioLight light, boolean locked) {
+        light.setLocked(locked);
     }
 
     /** How far along the ray the last {@link #pick} found its light, so it can be compared with props. */

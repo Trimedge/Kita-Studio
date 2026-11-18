@@ -228,9 +228,9 @@ public class Workspace extends BaseAppState {
         this.inspectorWidth = clampDock(settings.getInteger(INSPECTOR_WIDTH_SETTING), INSPECTOR, MAX_DOCK);
     }
 
-    /** The light the keyboard moves: the selected item if it is a light, otherwise none. */
+    /** The light the keyboard moves: the selected item if it is an unlocked light, otherwise none. */
     public StudioLight getSelectedLight() {
-        return selected instanceof StudioLight light ? light : null;
+        return selected instanceof StudioLight light && !light.isLocked() ? light : null;
     }
 
     /** True while the mouse moves something in the 3D view or looks around; shortcuts wait until it ends. */
@@ -810,8 +810,14 @@ public class Workspace extends BaseAppState {
         noteActivity();
     }
 
-    /** Removes the selected object or light from the scene. */
+    /** Removes the selected object or light from the scene (the Delete key); a locked one stays. */
     void removeSelected() {
+        boolean locked = selected instanceof Prop prop && prop.isLocked()
+                || selected instanceof StudioLight light && light.isLocked();
+        if (locked) {
+            status("Locked: unlock it in the scene list to remove it");
+            return;
+        }
         if (selected instanceof Prop prop) {
             props.remove(prop);
             status("Removed " + prop.getName());
@@ -822,6 +828,22 @@ public class Workspace extends BaseAppState {
             return;
         }
         sceneChanged();
+    }
+
+    /** Locks or unlocks an object or light: locked, it cannot be clicked, dragged or moved by keys in the view. */
+    void setLocked(Object item, boolean locked) {
+        String name;
+        if (item instanceof Prop prop) {
+            props.setLocked(prop, locked);
+            name = prop.getName();
+        } else if (item instanceof StudioLight light) {
+            lights.setLocked(light, locked);
+            name = light.getName();
+        } else {
+            return;
+        }
+        sceneChanged();
+        status((locked ? "Locked " : "Unlocked ") + name);
     }
 
     /** Called after any click, key or scroll; undo records a step once the user pauses. */
@@ -1240,11 +1262,11 @@ public class Workspace extends BaseAppState {
             layoutPending = false;
             layout();
         }
-        // The move gizmo follows the selected object or light, and the camera, every frame.
+        // The move gizmo follows the selected object or light, and the camera, every frame; a locked one has none.
         Vector3f gizmoAt = null;
-        if (selected instanceof Prop prop) {
+        if (selected instanceof Prop prop && !prop.isLocked()) {
             gizmoAt = props.centreOf(prop, gizmoCentre);
-        } else if (selected instanceof StudioLight light) {
+        } else if (selected instanceof StudioLight light && !light.isLocked()) {
             gizmoAt = lights.positionOf(light, gizmoCentre);
         }
         gizmo.update(gizmoAt);

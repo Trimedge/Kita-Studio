@@ -19,6 +19,8 @@ public class StudioLight {
     private float kelvin;
     private float size;
     private ReflectorSurface surface = ReflectorSurface.WHITE;
+    // Locked lights cannot be clicked, dragged or moved by the keys in the 3D view; the inspector still edits them.
+    private boolean locked;
 
     // Engine objects stay inside the lights package. The shadow is replaced when the quality changes,
     // because the size of a shadow picture can only be chosen when it is created.
@@ -89,6 +91,11 @@ public class StudioLight {
         return surface;
     }
 
+    /** Whether the light is locked: it ignores clicks, drags and the light keys in the 3D view. */
+    public boolean isLocked() {
+        return locked;
+    }
+
     void setPlacement(float angle, float height, float distance) {
         this.angle = angle;
         this.height = height;
@@ -109,5 +116,9 @@ public class StudioLight {
 
     void setSurface(ReflectorSurface surface) {
         this.surface = surface;
+    }
+
+    void setLocked(boolean locked) {
+        this.locked = locked;
     }
 }

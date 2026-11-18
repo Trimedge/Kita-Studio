@@ -115,6 +115,7 @@ final class SceneSession {
             item.z = prop.getZ();
             item.turn = prop.getTurn();
             item.size = prop.getSize();
+            item.locked = prop.isLocked();
             scene.objects.add(item);
         }
         for (StudioLight light : workspace.lights.getAll()) {
@@ -128,6 +129,7 @@ final class SceneSession {
             item.kelvin = light.getKelvin();
             item.size = light.getSize();
             item.surface = light.getEquipment().isReflector() ? light.getSurface().name() : null;
+            item.locked = light.isLocked();
             scene.lights.add(item);
         }
         // Bottom layer first, the order they are applied in.
@@ -211,6 +213,7 @@ final class SceneSession {
                     workspace.props.setColour(prop, new ColorRGBA(item.colour[0], item.colour[1], item.colour[2], 1f));
                 }
                 workspace.props.setPlacement(prop, item.x, item.y, item.z, item.turn, item.size);
+                workspace.props.setLocked(prop, item.locked);
             }
         } else {
             applyProps(workspace, scene, problems);
@@ -225,6 +228,7 @@ final class SceneSession {
                 workspace.lights.setKelvin(light, item.kelvin);
                 workspace.lights.setSize(light, item.size);
                 applySurface(workspace, light, item, problems);
+                workspace.lights.setLocked(light, item.locked);
             }
         } else {
             applyLights(workspace, scene, problems);
@@ -261,6 +265,7 @@ final class SceneSession {
             Prop prop = addProp(workspace, item, problems);
             if (prop != null) {
                 workspace.props.setPlacement(prop, item.x, item.y, item.z, item.turn, item.size);
+                workspace.props.setLocked(prop, item.locked);
             }
         }
     }
@@ -277,6 +282,7 @@ final class SceneSession {
             workspace.lights.setKelvin(light, item.kelvin);
             workspace.lights.setSize(light, item.size);
             applySurface(workspace, light, item, problems);
+            workspace.lights.setLocked(light, item.locked);
         }
     }
 

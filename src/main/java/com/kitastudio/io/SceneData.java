@@ -22,6 +22,8 @@ public class SceneData {
         public float z;
         public float turn;
         public float size;
+        /** Locked against clicks and drags in the 3D view; missing (false) in older scenes. */
+        public boolean locked;
     }
 
     /** One light, in photography terms. */
@@ -36,6 +38,8 @@ public class SceneData {
         public float size;
         /** A reflector's surface ("WHITE", "SILVER", "GOLD"); null for lights. */
         public String surface;
+        /** Locked against clicks, drags and the light keys in the 3D view; missing (false) in older scenes. */
+        public boolean locked;
     }
 
     /** One effect layer: an effect or a colour filter (the other name is empty), bottom layer first. */

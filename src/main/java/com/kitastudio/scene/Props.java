@@ -139,6 +139,10 @@ public class Props {
         Prop nearest = null;
         pickDistance = Float.MAX_VALUE;
         for (Prop prop : props) {
+            // Locked objects let the click through to whatever is behind them.
+            if (prop.isLocked()) {
+                continue;
+            }
             hits.clear();
             prop.holder.collideWith(ray, hits);
             if (hits.size() > 0 && hits.getClosestCollision().getDistance() < pickDistance) {
@@ -147,6 +151,11 @@ public class Props {
             }
         }
         return nearest;
+    }
+
+    /** Locks or unlocks an object: a locked one ignores clicks and drags in the 3D view. */
+    public void setLocked(Prop prop, boolean locked) {
+        prop.setLocked(locked);
     }
 
     /** How far along the ray the last {@link #pick} found its prop, so it can be compared with lights. */

@@ -20,7 +20,6 @@ enum Icon {
     SETTINGS("settings"),
     CHEVRON_LEFT("chevron-left"),
     CHEVRON_RIGHT("chevron-right"),
-    CHEVRON_UP("chevron-up"),
     CHEVRON_DOWN("chevron-down"),
     HELP("circle-help"),
     BUG("bug"),

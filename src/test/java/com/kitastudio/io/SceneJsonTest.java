@@ -3,7 +3,9 @@ package com.kitastudio.io;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -148,5 +150,25 @@ class SceneJsonTest {
 
         assertArrayEquals(new float[] {40f, 250f}, back.layers.get(0).settings);
         assertEquals(0, older.layers.get(0).settings.length);
+    }
+
+    @Test
+    void keepsLocksAndOpensOlderScenesUnlocked() throws IOException {
+        SceneData scene = new SceneData();
+        SceneData.Item bust = new SceneData.Item();
+        bust.locked = true;
+        scene.objects.add(bust);
+        SceneData.LightItem softbox = new SceneData.LightItem();
+        softbox.equipment = "SOFTBOX";
+        softbox.locked = true;
+        scene.lights.add(softbox);
+
+        SceneData back = read(SceneJson.write(scene));
+        SceneData older = read("{\"objects\": [{\"kind\": \"MODEL\"}], \"lights\": [{\"equipment\": \"SOFTBOX\"}]}");
+
+        assertTrue(back.objects.get(0).locked);
+        assertTrue(back.lights.get(0).locked);
+        assertFalse(older.objects.get(0).locked);
+        assertFalse(older.lights.get(0).locked);
     }
 }

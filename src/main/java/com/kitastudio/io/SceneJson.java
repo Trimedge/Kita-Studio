@@ -83,7 +83,8 @@ public final class SceneJson {
                     .append(", \"y\": ").append(number(item.y))
                     .append(", \"z\": ").append(number(item.z))
                     .append(", \"turn\": ").append(number(item.turn))
-                    .append(", \"size\": ").append(number(item.size)).append("}");
+                    .append(", \"size\": ").append(number(item.size))
+                    .append(", \"locked\": ").append(item.locked).append("}");
         }
         json.append(scene.objects.isEmpty() ? "],\n" : "\n  ],\n");
 
@@ -99,7 +100,8 @@ public final class SceneJson {
                     .append(", \"stops\": ").append(number(light.stops))
                     .append(", \"kelvin\": ").append(number(light.kelvin))
                     .append(", \"size\": ").append(number(light.size))
-                    .append(", \"surface\": ").append(text(light.surface)).append("}");
+                    .append(", \"surface\": ").append(text(light.surface))
+                    .append(", \"locked\": ").append(light.locked).append("}");
         }
         json.append(scene.lights.isEmpty() ? "],\n" : "\n  ],\n");
 
@@ -199,6 +201,7 @@ public final class SceneJson {
             item.z = number(object, "z", 0);
             item.turn = number(object, "turn", 0);
             item.size = number(object, "size", 1.8f);
+            item.locked = flag(object, "locked", false);
             scene.objects.add(item);
         }
         for (JsonObject object : objects(root, "lights")) {
@@ -212,6 +215,7 @@ public final class SceneJson {
             light.kelvin = number(object, "kelvin", 5500);
             light.size = number(object, "size", 1);
             light.surface = text(object, "surface", null);
+            light.locked = flag(object, "locked", false);
             scene.lights.add(light);
         }
         for (JsonObject object : objects(root, "layers")) {

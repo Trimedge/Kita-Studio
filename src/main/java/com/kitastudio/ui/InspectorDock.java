@@ -121,7 +121,9 @@ final class InspectorDock {
         page = new ScrollingPage(workspace.getApplication());
         Container sceneCard = Widgets.card(scenePage, "Objects and lights");
         sceneList = new ScrollingList(sceneCard, SCENE_ROWS);
-        Widgets.hint(sceneCard, "Click to select; arrows reorder; the bin removes");
+        // Dropping a row onto another moves it there; objects stay above lights, so a drop across the two is ignored.
+        sceneList.setOnDrag(this::moveSceneRow);
+        Widgets.hint(sceneCard, "Click to select; drag to reorder; the padlock stops it moving in the view");
         cameraPage = buildCamera();
         effectsPage = buildEffects();
         showTabs();
@@ -189,10 +191,7 @@ final class InspectorDock {
                             workspace.props.remove(prop);
                             workspace.sceneChanged();
                         },
-                        steps -> {
-                            workspace.props.move(prop, steps);
-                            showSceneList();
-                        });
+                        prop.isLocked(), () -> workspace.setLocked(prop, !prop.isLocked()));
             }
             StudioLight light = lights.get(index - props.size());
             return Widgets.listRow(Widgets.iconFor(light.getEquipment()), light.getName(),
@@ -202,10 +201,7 @@ final class InspectorDock {
                         workspace.lights.remove(light);
                         workspace.sceneChanged();
                     },
-                    steps -> {
-                        workspace.lights.move(light, steps);
-                        showSceneList();
-                    });
+                    light.isLocked(), () -> workspace.setLocked(light, !light.isLocked()));
         });
         Object selected = workspace.selected();
         int position = selected instanceof Prop prop ? props.indexOf(prop)
@@ -213,6 +209,21 @@ final class InspectorDock {
         if (position >= 0) {
             sceneList.scrollTo(position);
         }
+    }
+
+    // A row of the scene list was dropped onto another: objects come first, then lights.
+    private void moveSceneRow(int from, int to) {
+        List<Prop> props = workspace.props.getAll();
+        int objects = props.size();
+        if (from < objects && to < objects) {
+            workspace.props.move(props.get(from), to - from);
+        } else if (from >= objects && to >= objects) {
+            workspace.lights.move(workspace.lights.getAll().get(from - objects), to - from);
+        } else {
+            return;
+        }
+        showSceneList();
+        workspace.noteActivity();
     }
 
     private void showTabs() {
