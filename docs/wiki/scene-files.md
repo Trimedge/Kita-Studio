@@ -62,6 +62,8 @@ Paths are kept relative to the model's folder. Files outside that folder (paths 
     "position": [0, 2, 9],
     "rotation": [0, 0, 0, 1],
     "focalLength": 50,
+    "aperture": 8,
+    "focusDistance": 9,
     "locked": false,
     "exposure": 0,
     "whiteBalance": 5500,
@@ -115,6 +117,7 @@ Paths are kept relative to the model's folder. Files outside that folder (paths 
 | `position` | x, y, z in metres. |
 | `rotation` | A quaternion (x, y, z, w). |
 | `focalLength` | Lens in millimetres. |
+| `aperture`, `focusDistance` | The f-number and the focus distance in metres. Missing in scenes saved before they existed, which open at f/8 focused at 9 m (where a new scene's camera stands from the subject). |
 | `locked` | Tripod lock. |
 | `exposure` | Stops. |
 | `whiteBalance` | Kelvin. |

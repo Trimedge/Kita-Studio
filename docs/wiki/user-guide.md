@@ -86,7 +86,7 @@ Objects slide across the floor under the pointer. Lights move the way a photogra
 
 Sliders (scrubbers) show the name and value on one line and a wide bar below. Click anywhere on the bar to jump there, drag to adjust, double-click to reset, or use the - and + buttons for one step. Values snap to whole steps. The mouse wheel never changes a slider: it scrolls the page, so a slider passing under the pointer is left alone.
 
-When the right dock's page (Properties, Camera or Effects) is taller than the space under the tabs, it scrolls: use the mouse wheel over it, or drag the purple handle at its right edge.
+When the right dock's page (Scene, Properties, Camera or Effects) is taller than the space under the tabs, it scrolls: use the mouse wheel over it, or drag the purple handle at its right edge.
 
 ## Library (left dock)
 
@@ -107,11 +107,18 @@ When the right dock's page (Properties, Camera or Effects) is taller than the sp
 
 ## Inspector (right dock)
 
-At the top is everything in the scene (objects first, then lights), like a layers panel: the selected item is purple, arrows move it within its group, and a bin removes it. Below are three tabs:
+The right dock has four tabs, also on the icon rail at its edge:
 
+- **Scene**: everything in the shot (objects first, then lights), like a layers panel: the selected item is purple, arrows move it within its group, and a bin removes it. Selecting from this list keeps the list open; the Properties tab shows the selected item's settings.
 - **Properties** of the selected item: left/right, front/back, turn and size for an object (text also gets its words and colour); power, colour, angle, height, distance and size for a light.
-- **Camera**: focal length, exposure, white balance, the Tone sliders (Contrast, Highlights, Shadows, Whites, Blacks, as in Lightroom; see [Photography units](photography-units.md#tone-contrast-highlights-shadows-whites-blacks)), the tripod lock and saved views.
+- **Camera**:
+  - **Lens**: focal length, aperture (f/1.4 to f/22 in third stops), focus distance, and **Focus on selected**, which focuses on the surface of the selected object the camera sees (the face of a bust). See [Photography units](photography-units.md#aperture-and-depth-of-field).
+  - **Exposure**: exposure and white balance.
+  - **Tone**: Contrast, Highlights, Shadows, Whites, Blacks, as in Lightroom; see [Photography units](photography-units.md#tone-contrast-highlights-shadows-whites-blacks).
+  - The tripod lock and saved views.
 - **Effects**: the effect stack.
+
+Selecting something in the 3D view while the Camera or Effects tab is open switches to Properties.
 
 ### Saved views
 

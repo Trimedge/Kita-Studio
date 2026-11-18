@@ -86,9 +86,10 @@ Undo works on snapshots, not on a list of commands, so every change is covered w
 `PostProcessing` is everything done after the 3D scene is drawn, like the processing inside a camera. The engine applies it as a list of filters, rebuilt whenever something changes:
 
 1. Shadows first (they belong to the scene).
-2. The visible effect layers, from the bottom of the stack to the top.
-3. Exposure, white balance and the tone sliders (one grade filter), slotted in before the first colour look or finishing effect.
-4. Edge smoothing (FXAA), slotted in before the first layer that makes its own pixel pattern. Finishing effects must come after it, or it would blur their pattern away.
+2. Lens blur (depth of field): the lens blurs the light before the sensor records it, so before any effect or grading. `StudioCamera` passes its focal length, aperture and focus distance on through `PostProcessing.setLens`.
+3. The visible effect layers, from the bottom of the stack to the top.
+4. Exposure, white balance and the tone sliders (one grade filter), slotted in before the first colour look or finishing effect.
+5. Edge smoothing (FXAA), slotted in before the first layer that makes its own pixel pattern. Finishing effects must come after it, or it would blur their pattern away.
 
 Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDefs/Effects/Effect.frag`, via `ShaderEffectFilter`); the others use jMonkeyEngine's ready-made filters. Every layer has its own engine filter, so an effect can be stacked twice.
 
@@ -113,9 +114,10 @@ Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDef
 - **AspectRatio**: crop shape presets plus custom shapes, with the limits and `fit`. Preset ids are saved in scenes and must not change.
 - **ColourFilter**, **Effect**, **EffectLayer**: see [Photography units](photography-units.md#colour-filters).
 - **PostProcessing**: the picture pipeline above.
-- **Quality**: Low / Medium / High preview settings.
+- **LensBlurFilter**: depth of field; see [Photography units](photography-units.md#aperture-and-depth-of-field). It reads the camera's projection every frame, so an export frame (with its narrowed viewing angle and larger picture) blurs by the same share of the picture as the preview.
+- **Quality**: Low / Medium / High preview settings: shadow detail, edge smoothing and depth-of-field samples.
 - **ToneControl**: the five tone sliders; `PostProcessing.setTone` passes them to the grade filter. See [Photography units](photography-units.md#tone-contrast-highlights-shadows-whites-blacks).
-- **StudioCamera**: the 3D view only uses the part of the window the docks leave free; each edge is a share from 0 to 1, and `setViewArea` must be called again after a resize. `rayThrough` gives the line from the camera through a screen point (pixels from the bottom left) for picking. The camera turns like a head: positive pan looks left, positive tilt up (radians); turning and moving do nothing while locked.
+- **StudioCamera**: the 3D view only uses the part of the window the docks leave free; each edge is a share from 0 to 1, and `setViewArea` must be called again after a resize. `rayThrough` gives the line from the camera through a screen point (pixels from the bottom left) for picking. The camera turns like a head: positive pan looks left, positive tilt up (radians); turning and moving do nothing while locked. It also holds the aperture and focus distance and hands the lens to the picture processing whenever any of them changes.
 
 ### lights
 
@@ -153,7 +155,7 @@ Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDef
 - **ExportDialog**: the export window the Export button opens (format, JPG quality, size, shot details; export, copy, or export all saved views). It shows or hides the JPG slider and custom size box, then sizes and centres itself again.
 - **ShotDetails**: the shot's settings as text for exported files.
 - **SceneSession**: turns the studio into `SceneData` and back.
-- **InspectorDock**, **LibraryDock**: see the [User guide](user-guide.md).
+- **InspectorDock**: the right dock; its four tabs are in the [User guide](user-guide.md#inspector-right-dock). The Scene tab's list keeps the tab open when an item is picked; picking on the Camera or Effects tab switches to Properties. **LibraryDock**: see the [User guide](user-guide.md).
 - **HelpMenu**: the Help menu and its windows.
 - **ViewDragging**, **CameraKeys**, **LightKeyControls**: see Input order and the [User guide](user-guide.md#controls-and-keys).
 - **ColourWheel**: opens in a popup beside a dock, level with its row but never off the bottom of the window. The callback gets the same colour object on every step, so callers must copy it.

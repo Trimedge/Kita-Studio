@@ -42,6 +42,16 @@ The lens is set in millimetres, from 14 mm (wide angle, sees more) to 200 mm (te
 
 The mouse wheel does not zoom; only the focal length slider changes the lens.
 
+## Aperture and depth of field
+
+The aperture is the lens opening, as an f-number: the focal length divided by the opening's width. The slider steps through the third stops printed on real lenses, from f/1.4 (wide open) to f/22; new scenes start at f/8. Only what is at the focus distance is perfectly sharp; a lower f-number makes everything nearer or farther blur more. The aperture only changes the blur here: brightness stays as set by Exposure, as if the camera adjusted its shutter (aperture priority).
+
+How much blurs depends on the lens and the distances, exactly as with a real camera. A 50 mm lens focused 9 m away keeps roughly 8 to 11 m sharp even at f/1.4, so the background barely softens; move closer or use a longer lens (85 mm at 3 to 6 m is a classic portrait) and it blurs strongly.
+
+The focus distance is in metres along the lens's line of sight. **Focus on selected** aims at the middle of the selected object and focuses where that line first meets its surface, the way a photographer focuses on the eyes, not the middle of the head.
+
+In maths (thin lens, everything in millimetres): a point at distance z, with the lens focused at s, is blurred into a circle `f² / (N × (s − f)) × |z − s| / z` across on the 24 mm tall sensor. `LensBlurFilter` turns that into picture pixels from the camera's actual viewing angle, so a 4K export blurs by the same share of the picture as the preview. The blur stops growing at 2.5 % of the picture height. The shader (`LensBlur.frag`) averages points spread over each pixel's circle; a nearer point only counts if its own blur reaches that far, so a sharp subject does not smear into the blurred background behind it. The number of points follows the quality setting (12, 24 or 48; exports use 48).
+
 ## Placing lights and objects
 
 Lights are placed the way a photographer describes a light stand:
