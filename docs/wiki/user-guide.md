@@ -137,11 +137,11 @@ Click **Export** in the top bar (or press Ctrl+E) to open the export window. Its
   - **Custom** shows a box for the long side, from 256 to 3840 pixels. A number outside that range keeps the window open with a message.
 - **Shot details**: when included, the file carries the lens, exposure, white balance, crop and every light's power and colour as text (a PNG text entry called Description, or a JPG comment). There are no camera (EXIF) fields.
 
-Then pick what to do with the picture:
+Then pick what to do with the picture, from the buttons at the bottom (the × at the top closes the window without exporting):
 
-- **Export…** asks for a file name and saves the picture.
-- **Copy to clipboard** copies the picture at the chosen size, ready to paste into another program.
-- **All saved views…** saves one picture per saved view (Camera tab). Pick a base name such as `set.png`; each file adds the view's name (`set - Front.png`, `set - Side.png`), with (2), (3) … when two views share a name. Each view uses its own lens and crop, and the camera goes back to where it was when the batch ends.
+- **Export** asks for a file name and saves the picture.
+- **Copy** copies the picture at the chosen size, ready to paste into another program.
+- **Saved views (N)** saves one picture per saved view (Camera tab). Pick a base name such as `set.png`; each file adds the view's name (`set - Front.png`, `set - Side.png`), with (2), (3) … when two views share a name. Each view uses its own lens and crop, and the camera goes back to where it was when the batch ends.
 
 Exports always use High quality, and panels and light shapes are never in the picture. While an export runs, saving the scene and jumping to saved views wait until it has finished.
 

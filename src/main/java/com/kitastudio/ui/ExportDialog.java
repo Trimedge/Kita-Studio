@@ -8,6 +8,9 @@ import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.Insets3f;
 import com.simsilica.lemur.Label;
 import com.simsilica.lemur.TextField;
+import com.simsilica.lemur.Axis;
+import com.simsilica.lemur.FillMode;
+import com.simsilica.lemur.component.SpringGridLayout;
 import com.simsilica.lemur.event.PopupState;
 
 /**
@@ -29,14 +32,19 @@ final class ExportDialog {
     private static final String[] DETAIL_NAMES = {"Leave out", "Include"};
     private static final float DEFAULT_JPG_QUALITY = 90f;
     private static final String DEFAULT_CUSTOM_SIZE = "3000";
-    private static final float WIDTH = 420f;
+    private static final float WIDTH = 460f;
     private static final float TEXT_WIDTH = WIDTH - 44f;
+    // Half the space between footer buttons. Buttons carry their own 2 px edge; the outer ones drop it so the
+    // footer lines up with the switches above.
+    private static final float BUTTON_GAP = 3f;
 
     private final Workspace workspace;
     // The open window's slider, or null when JPG is not chosen; read every frame by update().
     private Scrubber jpgQuality;
-    // The custom size box, or null when a ready-made size is chosen.
+    // The custom size box, or null when a ready-made size is chosen; its message line appears only when needed.
     private TextField customSize;
+    private Container sizeSlot;
+    private Label customProblem;
 
     ExportDialog(Workspace workspace) {
         this.workspace = workspace;
@@ -58,7 +66,7 @@ final class ExportDialog {
     /** Opens the export window in the middle of the screen; the studio behind is dimmed until it closes. */
     void open() {
         Widgets.showDialog("Export picture", WIDTH, dialog -> {
-            heading(dialog, "Format");
+            heading(dialog, "Format", 12f);
             Container qualitySlot = new Container();
             Widgets.options(Widgets.optionsTrack(dialog), FORMAT_NAMES, workspace.exportOptions().format().ordinal(),
                     index -> {
@@ -69,40 +77,38 @@ final class ExportDialog {
             dialog.addChild(qualitySlot);
             showQuality(qualitySlot);
 
-            heading(dialog, "Size");
-            Container customSlot = new Container();
+            heading(dialog, "Size", 14f);
+            Container sizeSlot = new Container();
             Widgets.options(Widgets.optionsTrack(dialog), SIZE_NAMES, indexOfSize(workspace.exportSize()), index -> {
                 if (index < CUSTOM) {
                     workspace.setExportSize(SIZES[index]);
                 }
-                showCustomSize(customSlot, index == CUSTOM);
+                showSize(sizeSlot, index);
                 refit(dialog);
             });
-            dialog.addChild(customSlot);
-            showCustomSize(customSlot, indexOfSize(workspace.exportSize()) == CUSTOM);
-            hint(dialog, "The short side follows the crop shape. View is the size of the picture on screen.");
+            dialog.addChild(sizeSlot);
+            showSize(sizeSlot, indexOfSize(workspace.exportSize()));
 
-            heading(dialog, "Shot details");
+            heading(dialog, "Shot details", 14f);
             Widgets.options(Widgets.optionsTrack(dialog), DETAIL_NAMES, workspace.isShotDetailsOn() ? 1 : 0,
                     index -> workspace.setShotDetails(index == 1));
             hint(dialog, "Lens, exposure and lights, stored inside the file as text.");
 
-            Label status = hint(dialog, "");
-
-            Container others = dialog.addChild(Widgets.evenRow());
-            others.setInsets(new Insets3f(14, 0, 0, 0));
-            Button copy = others.addChild(Widgets.button(Icon.COPY, "Copy to clipboard", StudioStyle.CHOICE));
-            copy.addClickCommands(source -> run(dialog, status, workspace::copyPicture));
-            Button views = others.addChild(Widgets.button(Icon.CAMERA,
-                    "All saved views (" + workspace.views.getAll().size() + ")\u2026", StudioStyle.CHOICE));
-            views.addClickCommands(source -> run(dialog, status, workspace::exportSavedViews));
-
-            Container buttons = dialog.addChild(Widgets.evenRow());
-            buttons.setInsets(new Insets3f(8, 0, 0, 0));
-            Button cancel = buttons.addChild(Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE));
-            cancel.addClickCommands(source -> popups().closePopup(dialog));
-            Button export = buttons.addChild(Widgets.button(Icon.DOWNLOAD, "Export\u2026", StudioStyle.PRIMARY));
-            export.addClickCommands(source -> run(dialog, status, workspace::exportToFile));
+            // Other ways out first, the main action last, at the right as in most programs.
+            // The secondary buttons keep their natural width; Export takes the rest of the row.
+            Container footer = dialog.addChild(new Container(
+                    new SpringGridLayout(Axis.X, Axis.Y, FillMode.Last, FillMode.Even)));
+            footer.setInsets(new Insets3f(22, 0, 0, 0));
+            Button copy = footer.addChild(Widgets.button(Icon.COPY, "Copy", StudioStyle.CHOICE));
+            copy.setInsets(new Insets3f(0, 0, 0, BUTTON_GAP));
+            copy.addClickCommands(source -> run(dialog, workspace::copyPicture));
+            Button views = footer.addChild(Widgets.button(Icon.CAMERA,
+                    "Saved views (" + workspace.views.getAll().size() + ")", StudioStyle.CHOICE));
+            views.setInsets(new Insets3f(0, BUTTON_GAP, 0, BUTTON_GAP));
+            views.addClickCommands(source -> run(dialog, workspace::exportSavedViews));
+            Button export = footer.addChild(Widgets.button(Icon.DOWNLOAD, "Export", StudioStyle.PRIMARY));
+            export.setInsets(new Insets3f(0, BUTTON_GAP, 0, 0));
+            export.addClickCommands(source -> run(dialog, workspace::exportToFile));
         });
     }
 
@@ -113,7 +119,7 @@ final class ExportDialog {
         }
     }
 
-    // JPG quality only matters for JPG, so the slider shows only then.
+    // JPG quality only matters for JPG, so the slider shows only then, right under the format it belongs to.
     private void showQuality(Container slot) {
         slot.clearChildren();
         jpgQuality = null;
@@ -123,20 +129,30 @@ final class ExportDialog {
         }
     }
 
-    private void showCustomSize(Container slot, boolean shown) {
+    // Under the size switch: what the chosen size means, and for Custom the box to type it in.
+    private void showSize(Container slot, int index) {
         slot.clearChildren();
+        sizeSlot = slot;
         customSize = null;
-        if (shown) {
+        customProblem = null;
+        if (index == 0) {
+            hint(slot, "As big as the picture on screen, inside the crop.");
+        } else if (index < CUSTOM) {
+            hint(slot, SIZES[index] + " px on the long side; the short side follows the crop shape.");
+        } else {
             int current = workspace.exportSize();
-            hint(slot, "Long side in pixels, from " + MIN_CUSTOM_SIZE + " to " + MAX_SIZE);
-            customSize = slot.addChild(new TextField(indexOfSize(current) == CUSTOM
+            Container row = slot.addChild(Widgets.row());
+            customSize = row.addChild(new TextField(indexOfSize(current) == CUSTOM
                     ? Integer.toString(current) : DEFAULT_CUSTOM_SIZE));
+            Label unit = row.addChild(new Label("px on the long side", StudioStyle.HINT));
+            unit.setInsets(new Insets3f(0, 10, 8, 0));
+            hint(slot, "From " + MIN_CUSTOM_SIZE + " to " + MAX_SIZE + " px; the short side follows the crop shape.");
             GuiGlobals.getInstance().requestFocus(customSize);
         }
     }
 
     // Takes the typed custom size (if any) first; a bad one keeps the window open with a message instead.
-    private void run(Container dialog, Label status, Runnable action) {
+    private void run(Container dialog, Runnable action) {
         if (customSize != null) {
             int size;
             try {
@@ -145,7 +161,12 @@ final class ExportDialog {
                 size = -1;
             }
             if (size < MIN_CUSTOM_SIZE || size > MAX_SIZE) {
-                status.setText("Type a whole number from " + MIN_CUSTOM_SIZE + " to " + MAX_SIZE + " as the size.");
+                // Added only now, so the window has no empty line while all is well.
+                if (customProblem == null) {
+                    customProblem = hint(sizeSlot, "");
+                    customProblem.setColor(StudioStyle.INK);
+                }
+                customProblem.setText("Type a whole number from " + MIN_CUSTOM_SIZE + " to " + MAX_SIZE + ".");
                 refit(dialog);
                 return;
             }
@@ -162,9 +183,10 @@ final class ExportDialog {
         popups().centerInGui(dialog);
     }
 
-    private static void heading(Container parent, String text) {
-        Label label = parent.addChild(new Label(text, StudioStyle.HINT));
-        label.setInsets(new Insets3f(10, 0, 2, 0));
+    // Section names in dark medium text, so they stand apart from the grey notes under the switches.
+    private static void heading(Container parent, String text, float above) {
+        Label label = parent.addChild(new Label(text, StudioStyle.CARD_TITLE));
+        label.setInsets(new Insets3f(above, 0, 6, 0));
     }
 
     private static Label hint(Container parent, String text) {
