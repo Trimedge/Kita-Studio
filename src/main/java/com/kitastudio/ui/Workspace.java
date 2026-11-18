@@ -728,10 +728,11 @@ public class Workspace extends BaseAppState {
         ((SimpleApplication) getApplication()).setDisplayFps(shown);
     }
 
-    // Shadow detail goes to the lights; edge smoothing to the picture processing (AGENTS.md rule 5).
+    // Shadow detail goes to the lights; edge smoothing and blur samples to the picture processing (AGENTS.md rule 5).
     private void applyQuality(Quality q) {
         lights.setShadowDetail(q.getShadowMapSize(), q.hasSmoothShadowEdges());
         post.setAntiAliasing(q.hasAntiAliasing());
+        post.setBlurSamples(q.getBlurSamples());
     }
 
     /** How {@link #takePicture} asks the exporter for the frame: with the crop to keep and the capture callback. */

@@ -40,6 +40,8 @@ public class PostProcessing implements ShadowHost {
     private final List<EffectLayer> layers = new ArrayList<>();
     private final ShaderEffectFilter grade = new ShaderEffectFilter("Exposure, white balance and tone", 0);
     private final FXAAFilter antiAliasing = new FXAAFilter();
+    // Depth of field; StudioCamera sets its lens.
+    private final LensBlurFilter lensBlur = new LensBlurFilter();
     private boolean antiAliasingOn = true;
     private float exposure;
     private float whiteBalance = DEFAULT_WHITE_BALANCE;
@@ -210,11 +212,23 @@ public class PostProcessing implements ShadowHost {
         }
     }
 
+    /** How many points the depth-of-field blur averages per pixel, set from the quality setting. */
+    public void setBlurSamples(int samples) {
+        lensBlur.setSamples(samples);
+    }
+
+    // Called by StudioCamera whenever the lens or focus changes.
+    void setLens(float focalLength, float aperture, float focusDistance) {
+        lensBlur.setLens(focalLength, aperture, focusDistance);
+    }
+
     private void rebuild() {
         processor.removeAllFilters();
         for (AbstractShadowFilter<?> shadow : shadows) {
             processor.addFilter(shadow);
         }
+        // The lens blurs the light before the sensor records it, so before every effect and the colour grade.
+        processor.addFilter(lensBlur);
         boolean gradeAdded = false;
         boolean smoothingAdded = false;
         for (EffectLayer layer : layers) {

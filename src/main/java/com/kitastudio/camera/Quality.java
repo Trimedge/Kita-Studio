@@ -7,9 +7,9 @@ import com.jme3.system.AppSettings;
  * Low suits laptops with built-in graphics; High suits gaming PCs. Exports always use High.
  */
 public enum Quality {
-    LOW("Low", 1024, false, false),
-    MEDIUM("Medium", 2048, true, true),
-    HIGH("High", 4096, true, true);
+    LOW("Low", 1024, false, false, 12),
+    MEDIUM("Medium", 2048, true, true, 24),
+    HIGH("High", 4096, true, true, 48);
 
     // The name under which the choice is stored with the other window settings.
     private static final String SETTINGS_KEY = "KitaQuality";
@@ -18,12 +18,15 @@ public enum Quality {
     private final int shadowMapSize;
     private final boolean smoothShadowEdges;
     private final boolean antiAliasing;
+    private final int blurSamples;
 
-    Quality(String displayName, int shadowMapSize, boolean smoothShadowEdges, boolean antiAliasing) {
+    Quality(String displayName, int shadowMapSize, boolean smoothShadowEdges, boolean antiAliasing,
+            int blurSamples) {
         this.displayName = displayName;
         this.shadowMapSize = shadowMapSize;
         this.smoothShadowEdges = smoothShadowEdges;
         this.antiAliasing = antiAliasing;
+        this.blurSamples = blurSamples;
     }
 
     public String getDisplayName() {
@@ -43,6 +46,11 @@ public enum Quality {
     /** Whether the edges of objects are smoothed (FXAA, a cheap anti-aliasing done on the finished picture). */
     public boolean hasAntiAliasing() {
         return antiAliasing;
+    }
+
+    /** Points averaged per pixel for depth of field: more makes wide-aperture blur smoother but costs more. */
+    public int getBlurSamples() {
+        return blurSamples;
     }
 
     /** The quality stored in the settings, or Medium if none was stored yet. */

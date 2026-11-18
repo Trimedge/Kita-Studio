@@ -1,0 +1,35 @@
+// Depth of field for LensBlurFilter; the maths is in LensBlur.frag.
+MaterialDef KitaLensBlur {
+
+    MaterialParameters {
+        // Filled in by the engine's post-processing for every filter.
+        Int BoundDrawBuffer
+        Int NumSamples
+        Int NumSamplesDepth
+        Texture2D Texture
+        Texture2D DepthTexture
+
+        // How many points each blurred pixel averages (from the quality setting).
+        Int Samples : 24
+        Vector2 PixelSize
+        Float FocusDistance : 9.0
+        Float RadiusScale : 0.0
+        Float MaxRadius : 20.0
+    }
+
+    Technique {
+        VertexShader   GLSL300 GLSL150 GLSL100 : Common/MatDefs/Post/Post.vert
+        FragmentShader GLSL300 GLSL150 GLSL100 : MatDefs/Effects/LensBlur.frag
+
+        WorldParameters {
+            FrustumNearFar
+        }
+
+        Defines {
+            BOUND_DRAW_BUFFER : BoundDrawBuffer
+            RESOLVE_MS : NumSamples
+            RESOLVE_DEPTH_MS : NumSamplesDepth
+            SAMPLES : Samples
+        }
+    }
+}
