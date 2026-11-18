@@ -39,10 +39,13 @@ From left to right:
 
 | Input | What it does |
 |---|---|
-| Left-click an object or light | Select it |
-| Left-drag an object | Slide it across the floor under the pointer |
+| Left-click an object or light | Select it; a selected object shows the move gizmo: red, green and blue arrows |
+| Left-drag a gizmo arrow | Move the object along that axis only: red left/right (X), green up/down (Y), blue front/back (Z). The arrow turns yellow under the pointer |
+| Left-drag an object | Slide it across the floor (or at the height it is lifted to) under the pointer |
+| Shift + left-drag an object | Lift it or lower it; it follows the pointer up and down. Shift can be pressed or let go mid-drag |
 | Left-drag a light | Sideways: walk it around the subject; up/down: raise or lower it |
-| Right-drag, or arrow keys | Look around |
+| Right-drag, or arrow keys | Look around; with **Orbit selected** on (Settings) and an object selected, right-drag circles the camera round that object instead |
+| Mouse wheel over the 3D view | With **Orbit selected** on and an object selected: move the camera closer or farther (the focus moves with it) |
 | W A S D | Move the camera |
 | Q / Z | Move the camera up / down |
 | J / L | Circle the selected light left / right |
@@ -51,7 +54,8 @@ From left to right:
 | Mouse wheel over a list or the right dock's page | Scroll it |
 | Drag or double-click a slider | Change it; double-click resets it |
 
-- The mouse wheel does not zoom the camera: zoom belongs to the focal length slider on the Camera tab.
+- The mouse wheel does not zoom the camera: zoom belongs to the focal length slider on the Camera tab. With orbiting on, the wheel moves the camera itself closer (a dolly), which changes the perspective as walking closer does.
+- Orbiting keeps the camera aimed at the middle of the selected object, at the same distance, never over the top and never below the floor.
 - When the tripod is **Locked** (Camera tab), the keys and mouse cannot move or turn the camera, like a camera on a tripod. The focal length can still change, as you can zoom a lens on a tripod.
 - While a menu or window (Help, bug report, custom crop shape) is open, typing does not move the camera or a light.
 - Light keys move at 60 degrees and 2 metres per second while held.
@@ -94,7 +98,7 @@ When the right dock's page (Scene, Properties, Camera or Effects) is taller than
 - **Backdrops**: premade studio paper and places, imported pictures, and a "Stage" card with "No backdrop" and the floor switch.
 - **3D sets**: studio sweeps (white, grey, black or a custom colour), ready-made sets (room corner, tabletop) and imported environments, plus sliders to place the set.
 - **Lighting**: light equipment to add, and classic lighting setups that replace the lights in the scene.
-- **Settings**: preview quality (shadow detail and edge smoothing; exports always use High), window size, full screen, vertical sync (applied with "Apply window settings"), and the frame rate counter.
+- **Settings**: preview quality (shadow detail and edge smoothing; exports always use High), window size, full screen, vertical sync (applied with "Apply window settings"), what right-drag does in the view (**Look around**, or **Orbit selected**, remembered for next time), and the frame rate counter.
 
 ### What each kind of object is
 
@@ -110,7 +114,7 @@ When the right dock's page (Scene, Properties, Camera or Effects) is taller than
 The right dock has four tabs, also on the icon rail at its edge:
 
 - **Scene**: everything in the shot (objects first, then lights), like a layers panel: the selected item is purple, arrows move it within its group, and a bin removes it. Selecting from this list keeps the list open; the Properties tab shows the selected item's settings.
-- **Properties** of the selected item: left/right, front/back, turn and size for an object (text also gets its words and colour); power, colour, angle, height, distance and size for a light.
+- **Properties** of the selected item: left/right, front/back, height above the floor, turn and size for an object (text also gets its words and colour); power, colour, angle, height, distance and size for a light.
 - **Camera**:
   - **Lens**: focal length, aperture (f/1.4 to f/22 in third stops), focus distance, and **Focus on selected**, which focuses on the surface of the selected object the camera sees (the face of a bust). See [Photography units](photography-units.md#aperture-and-depth-of-field).
   - **Exposure**: exposure and white balance.
