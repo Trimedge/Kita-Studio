@@ -5,6 +5,7 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.kitastudio.camera.AspectRatio;
 import com.kitastudio.camera.ColourFilter;
+import com.kitastudio.camera.CompositionGuide;
 import com.kitastudio.camera.Effect;
 import com.kitastudio.camera.EffectLayer;
 import com.kitastudio.camera.SavedView;
@@ -81,7 +82,8 @@ final class SceneSession {
         scene.aspect = aspect.getId();
         scene.aspectWidth = aspect.getWidth();
         scene.aspectHeight = aspect.getHeight();
-        scene.thirds = workspace.isThirdsOn();
+        scene.guide = workspace.guide() == null ? "NONE" : workspace.guide().name();
+        scene.guideTurn = workspace.guideTurn();
 
         PremadeBackdrop premade = workspace.backdrop.getShownPremade();
         BackdropImage picture = workspace.backdrop.getShownImported();
@@ -361,7 +363,7 @@ final class SceneSession {
             }
         }
         workspace.setFraming(aspectFrom(scene.aspect, scene.aspectWidth, scene.aspectHeight, problems),
-                scene.thirds);
+                CompositionGuide.fromId(scene.guide), scene.guideTurn);
 
         workspace.views.clear();
         for (SceneData.ViewItem item : scene.views) {

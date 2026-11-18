@@ -9,6 +9,7 @@ import com.jme3.renderer.RenderManager;
 import com.jme3.scene.Node;
 import com.jme3.system.AppSettings;
 import com.kitastudio.camera.AspectRatio;
+import com.kitastudio.camera.CompositionGuide;
 import com.kitastudio.camera.PostProcessing;
 import com.kitastudio.camera.Quality;
 import com.kitastudio.camera.SavedView;
@@ -99,7 +100,10 @@ public class Workspace extends BaseAppState {
     private InspectorDock inspector;
     private Container aspectSlot;
     private FramingMenu framingMenu;
-    private Container gridSlot;
+    private GuideMenu guideMenu;
+    private Container guideSlot;
+    // The guide G brings back after hiding it; thirds until the user picks another.
+    private CompositionGuide lastGuide = CompositionGuide.THIRDS;
     private Container markerSlot;
     private boolean libraryOpen = true;
     private boolean inspectorOpen = true;
@@ -201,7 +205,7 @@ public class Workspace extends BaseAppState {
             openScene(startScene);
             startScene = null;
         } else {
-            setFraming(startAspect, false);
+            setFraming(startAspect, null, 0);
             history.reset(snapshot());
         }
     }
@@ -240,8 +244,9 @@ public class Workspace extends BaseAppState {
 
         // Own slots, so each toggle can be swapped in place for its other look.
         gap();
-        gridSlot = topBar.addChild(new Container());
-        showGridToggle();
+        guideMenu = new GuideMenu(this);
+        guideSlot = topBar.addChild(new Container());
+        showGuideChoice();
         markerSlot = topBar.addChild(new Container());
         showMarkerToggle();
 
@@ -299,11 +304,14 @@ public class Workspace extends BaseAppState {
         includeShotDetails = include;
     }
 
-    private void showGridToggle() {
-        gridSlot.clearChildren();
-        Button toggle = gridSlot.addChild(Widgets.button(Icon.GRID, "Thirds",
-                framing.isGridOn() ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
-        toggle.addClickCommands(source -> toggleThirds());
+    // The guide's name while one is shown, "Guides" otherwise; it opens the guide menu.
+    private void showGuideChoice() {
+        guideSlot.clearChildren();
+        CompositionGuide guide = framing.getGuide();
+        Button choice = guideSlot.addChild(Widgets.button(Icon.GRID,
+                guide == null ? "Guides" : guide.getDisplayName(),
+                guide == null ? StudioStyle.CHOICE : StudioStyle.CHOSEN));
+        choice.addClickCommands(source -> guideMenu.open(choice));
     }
 
     // Hiding the light shapes only tidies the view; the lights still shine, and exports never include them.
@@ -315,9 +323,24 @@ public class Workspace extends BaseAppState {
         toggle.addClickCommands(source -> toggleLightShapes());
     }
 
-    void toggleThirds() {
-        framing.setGrid(!framing.isGridOn());
-        showGridToggle();
+    /** Shows or hides the composition guide (G): hiding remembers it, so the same one comes back. */
+    void toggleGuide() {
+        setGuide(framing.getGuide() == null ? lastGuide : null);
+    }
+
+    /** Shows {@code guide}, or none for null. */
+    void setGuide(CompositionGuide guide) {
+        if (guide != null) {
+            lastGuide = guide;
+        }
+        framing.setGuide(guide, framing.getTurn());
+        showGuideChoice();
+        layout();
+    }
+
+    /** Points a spiral or the golden triangles to the next corner. */
+    void turnGuide() {
+        framing.setGuide(framing.getGuide(), framing.getTurn() + 1);
         layout();
     }
 
@@ -648,16 +671,25 @@ public class Workspace extends BaseAppState {
         return framing.getAspect();
     }
 
-    boolean isThirdsOn() {
-        return framing.isGridOn();
+    /** The composition guide shown, or null for none. */
+    CompositionGuide guide() {
+        return framing.getGuide();
     }
 
-    /** Sets the crop and grid, for example from a saved scene, and updates their buttons. */
-    void setFraming(AspectRatio aspect, boolean thirds) {
+    /** 0 to 3: which corner the guide is turned to. */
+    int guideTurn() {
+        return framing.getTurn();
+    }
+
+    /** Sets the crop and guide, for example from a saved scene, and updates their buttons. */
+    void setFraming(AspectRatio aspect, CompositionGuide guide, int turn) {
         framing.setAspect(aspect);
-        framing.setGrid(thirds);
+        framing.setGuide(guide, turn);
+        if (guide != null) {
+            lastGuide = guide;
+        }
         showAspectChoice();
-        showGridToggle();
+        showGuideChoice();
     }
 
     /** Picks the crop shape from the framing menu. */

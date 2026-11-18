@@ -99,7 +99,7 @@ final class Shortcuts extends DefaultRawInputListener {
         switch (key) {
             case KeyInput.KEY_DELETE, KeyInput.KEY_BACK -> workspace.removeSelected();
             case KeyInput.KEY_ESCAPE -> workspace.select(null);
-            case KeyInput.KEY_G -> workspace.toggleThirds();
+            case KeyInput.KEY_G -> workspace.toggleGuide();
             case KeyInput.KEY_H -> workspace.toggleLightShapes();
             case KeyInput.KEY_T -> workspace.toggleTripod();
             case KeyInput.KEY_F1 -> workspace.showShortcuts();

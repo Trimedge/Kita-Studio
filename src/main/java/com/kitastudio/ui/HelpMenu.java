@@ -116,7 +116,7 @@ final class HelpMenu {
             control(dialog, "Delete, Backspace", "Remove the selected item");
             control(dialog, "Esc", "Select nothing");
             heading(dialog, "View");
-            control(dialog, "G", "Rule-of-thirds grid");
+            control(dialog, "G", "Show or hide the composition guide");
             control(dialog, "H", "Show or hide the light shapes");
             control(dialog, "T", "Lock or free the tripod");
             control(dialog, "1 to 9", "Jump to a saved view");
