@@ -189,7 +189,8 @@ public final class SceneFile {
         copy.aspect = scene.aspect;
         copy.aspectWidth = scene.aspectWidth;
         copy.aspectHeight = scene.aspectHeight;
-        copy.thirds = scene.thirds;
+        copy.guide = scene.guide;
+        copy.guideTurn = scene.guideTurn;
         copy.premadeBackdrop = scene.premadeBackdrop;
         copy.backdropFile = scene.backdropFile;
         copy.floor = scene.floor;

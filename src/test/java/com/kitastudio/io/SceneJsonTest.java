@@ -36,6 +36,20 @@ class SceneJsonTest {
     }
 
     @Test
+    void keepsGuideAndReadsTheOldThirdsSwitch() throws IOException {
+        SceneData scene = new SceneData();
+        scene.guide = "GOLDEN_SPIRAL";
+        scene.guideTurn = 3;
+
+        SceneData back = read(SceneJson.write(scene));
+
+        assertEquals("GOLDEN_SPIRAL", back.guide);
+        assertEquals(3, back.guideTurn);
+        assertEquals("THIRDS", read("{\"camera\": {\"thirds\": true}}").guide);
+        assertEquals("NONE", read("{\"camera\": {\"thirds\": false}}").guide);
+    }
+
+    @Test
     void keepsToneAndOpensOlderScenesUntoned() throws IOException {
         SceneData scene = new SceneData();
         scene.contrast = 25;

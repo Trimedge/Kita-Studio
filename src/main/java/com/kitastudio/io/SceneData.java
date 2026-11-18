@@ -76,7 +76,9 @@ public class SceneData {
     // The crop's width and height; only read back when aspect is "CUSTOM" (presets are found by name).
     public float aspectWidth;
     public float aspectHeight;
-    public boolean thirds;
+    // A composition guide's name ("THIRDS", "GOLDEN_SPIRAL"…) or "NONE", and which corner it is turned to (0 to 3).
+    public String guide = "NONE";
+    public int guideTurn;
 
     // Stage: a premade backdrop name, or a picture file, or neither.
     public String premadeBackdrop;

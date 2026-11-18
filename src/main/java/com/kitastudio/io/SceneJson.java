@@ -55,7 +55,8 @@ public final class SceneJson {
         json.append("    \"aspect\": ").append(text(scene.aspect)).append(",\n");
         json.append("    \"aspectWidth\": ").append(number(scene.aspectWidth)).append(",\n");
         json.append("    \"aspectHeight\": ").append(number(scene.aspectHeight)).append(",\n");
-        json.append("    \"thirds\": ").append(scene.thirds).append("\n");
+        json.append("    \"guide\": ").append(text(scene.guide)).append(",\n");
+        json.append("    \"guideTurn\": ").append(scene.guideTurn).append("\n");
         json.append("  },\n");
         json.append("  \"stage\": {\n");
         json.append("    \"premadeBackdrop\": ").append(text(scene.premadeBackdrop)).append(",\n");
@@ -159,7 +160,10 @@ public final class SceneJson {
             scene.aspect = text(camera, "aspect", scene.aspect);
             scene.aspectWidth = number(camera, "aspectWidth", 0);
             scene.aspectHeight = number(camera, "aspectHeight", 0);
-            scene.thirds = flag(camera, "thirds", false);
+            // Scenes saved before there were several guides only knew the thirds grid, as "thirds": true.
+            boolean thirds = flag(camera, "thirds", false);
+            scene.guide = text(camera, "guide", thirds ? "THIRDS" : "NONE");
+            scene.guideTurn = Math.round(number(camera, "guideTurn", 0));
         }
 
         JsonObject stage = root.getAsJsonObject("stage");
