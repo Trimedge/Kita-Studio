@@ -12,7 +12,9 @@ import com.kitastudio.camera.Quality;
 import com.kitastudio.camera.SavedView;
 import com.kitastudio.camera.SavedViews;
 import com.kitastudio.camera.StudioCamera;
+import com.kitastudio.io.ExportOptions;
 import com.kitastudio.io.PhotoExporter;
+import com.kitastudio.io.PictureFormat;
 import com.kitastudio.io.SceneData;
 import com.kitastudio.io.SceneJson;
 import com.kitastudio.io.SceneFile;
@@ -44,7 +46,11 @@ import com.jme3.input.event.KeyInputEvent;
 import com.simsilica.lemur.Insets3f;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
 
 /** The studio's interface: top bar, library and inspector docks, status bar and the 3D view (AGENTS.md rule 1). */
 public class Workspace extends BaseAppState {
@@ -58,9 +64,6 @@ public class Workspace extends BaseAppState {
     private static final float INSPECTOR = 330f;
     // Docks sit in front of the framing aids.
     private static final float DOCK_DEPTH = 10f;
-    // Export sizes: the longest side in pixels, or 0 for "the size of the view on screen".
-    private static final int[] EXPORT_SIZES = {0, 1920, 3840};
-    private static final String[] EXPORT_SIZE_NAMES = {"View", "HD", "4K"};
     private static final float[] WHOLE_PICTURE = {0, 0, 1, 1};
     // Undo waits this long after the last click, key or scroll, so one slider drag or typed word is one step.
     private static final float HISTORY_PAUSE = 0.4f;
@@ -99,7 +102,14 @@ public class Workspace extends BaseAppState {
     private boolean inspectorOpen = true;
     private int lastWidth;
     private int lastHeight;
+    // The export's longest side in pixels, or 0 for the size of the view on screen (see ExportMenu.SIZES).
     private int exportSize;
+    private ExportOptions exportOptions = new ExportOptions(PictureFormat.PNG, 0.9f);
+    private boolean includeShotDetails = true;
+    // True from asking for a picture until the studio is back to normal; a batch keeps it set throughout.
+    private boolean takingPicture;
+    private ExportMenu exportMenu;
+    private Container exportSlot;
 
     // The scene file being worked on, or null for a new scene that was never saved.
     private File sceneFile;
@@ -226,7 +236,10 @@ public class Workspace extends BaseAppState {
         showMarkerToggle();
 
         gap();
-        Widgets.options(barTrack(), EXPORT_SIZE_NAMES, 0, index -> exportSize = EXPORT_SIZES[index]);
+        // The options button shows the format and size; its popup holds every export option.
+        exportMenu = new ExportMenu(this);
+        exportSlot = topBar.addChild(new Container());
+        showExportChoice();
         gap();
         Button export = topBar.addChild(Widgets.button(Icon.DOWNLOAD, "Export", StudioStyle.PRIMARY));
         export.addClickCommands(source -> exportPhoto());
@@ -236,13 +249,6 @@ public class Workspace extends BaseAppState {
         gap();
         Button help = topBar.addChild(Widgets.iconButton(Icon.HELP));
         help.addClickCommands(source -> helpMenu.open(help));
-    }
-
-    // Bar tracks get the same small edge as buttons instead of the gap they keep in the docks.
-    private Container barTrack() {
-        Container track = Widgets.optionsTrack(topBar);
-        track.setInsets(new Insets3f(2, 0, 2, 0));
-        return track;
     }
 
     private void gap() {
@@ -255,6 +261,45 @@ public class Workspace extends BaseAppState {
         Button choice = aspectSlot.addChild(Widgets.button(Icon.CHEVRON_DOWN, framing.getAspect().getDisplayName(),
                 StudioStyle.CHOICE));
         choice.addClickCommands(source -> framingMenu.open(choice));
+    }
+
+    private void showExportChoice() {
+        exportSlot.clearChildren();
+        Button choice = exportSlot.addChild(Widgets.button(Icon.CHEVRON_DOWN,
+                exportOptions.format().getDisplayName() + "  \u00B7  " + ExportMenu.sizeName(exportSize),
+                StudioStyle.CHOICE));
+        choice.addClickCommands(source -> exportMenu.open(choice));
+    }
+
+    ExportOptions exportOptions() {
+        return exportOptions;
+    }
+
+    int exportSize() {
+        return exportSize;
+    }
+
+    boolean isShotDetailsOn() {
+        return includeShotDetails;
+    }
+
+    void setExportFormat(PictureFormat format) {
+        exportOptions = new ExportOptions(format, exportOptions.jpgQuality());
+        showExportChoice();
+    }
+
+    /** @param size the longest side in pixels, or 0 for the size of the view on screen */
+    void setExportSize(int size) {
+        exportSize = size;
+        showExportChoice();
+    }
+
+    void setJpgQuality(float quality) {
+        exportOptions = new ExportOptions(exportOptions.format(), quality);
+    }
+
+    void setShotDetails(boolean include) {
+        includeShotDetails = include;
     }
 
     private void showGridToggle() {
@@ -338,11 +383,115 @@ public class Workspace extends BaseAppState {
     }
 
     void exportPhoto() {
-        files.savePhoto(this::export);
+        if (busy()) {
+            return;
+        }
+        files.savePhoto("Export picture", exportOptions.format(), file -> {
+            if (busy()) {
+                return;
+            }
+            takingPicture = true;
+            status("Exporting\u2026");
+            takePicture((crop, onCaptured) -> exporter.export(file, exportOptions, shotDetailsText(), crop,
+                            onCaptured, outcome -> getApplication().enqueue(() -> status(outcome.message()))),
+                    () -> takingPicture = false);
+        });
+    }
+
+    /** Copies the picture, at the export size, to the system clipboard. */
+    void copyPicture() {
+        if (busy()) {
+            return;
+        }
+        takingPicture = true;
+        status("Copying\u2026");
+        takePicture((crop, onCaptured) -> exporter.copyToClipboard(crop, onCaptured,
+                        outcome -> getApplication().enqueue(() -> status(outcome.message()))),
+                () -> takingPicture = false);
+    }
+
+    /** Exports one picture per saved view, each named after its view, then puts the camera back. */
+    void exportSavedViews() {
+        if (busy()) {
+            return;
+        }
+        // A copy, so removing a view while the batch runs changes nothing.
+        List<SavedView> all = List.copyOf(views.getAll());
+        if (all.isEmpty()) {
+            status("No saved views yet: save one on the Camera tab first.");
+            return;
+        }
+        files.savePhoto("Export saved views (each file gets the view's name)", exportOptions.format(), base -> {
+            if (!busy()) {
+                exportViews(all, base);
+            }
+        });
+    }
+
+    // Runs on the engine thread. {@code taken}, {@code finished} and {@code failures} are only touched there too,
+    // because outcomes come back through enqueue.
+    private void exportViews(List<SavedView> all, File base) {
+        takingPicture = true;
+        SavedView start = new SavedView("", camera.getPosition(), camera.getRotation(), camera.getFocalLength(),
+                aspect());
+        Set<String> taken = new HashSet<>();
+        int[] finished = {0};
+        List<String> failures = new ArrayList<>();
+        exportView(all, 0, base, start, taken, outcome -> {
+            finished[0]++;
+            if (!outcome.done()) {
+                failures.add(outcome.message());
+            }
+            if (finished[0] == all.size()) {
+                int n = all.size();
+                status(failures.isEmpty() ? "Exported " + n + " views to " + base.getParentFile().getName()
+                        : "Exported " + (n - failures.size()) + " of " + n + " views. " + failures.get(0));
+            }
+        });
+    }
+
+    // One view at a time: the next is asked for only once the previous frame is captured, because the
+    // exporter holds a single request.
+    private void exportView(List<SavedView> all, int index, File base, SavedView start, Set<String> taken,
+                            Consumer<PhotoExporter.Outcome> tally) {
+        if (index == all.size()) {
+            views.moveCamera(start, camera);
+            setAspect(start.getAspect());
+            inspector.refresh();
+            takingPicture = false;
+            return;
+        }
+        SavedView view = all.get(index);
+        views.moveCamera(view, camera);
+        // Also lays the view out again, so the crop below is the view's own.
+        setAspect(view.getAspect());
+        status("Exporting view " + (index + 1) + " of " + all.size() + "\u2026");
+        File file = exportOptions.format().fileForView(base, view.getName(), taken);
+        takePicture((crop, onCaptured) -> exporter.export(file, exportOptions, shotDetailsText(), crop, onCaptured,
+                        outcome -> getApplication().enqueue(() -> tally.accept(outcome))),
+                () -> exportView(all, index + 1, base, start, taken, tally));
+    }
+
+    // Exports and copies change the quality and view for a frame; anything else that takes a picture or moves
+    // the camera waits until they are done.
+    private boolean busy() {
+        if (takingPicture) {
+            status("Wait until the export has finished.");
+        }
+        return takingPicture;
+    }
+
+    // Built when the picture is asked for, so each saved view in a batch gets its own lens.
+    private String shotDetailsText() {
+        return includeShotDetails ? ShotDetails.describe(camera, post, lights.getAll(), aspect()) : null;
     }
 
     // Runs on the engine thread; the package is written on another thread so a big scene does not freeze the studio.
     private void saveSceneAs(File file) {
+        // The preview capture would replace an export's request, which then never finishes.
+        if (busy()) {
+            return;
+        }
         status("Saving\u2026");
         SceneData scene = SceneSession.capture(this);
         // The light markers are studio helpers, not part of the picture: hidden for the preview's frame.
@@ -521,6 +670,9 @@ public class Workspace extends BaseAppState {
 
     /** Jumps back to a saved view; works with the tripod locked too, since the user asked for it. */
     void goToView(SavedView view) {
+        if (busy()) {
+            return;
+        }
         views.moveCamera(view, camera);
         setAspect(view.getAspect());
         inspector.refresh();
@@ -579,27 +731,28 @@ public class Workspace extends BaseAppState {
         post.setAntiAliasing(q.hasAntiAliasing());
     }
 
-    // Runs on the engine thread. Exports use High quality for the captured frame (AGENTS.md rule 5), then switch back.
-    private void export(File file) {
-        status("Exporting\u2026");
+    /** How {@link #takePicture} asks the exporter for the frame: with the crop to keep and the capture callback. */
+    private interface Shot {
+        void request(float[] crop, Runnable onCaptured);
+    }
+
+    // Runs on the engine thread. The captured frame uses High quality (AGENTS.md rule 5), then the studio switches
+    // back; {@code then} runs on the engine thread once the studio is back to normal.
+    private void takePicture(Shot shot, Runnable then) {
         Quality preview = quality;
         applyQuality(Quality.HIGH);
         // The light markers help in the studio but do not belong in the photo.
         lights.setMarkersShown(false);
         if (exportSize == 0) {
-            exporter.export(file, framing.getCrop(),
-                    () -> getApplication().enqueue(() -> {
-                        applyQuality(preview);
-                        lights.setMarkersShown(true);
-                    }),
-                    message -> getApplication().enqueue(() -> status(message)));
-        } else {
-            exportLarge(file, preview);
+            shot.request(framing.getCrop(), () -> getApplication().enqueue(() -> {
+                applyQuality(preview);
+                lights.setMarkersShown(true);
+                then.run();
+            }));
+            return;
         }
-    }
 
-    // Bigger than the screen: for one frame the 3D view draws into an off-screen picture of the export size.
-    private void exportLarge(File file, Quality preview) {
+        // Bigger than the screen: for one frame the 3D view draws into an off-screen picture of the export size.
         float[] crop = framing.getCrop();
         com.jme3.renderer.Camera view = getApplication().getCamera();
         float viewWidth = (view.getViewPortRight() - view.getViewPortLeft()) * view.getWidth();
@@ -613,16 +766,15 @@ public class Workspace extends BaseAppState {
             camera.beginExportFrame(width, height, crop[3]);
         });
         backdrop.fitView();
-        exporter.export(file, WHOLE_PICTURE,
-                () -> getApplication().enqueue(() -> {
-                    layout(() -> {
-                        exporter.renderToScreen();
-                        camera.endExportFrame();
-                    });
-                    applyQuality(preview);
-                    lights.setMarkersShown(true);
-                }),
-                message -> getApplication().enqueue(() -> status(message)));
+        shot.request(WHOLE_PICTURE, () -> getApplication().enqueue(() -> {
+            layout(() -> {
+                exporter.renderToScreen();
+                camera.endExportFrame();
+            });
+            applyQuality(preview);
+            lights.setMarkersShown(true);
+            then.run();
+        }));
     }
 
     // Read from the interface camera: the 3D camera is resized during large exports.
@@ -646,6 +798,7 @@ public class Workspace extends BaseAppState {
         }
         inspector.update();
         library.update();
+        exportMenu.update();
         if (historyCountdown >= 0f) {
             historyCountdown -= tpf;
             if (historyCountdown < 0f) {

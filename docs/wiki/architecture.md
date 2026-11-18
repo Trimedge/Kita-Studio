@@ -38,7 +38,7 @@ The engine runs on its own thread; Swing runs on another.
 - File dialogs (`FileDialogs`) run on the Swing thread and hand the chosen file back with `app.enqueue`, so every callback (`openImage`, `openModel`, `openScene`, `savePhoto`, `saveScene`) runs on the engine thread.
 - The bug report's browser and clipboard calls belong to the operating system and can be slow, so they run on their own thread; the result is shown back on the engine thread.
 - **Saving a scene** runs in three steps: capture the scene straight away, take a thumbnail from the next frame (light markers hidden), then write the `.kitas` package on a separate thread. The result comes back with `enqueue`.
-- **Exporting**: pixels are read on the engine thread once per export; the file is written on a separate, non-daemon thread, so the studio stays responsive and closing it mid-export still lets the file finish.
+- **Exporting**: pixels are read on the engine thread once per export; turning them into a picture and writing the file (or putting it on the clipboard) happens on a separate, non-daemon thread, so the studio stays responsive and closing it mid-export still lets the file finish. `PhotoExporter` holds one request at a time, so `Workspace` sets `takingPicture` while an export runs and refuses scene saves (their thumbnail would replace the request) and saved-view jumps until the studio is back to normal. Exporting all saved views is a chain: each view's picture is asked for only after the previous frame was captured and the studio restored.
 
 ## Popups
 
@@ -129,7 +129,8 @@ Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDef
 ### io
 
 - **SceneFile**, **SceneJson**, **SceneData**, **SceneAssets**, **SettingsStore**: see [Scene files](scene-files.md).
-- **PhotoExporter**: see Exporting above.
+- **PhotoExporter**: see Exporting above. Writes PNG or JPG (with the chosen JPG quality) through ImageIO, replacing any old file. Shot details go into a PNG `tEXt` entry (`Description`, plus `Software`) or a JPG comment (`COM` segment); plain ImageIO cannot write EXIF, and no extra library is used.
+- **PictureFormat**, **ExportOptions**: the export format with its extensions and file naming (including batch names per saved view), and the format plus JPG quality.
 - **ImageImporter**: reads a JPG or PNG from anywhere on disk into an engine image.
 
 ### ui
@@ -137,6 +138,8 @@ Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDef
 - **Workspace**: the app state that builds and runs the studio and is the only place that knows where things go on screen; on resize it places every bar and dock again and fits the 3D view into what is left. Docks reach other parts through its fields and small shared methods (`status`, `select`, `sceneChanged`, `setFraming`, `setAspect`, `setQuality`). Every top-bar control is stretched to the bar's inner height so text lines up; the bar is a little taller than its buttons to separate it from the docks. The crop button and the Thirds and Lights toggles each live in their own slot container, so they can be rebuilt in place.
 - **FramingMenu**: the crop shape menu and the custom shape window.
 - **FramingOverlay**: draws the crop bands and the thirds grid, and gives the crop to exports.
+- **ExportMenu**: the export options popup (format, JPG quality, size, shot details, copy, export all saved views) and the custom size window.
+- **ShotDetails**: the shot's settings as text for exported files.
 - **SceneSession**: turns the studio into `SceneData` and back.
 - **InspectorDock**, **LibraryDock**: see the [User guide](user-guide.md).
 - **HelpMenu**: the Help menu and its windows.

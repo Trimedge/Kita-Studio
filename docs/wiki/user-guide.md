@@ -33,7 +33,7 @@ From left to right:
   - the **crop shape button**, labelled with the current shape (such as "16:9"). It opens a menu of all shapes; a check marks the current one. The last item, "Custom…", opens a window where you type a width and a height. Commas work as decimal points ("2,39"). Each side must be from 0.1 to 100, and the long side at most 10 times the short side; otherwise a message under the boxes explains what to fix.
   - **Thirds**: shows or hides the rule-of-thirds grid.
   - **Lights**: shows or hides the small shapes that mark where lights stand.
-- The export size switch: View, HD or 4K.
+- The **export options button**, labelled with the format and size (such as "PNG · View"). It opens the export options; see [Export](#export).
 - **Export**, and **Help** at the far right (controls and tips, bug report, credits, About).
 
 ## Controls and keys
@@ -128,12 +128,19 @@ A layer is either an effect (bloom, sepia, halftone…) or a colour filter. The 
 
 ## Export
 
-Choose View, HD or 4K in the top bar and click **Export**. A file name ending in `.jpg` saves a JPG; anything else saves a PNG.
+Click the export options button in the top bar to choose how pictures are saved, then click **Export** (or press Ctrl+E). The options last until the studio closes; they are not saved in scenes.
 
-- **View** exports what is on screen inside the crop.
-- **HD** and **4K** make the long side 1920 or 3840 pixels, in the crop's shape (HD with 9:16 gives 1080 x 1920).
+- **Format**: PNG or JPG. The file gets the format's extension: typing `shoot.png` with JPG chosen saves `shoot.jpg`.
+- **JPG quality**: 50 to 100 %, 90 % to start with (double-click the slider to reset). Higher is sharper but makes bigger files. PNG ignores it.
+- **Size**:
+  - **View** exports what is on screen inside the crop.
+  - **HD**, **2K** and **4K** make the long side 1920, 2560 or 3840 pixels, in the crop's shape (HD with 9:16 gives 1080 x 1920).
+  - **Custom size…** opens a window where you type the long side, from 256 to 3840 pixels.
+- **Shot details**: when included, the file carries the lens, exposure, white balance, crop and every light's power and colour as text (a PNG text entry called Description, or a JPG comment). There are no camera (EXIF) fields.
+- **Copy picture to clipboard** copies the picture at the chosen size, ready to paste into another program.
+- **Export all saved views…** saves one picture per saved view (Camera tab). Pick a base name such as `set.png`; each file adds the view's name (`set - Front.png`, `set - Side.png`), with (2), (3) … when two views share a name. Each view uses its own lens and crop, and the camera goes back to where it was when the batch ends.
 
-Exports always use High quality, and panels and light shapes are never in the picture.
+Exports always use High quality, and panels and light shapes are never in the picture. While an export runs, saving the scene and jumping to saved views wait until it has finished.
 
 ## Saving and opening scenes
 

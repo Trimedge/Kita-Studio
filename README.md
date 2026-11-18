@@ -14,7 +14,7 @@ Lights are set the way photographers talk: power in stops, colour in Kelvin, len
 - Focal length, exposure, white balance and crop shapes (1:1, 4:5, 3:2, 4:3, 9:16, 16:9, 2.39:1, or your own width : height)
 - Saved views: bookmark the camera position, lens and crop, and jump back to them
 - Effect layers, stacked like in a photo editor: 16 effects and colour filters (81A warm, 80A cool, red 25…, or any colour from a colour wheel)
-- PNG export at view size, HD or 4K
+- PNG or JPG export at view size, HD, 2K, 4K or a custom size, with the shot's settings stored in the file; copy to the clipboard, or export every saved view at once
 - Scenes saved as `.kitas` files that bundle their models and pictures
 
 ## Running

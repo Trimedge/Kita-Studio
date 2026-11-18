@@ -1,10 +1,12 @@
 package com.kitastudio.ui;
 
 import com.jme3.app.Application;
+import com.kitastudio.io.PictureFormat;
 import java.awt.Dimension;
 import com.kitastudio.io.SceneFile;
 import java.io.File;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 import javax.swing.JFileChooser;
 import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -35,13 +37,14 @@ class FileDialogs {
         open("Open a scene", "Kita Studio scenes (.kitas)", onChosen, SCENE_TYPE);
     }
 
-    /** A name ending in .jpg saves a JPG, anything else a PNG. */
-    void savePhoto(Consumer<File> onChosen) {
-        save("Export picture", "Pictures (PNG, JPG)", "kita-studio.png", onChosen, "png", "jpg", "jpeg");
+    void savePhoto(String title, PictureFormat format, Consumer<File> onChosen) {
+        save(title, "Pictures (" + format.getDisplayName() + ")", "kita-studio." + format.getExtension(),
+                format::withExtension, onChosen, format.getExtensions());
     }
 
     void saveScene(Consumer<File> onChosen) {
-        save("Save the scene", "Kita Studio scenes (.kitas)", "my-scene" + SceneFile.EXTENSION, onChosen, SCENE_TYPE);
+        save("Save the scene", "Kita Studio scenes (.kitas)", "my-scene" + SceneFile.EXTENSION,
+                file -> withExtension(file, SCENE_TYPE), onChosen, SCENE_TYPE);
     }
 
     private void open(String title, String typeName, Consumer<File> onChosen, String... extensions) {
@@ -53,14 +56,14 @@ class FileDialogs {
         });
     }
 
-    // {@code extensions[0]} is added when the typed name ends with none of the accepted ones.
-    private void save(String title, String typeName, String suggestedName, Consumer<File> onChosen,
-                      String... extensions) {
+    // {@code fixName} gives the typed name the right extension.
+    private void save(String title, String typeName, String suggestedName, UnaryOperator<File> fixName,
+                      Consumer<File> onChosen, String... extensions) {
         SwingUtilities.invokeLater(() -> {
             JFileChooser chooser = chooser(title, typeName, extensions);
             chooser.setSelectedFile(new File(lastFolder, suggestedName));
             if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
-                handBack(withExtension(chooser.getSelectedFile(), extensions), onChosen);
+                handBack(fixName.apply(chooser.getSelectedFile()), onChosen);
             }
         });
     }
@@ -79,13 +82,10 @@ class FileDialogs {
         app.enqueue(() -> onChosen.accept(file));
     }
 
-    private static File withExtension(File file, String... extensions) {
-        String name = file.getName().toLowerCase();
-        for (String extension : extensions) {
-            if (name.endsWith("." + extension)) {
-                return file;
-            }
+    private static File withExtension(File file, String extension) {
+        if (file.getName().toLowerCase().endsWith("." + extension)) {
+            return file;
         }
-        return new File(file.getParentFile(), file.getName() + "." + extensions[0]);
+        return new File(file.getParentFile(), file.getName() + "." + extension);
     }
 }
