@@ -137,6 +137,10 @@ final class SceneSession {
             item.colourFilter = layer.isColourFilter() ? layer.getColourFilter().name() : "";
             item.visible = layer.isVisible();
             item.strength = layer.getStrength();
+            item.settings = new float[layer.getSettingCount()];
+            for (int i = 0; i < item.settings.length; i++) {
+                item.settings[i] = layer.getSetting(i);
+            }
             if (layer.isColourFilter()) {
                 ColorRGBA colour = layer.getFilterColour();
                 item.colour = new float[] {colour.r, colour.g, colour.b};
@@ -376,6 +380,10 @@ final class SceneSession {
             }
             if (layer != null) {
                 workspace.post.setStrength(layer, item.strength);
+                // Older scenes have fewer settings (or none); the rest keep their defaults.
+                for (int i = 0; i < Math.min(item.settings.length, layer.getSettingCount()); i++) {
+                    workspace.post.setSetting(layer, i, item.settings[i]);
+                }
                 workspace.post.setVisible(layer, item.visible);
             }
         }

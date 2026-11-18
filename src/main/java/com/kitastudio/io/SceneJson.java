@@ -111,7 +111,8 @@ public final class SceneJson {
                     .append(", \"colourFilter\": ").append(text(layer.colourFilter))
                     .append(", \"visible\": ").append(layer.visible)
                     .append(", \"colour\": ").append(numbers(layer.colour))
-                    .append(", \"strength\": ").append(number(layer.strength)).append("}");
+                    .append(", \"strength\": ").append(number(layer.strength))
+                    .append(", \"settings\": ").append(numbers(layer.settings)).append("}");
         }
         json.append(scene.layers.isEmpty() ? "],\n" : "\n  ],\n");
 
@@ -220,6 +221,7 @@ public final class SceneJson {
             layer.visible = flag(object, "visible", true);
             layer.strength = number(object, "strength", 0.5f);
             layer.colour = floats(object.has("colour") ? object.getAsJsonArray("colour") : null, layer.colour);
+            layer.settings = allFloats(object.has("settings") ? object.getAsJsonArray("settings") : null);
             scene.layers.add(layer);
         }
         for (JsonObject object : objects(root, "views")) {
@@ -301,6 +303,18 @@ public final class SceneJson {
     private static float[] floats(JsonArray array, float[] fallback) {
         if (array == null || array.size() != fallback.length) {
             return fallback;
+        }
+        float[] values = new float[array.size()];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = array.get(i).getAsFloat();
+        }
+        return values;
+    }
+
+    // Every number in the list, however many; none when it is missing (scenes saved before effect settings).
+    private static float[] allFloats(JsonArray array) {
+        if (array == null) {
+            return new float[0];
         }
         float[] values = new float[array.size()];
         for (int i = 0; i < values.length; i++) {

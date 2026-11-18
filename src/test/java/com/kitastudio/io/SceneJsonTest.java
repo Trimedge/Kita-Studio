@@ -1,7 +1,9 @@
 package com.kitastudio.io;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -115,5 +117,36 @@ class SceneJsonTest {
         assertEquals(3f, back.views.get(0).position[2]);
         assertEquals(85f, back.views.get(0).focalLength);
         assertEquals("STORY", back.views.get(0).aspect);
+    }
+
+    @Test
+    void keepsReflectorSurfaceAndReadsOlderLightsWithout() throws IOException {
+        SceneData scene = new SceneData();
+        SceneData.LightItem reflector = new SceneData.LightItem();
+        reflector.equipment = "REFLECTOR";
+        reflector.surface = "GOLD";
+        scene.lights.add(reflector);
+
+        SceneData back = read(SceneJson.write(scene));
+        SceneData older = read("{\"lights\": [{\"equipment\": \"SOFTBOX\"}]}");
+
+        assertEquals("GOLD", back.lights.get(0).surface);
+        assertNull(older.lights.get(0).surface);
+    }
+
+    @Test
+    void keepsEffectSettingsAndReadsOlderLayersWithout() throws IOException {
+        SceneData scene = new SceneData();
+        SceneData.LayerItem flare = new SceneData.LayerItem();
+        flare.effect = "LENS_FLARE";
+        flare.colourFilter = "";
+        flare.settings = new float[] {40f, 250f};
+        scene.layers.add(flare);
+
+        SceneData back = read(SceneJson.write(scene));
+        SceneData older = read("{\"layers\": [{\"effect\": \"VIGNETTE\", \"strength\": 0.5}]}");
+
+        assertArrayEquals(new float[] {40f, 250f}, back.layers.get(0).settings);
+        assertEquals(0, older.layers.get(0).settings.length);
     }
 }

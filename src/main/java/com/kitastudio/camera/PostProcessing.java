@@ -17,6 +17,7 @@ import com.jme3.post.SceneProcessor;
 import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.ViewPort;
 import com.jme3.shadow.AbstractShadowFilter;
+import com.kitastudio.lights.Lights;
 import com.kitastudio.lights.PhotoUnits;
 import com.kitastudio.lights.ShadowHost;
 import java.util.ArrayList;
@@ -50,6 +51,8 @@ public class PostProcessing implements ShadowHost {
     // Reused when white balance changes.
     private final ColorRGBA neutral = new ColorRGBA();
     private final ColorRGBA lightColour = new ColorRGBA();
+    // Where lens flare layers find the lights that shine into the lens; set once the lights exist.
+    private Lights flareLights;
 
     public PostProcessing(AssetManager assetManager, RenderManager renderManager, ViewPort viewPort) {
         this.assetManager = assetManager;
@@ -72,6 +75,11 @@ public class PostProcessing implements ShadowHost {
     public void removeShadow(AbstractShadowFilter<?> shadow) {
         shadows.remove(shadow);
         rebuild();
+    }
+
+    /** The lights lens flare layers flare from; the lights are made after the picture processing. */
+    public void setFlareLights(Lights lights) {
+        flareLights = lights;
     }
 
     public float getExposure() {
@@ -151,6 +159,16 @@ public class PostProcessing implements ShadowHost {
     /** How strongly a layer is applied, from 0 to 1. */
     public void setStrength(EffectLayer layer, float strength) {
         layer.setStrength(FastMath.clamp(strength, 0f, 1f));
+        applySettings(layer);
+    }
+
+    /** Sets one of a layer's settings besides Strength (see {@link Effect#getSettings()}), kept within its range. */
+    public void setSetting(EffectLayer layer, int index, float value) {
+        if (index < 0 || index >= layer.getSettingCount()) {
+            return;
+        }
+        EffectSetting setting = layer.getEffect().getSettings().get(index);
+        layer.setSetting(index, FastMath.clamp(value, setting.min(), setting.max()));
         applySettings(layer);
     }
 
@@ -261,11 +279,12 @@ public class PostProcessing implements ShadowHost {
         }
     }
 
-    private static Filter createEngineFilter(Effect effect) {
+    private Filter createEngineFilter(Effect effect) {
         return switch (effect) {
             case AMBIENT_OCCLUSION -> new SSAOFilter(0.6f, 2f, 0.25f, 0.1f);
             case HAZE -> new FogFilter(new ColorRGBA(0.85f, 0.87f, 0.9f, 1f), 1f, 30f);
             case BLOOM -> new BloomFilter(BloomFilter.GlowMode.Scene);
+            case LENS_FLARE -> new LensFlareFilter(flareLights);
             case OUTLINE -> new CartoonEdgeFilter();
             case CROSS_HATCH -> new CrossHatchFilter();
             case POSTERIZE -> new PosterizationFilter(8);
@@ -274,7 +293,8 @@ public class PostProcessing implements ShadowHost {
         };
     }
 
-    // Turns the layer's 0..1 strength (and colour) into the settings its filter understands.
+    // Turns the layer's 0..1 strength, its settings (in the units they are shown in) and colour into the values
+    // its filter understands. Each setting's default gives the look the effect had before it had settings.
     private void applySettings(EffectLayer layer) {
         float s = layer.getStrength();
         Filter filter = layer.filter;
@@ -282,25 +302,75 @@ public class PostProcessing implements ShadowHost {
             shaderEffect.setStrength(s);
             if (layer.isColourFilter()) {
                 applyColour(layer.getFilterColour(), shaderEffect);
+            } else {
+                shaderEffect.setParam(shaderParam(layer));
             }
             return;
         }
         switch (layer.getEffect()) {
-            case AMBIENT_OCCLUSION -> ((SSAOFilter) filter).setIntensity(0.5f + s * 4f);
-            case HAZE -> ((FogFilter) filter).setFogDensity(0.2f + s * 2.5f);
+            case AMBIENT_OCCLUSION -> {
+                SSAOFilter ssao = (SSAOFilter) filter;
+                ssao.setIntensity(0.5f + s * 4f);
+                ssao.setSampleRadius(layer.getSetting(0));
+            }
+            case HAZE -> {
+                FogFilter fog = (FogFilter) filter;
+                fog.setFogDensity(0.2f + s * 2.5f);
+                fog.setFogDistance(layer.getSetting(0));
+            }
             case BLOOM -> {
                 BloomFilter bloom = (BloomFilter) filter;
                 bloom.setBloomIntensity(0.5f + s * 3f);
                 // Lower cut-off: more of the picture counts as "bright" and glows.
                 bloom.setExposureCutOff(0.6f - s * 0.4f);
+                bloom.setBlurScale(layer.getSetting(0));
             }
-            case OUTLINE -> ((CartoonEdgeFilter) filter).setEdgeWidth(0.5f + s * 2.5f);
-            case CROSS_HATCH -> ((CrossHatchFilter) filter).setLineDistance(10f - s * 6f);
-            case POSTERIZE -> ((PosterizationFilter) filter).setNumColors(Math.round(16 - s * 13));
-            case ZOOM_BLUR -> ((RadialBlurFilter) filter).setSampleStrength(0.3f + s * 2.2f);
+            case OUTLINE -> {
+                CartoonEdgeFilter outline = (CartoonEdgeFilter) filter;
+                outline.setEdgeWidth(0.5f + s * 2.5f);
+                outline.setEdgeIntensity(layer.getSetting(0) / 100f);
+            }
+            case CROSS_HATCH -> {
+                CrossHatchFilter hatch = (CrossHatchFilter) filter;
+                hatch.setLineDistance(10f - s * 6f);
+                hatch.setLineThickness(layer.getSetting(0));
+            }
+            case POSTERIZE -> {
+                PosterizationFilter posterize = (PosterizationFilter) filter;
+                posterize.setNumColors(Math.round(16 - s * 13));
+                posterize.setGamma(layer.getSetting(0));
+            }
+            case ZOOM_BLUR -> {
+                RadialBlurFilter zoom = (RadialBlurFilter) filter;
+                zoom.setSampleStrength(0.3f + s * 2.2f);
+                zoom.setSampleDistance(layer.getSetting(0));
+            }
+            case LENS_FLARE -> {
+                LensFlareFilter flare = (LensFlareFilter) filter;
+                flare.setStrength(s);
+                flare.setGhosts(layer.getSetting(0) / 100f);
+                flare.setStreak(layer.getSetting(1) / 100f);
+            }
             default -> {
             }
         }
+    }
+
+    // The one number Effect.frag's modes take besides strength (its Param), from the effect's first setting.
+    private static float shaderParam(EffectLayer layer) {
+        if (layer.getSettingCount() == 0) {
+            return 0f;
+        }
+        float value = layer.getSetting(0);
+        return switch (layer.getEffect()) {
+            // How fast the fringes grow towards the edges: 1 evenly (as before), up to 3 only near the corners.
+            case CHROMATIC -> 1f + 2f * value / 100f;
+            // Shares from 0 to 1, or -1 to 1 for the black and white filter.
+            case VIGNETTE, SEPIA, BLACK_AND_WHITE -> value / 100f;
+            case HALFTONE -> value * FastMath.DEG_TO_RAD;
+            // Already in pixels: grain, dither dots and scanline spacing.
+            default -> value;
+        };
     }
 
     // A filter multiplies each colour channel by its own colour. Dividing by the colour's brightness

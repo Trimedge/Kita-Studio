@@ -74,6 +74,7 @@ public class Main extends SimpleApplication {
 
         StudioCamera studioCamera = new StudioCamera(cam, flyCam, post);
         Lights lights = new Lights(assetManager, rootNode, post, SUBJECT_CENTRE);
+        post.setFlareLights(lights);
         // One softbox to start with: front-left of the subject, 3.5 m up, 4 m away.
         lights.add(Equipment.SOFTBOX, -45f, 3.5f, 4f, 0f, true);
 

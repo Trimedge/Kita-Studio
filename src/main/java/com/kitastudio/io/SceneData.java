@@ -46,6 +46,8 @@ public class SceneData {
         public float strength;
         /** The filter's colour (red, green, blue); only used for a CUSTOM colour filter. */
         public float[] colour = {1, 1, 1};
+        /** An effect's settings besides strength, in the order and units of Effect.getSettings(); may be shorter. */
+        public float[] settings = {};
     }
 
     /** One saved view: a named camera position, lens and crop shape (the same fields as the camera block). */

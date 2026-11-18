@@ -1,9 +1,11 @@
 package com.kitastudio.ui;
 
 import com.jme3.math.ColorRGBA;
+import com.jme3.math.Vector3f;
 import com.kitastudio.camera.ColourFilter;
 import com.kitastudio.camera.Effect;
 import com.kitastudio.camera.EffectLayer;
+import com.kitastudio.camera.EffectSetting;
 import com.kitastudio.camera.PostProcessing;
 import com.kitastudio.camera.SavedView;
 import com.kitastudio.camera.StudioCamera;
@@ -100,6 +102,8 @@ final class InspectorDock {
     private boolean pickingEffect;
     // The chosen layer's strength; null while no layer is chosen.
     private Scrubber layerStrength;
+    // The chosen effect layer's other settings, in the order of Effect.getSettings(); empty for colour filters.
+    private final List<Scrubber> layerSettings = new ArrayList<>();
 
     InspectorDock(Workspace workspace) {
         this.workspace = workspace;
@@ -477,6 +481,7 @@ final class InspectorDock {
 
         layerDetail.clearChildren();
         layerStrength = null;
+        layerSettings.clear();
         if (pickingEffect) {
             showEffectPicker();
         } else if (chosenLayer != null) {
@@ -507,22 +512,41 @@ final class InspectorDock {
         return row;
     }
 
-    // Every effect, two to a row; clicking one puts it on top of the stack.
+    // Every effect under its group's heading, two to a row in even columns; a name too long for half the card
+    // gets a row of its own below them. Clicking one puts it on top of the stack.
     private void showEffectPicker() {
         Container card = Widgets.card(layerDetail, "Add an effect");
         Widgets.hint(card, "Goes on top; any effect can be added again");
-        Container row = null;
-        for (Effect effect : Effect.values()) {
-            if (row == null || row.getLayout().getChildren().size() == 2) {
-                row = card.addChild(Widgets.evenRow());
+        for (Effect.Group group : Effect.Group.values()) {
+            Label heading = card.addChild(new Label(group.getDisplayName(), StudioStyle.SCRUBBER_NAME));
+            heading.setInsets(new Insets3f(10, 0, 4, 0));
+            // A grid, not a row per pair, so both columns line up whatever the names' lengths.
+            Container grid = card.addChild(new Container(
+                    new SpringGridLayout(Axis.Y, Axis.X, FillMode.Even, FillMode.Even)));
+            List<Button> wide = new ArrayList<>();
+            int index = 0;
+            for (Effect effect : Effect.values()) {
+                if (effect.getGroup() != group) {
+                    continue;
+                }
+                Button button = new Button(effect.getDisplayName(), StudioStyle.CHOICE);
+                button.addClickCommands(source -> {
+                    chosenLayer = workspace.post.addEffect(effect);
+                    pickingEffect = false;
+                    showEffects();
+                });
+                if (button.getPreferredSize().x > Widgets.HALF_CARD_WIDTH) {
+                    wide.add(button);
+                    continue;
+                }
+                // The same width for every button, so the columns match in every group and share the spare width.
+                button.setPreferredSize(new Vector3f(Widgets.HALF_CARD_WIDTH, button.getPreferredSize().y, 0f));
+                grid.addChild(button, index / 2, index % 2);
+                index++;
             }
-            Button button = row.addChild(new Button(effect.getDisplayName(), StudioStyle.CHOICE));
-            Widgets.wrap(button, Widgets.HALF_CARD_WIDTH);
-            button.addClickCommands(source -> {
-                chosenLayer = workspace.post.addEffect(effect);
-                pickingEffect = false;
-                showEffects();
-            });
+            for (Button button : wide) {
+                card.addChild(button);
+            }
         }
     }
 
@@ -551,6 +575,16 @@ final class InspectorDock {
         }
         layerStrength = new Scrubber(card, "Strength", "%.0f%%", 0, 100, PostProcessing.DEFAULT_STRENGTH * 100, 5);
         layerStrength.show(layer.getStrength() * 100);
+        if (!layer.isColourFilter()) {
+            List<EffectSetting> settings = layer.getEffect().getSettings();
+            for (int i = 0; i < settings.size(); i++) {
+                EffectSetting setting = settings.get(i);
+                Scrubber scrubber = new Scrubber(card, setting.name(), setting.format(), setting.min(),
+                        setting.max(), setting.defaultValue(), setting.step());
+                scrubber.show(layer.getSetting(i));
+                layerSettings.add(scrubber);
+            }
+        }
         Button clear = card.addChild(Widgets.button(Icon.RESET, "Remove all layers", StudioStyle.CHOICE));
         clear.addClickCommands(source -> {
             post.clearLayers();
@@ -600,6 +634,11 @@ final class InspectorDock {
         }
         if (layerStrength != null && layerStrength.changed()) {
             workspace.post.setStrength(chosenLayer, layerStrength.value() / 100f);
+        }
+        for (int i = 0; i < layerSettings.size(); i++) {
+            if (layerSettings.get(i).changed()) {
+                workspace.post.setSetting(chosenLayer, i, layerSettings.get(i).value());
+            }
         }
     }
 

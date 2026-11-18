@@ -17,6 +17,8 @@ class ShaderEffectFilter extends Filter {
 
     private final int mode;
     private float strength = 0.5f;
+    // The mode's one extra number, from the effect's first setting (see PostProcessing.shaderParam).
+    private float param;
     private final Vector3f colorScale = new Vector3f(1, 1, 1);
     // Colour grade only: contrast, highlights, shadows, whites (x, y, z, w) and blacks, each from -1 to 1.
     private final Vector4f tone = new Vector4f();
@@ -32,6 +34,13 @@ class ShaderEffectFilter extends Filter {
         this.strength = strength;
         if (material != null) {
             material.setFloat("Strength", strength);
+        }
+    }
+
+    void setParam(float param) {
+        this.param = param;
+        if (material != null) {
+            material.setFloat("Param", param);
         }
     }
 
@@ -61,6 +70,7 @@ class ShaderEffectFilter extends Filter {
         material.setInt("Mode", mode);
         material.setFloat("Strength", strength);
         material.setVector3("ColorScale", colorScale);
+        material.setFloat("Param", param);
         material.setVector4("Tone", tone);
         material.setFloat("Blacks", blacks);
         material.setVector2("Resolution", new Vector2f(width, height));

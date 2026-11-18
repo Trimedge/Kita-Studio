@@ -5,6 +5,8 @@
 
 uniform COLORTEXTURE m_Texture;
 uniform float m_Strength;
+// The effect's one extra setting (see PostProcessing.shaderParam); each mode says what it means.
+uniform float m_Param;
 uniform vec2 m_Resolution;
 uniform vec3 m_ColorScale;
 uniform vec4 m_Tone;
@@ -79,24 +81,30 @@ void main() {
 
 #elif MODE == 1
     // Dither: only a few brightness levels per colour, with a fixed dot pattern standing in for the rest,
-    // like old computer graphics. Stronger means fewer levels.
+    // like old computer graphics. Stronger means fewer levels; Param is the pattern's dot size in pixels.
     float levels = floor(mix(8.0, 2.0, s));
-    float threshold = bayer8(pixel) - 0.5;
+    float threshold = bayer8(pixel / m_Param) - 0.5;
     c = clamp(floor(c * (levels - 1.0) + threshold + 0.5) / (levels - 1.0), 0.0, 1.0);
 
 #elif MODE == 2
-    // Film grain: fine random speckle that changes over time, like grain in film.
-    float noise = hash(pixel + fract(g_Time) * 100.0) - 0.5;
+    // Film grain: fine random speckle that changes over time, like grain in film. Param is the grain size in
+    // pixels.
+    float noise = hash(floor(pixel / m_Param) + fract(g_Time) * 100.0) - 0.5;
     c += noise * 0.3 * s;
 
 #elif MODE == 3
-    // Vignette: corners fall off into darkness, drawing the eye to the middle.
+    // Vignette: corners fall off into darkness, drawing the eye to the middle. Param is how far out from the
+    // middle (0 to 1 of the way to a corner) the picture stays clear.
     float edge = distance(texCoord, vec2(0.5)) * 1.414;
-    c *= mix(1.0, 1.0 - smoothstep(0.35, 1.0, edge), s);
+    c *= mix(1.0, 1.0 - smoothstep(m_Param, 1.0, edge), s);
 
 #elif MODE == 4
-    // Black and white.
-    c = mix(c, vec3(luma(c)), s);
+    // Black and white. Param (-1 to 1) acts like a coloured filter on the lens: towards 1 a red filter (reds
+    // come out lighter, blue skies darker), towards -1 a blue one; 0 is the eye's own brightness.
+    vec3 weights = m_Param >= 0.0
+            ? mix(vec3(0.2126, 0.7152, 0.0722), vec3(0.6, 0.35, 0.05), m_Param)
+            : mix(vec3(0.2126, 0.7152, 0.0722), vec3(0.05, 0.35, 0.6), -m_Param);
+    c = mix(c, vec3(dot(c, weights)), s);
 
 #elif MODE == 5
     // Sepia: the warm brown tone of old photographs.
@@ -104,10 +112,15 @@ void main() {
                       dot(c, vec3(0.349, 0.686, 0.168)),
                       dot(c, vec3(0.272, 0.534, 0.131)));
     c = mix(c, sepia, s);
+    // Fade (Param, 0 to 1): lifted blacks and softer highlights, like an old print.
+    c = c * (1.0 - 0.3 * m_Param) + 0.03 * m_Param;
 
 #elif MODE == 6
-    // Chromatic aberration: red and blue drift apart towards the edges, like a cheap lens.
-    vec2 shift = (texCoord - vec2(0.5)) * 0.015 * s;
+    // Chromatic aberration: red and blue drift apart towards the edges, like a cheap lens. Param says how the
+    // drift grows from the middle to the corners: 1 evenly, higher keeps it to the edges.
+    vec2 fromMiddle = texCoord - vec2(0.5);
+    float reach = max(length(fromMiddle) * 1.414, 0.0001);
+    vec2 shift = fromMiddle * 0.015 * s * pow(reach, m_Param - 1.0);
     c.r = getColor(m_Texture, texCoord + shift).r;
     c.b = getColor(m_Texture, texCoord - shift).b;
 
@@ -118,17 +131,21 @@ void main() {
     c = getColor(m_Texture, centre / m_Resolution).rgb;
 
 #elif MODE == 8
-    // Halftone: printed-newspaper dots, bigger where the picture is darker.
+    // Halftone: printed-newspaper dots, bigger where the picture is darker. Param turns the dot grid (in
+    // radians), as printers angle their screens.
     float cell = floor(mix(4.0, 14.0, s));
-    vec2 centre = (floor(pixel / cell) + 0.5) * cell;
-    float brightness = luma(getColor(m_Texture, centre / m_Resolution).rgb);
+    mat2 turn = mat2(cos(m_Param), sin(m_Param), -sin(m_Param), cos(m_Param));
+    mat2 back = mat2(cos(m_Param), -sin(m_Param), sin(m_Param), cos(m_Param));
+    vec2 turned = turn * pixel;
+    vec2 spot = (floor(turned / cell) + 0.5) * cell;
+    float brightness = luma(getColor(m_Texture, (back * spot) / m_Resolution).rgb);
     float radius = cell * 0.62 * sqrt(1.0 - clamp(brightness, 0.0, 1.0));
-    float ink = 1.0 - smoothstep(radius - 0.8, radius + 0.8, distance(pixel, centre));
+    float ink = 1.0 - smoothstep(radius - 0.8, radius + 0.8, distance(turned, spot));
     c = mix(vec3(0.97, 0.96, 0.93), vec3(0.08), ink);
 
 #elif MODE == 9
-    // Scanlines: the dark horizontal lines of an old TV screen.
-    float line = 0.5 + 0.5 * sin(pixel.y * 3.14159);
+    // Scanlines: the dark horizontal lines of an old TV screen, Param pixels apart.
+    float line = 0.5 + 0.5 * sin(pixel.y * 6.28318 / m_Param);
     c *= mix(1.0, 0.55 + 0.45 * line, s);
 
 #elif MODE == 10

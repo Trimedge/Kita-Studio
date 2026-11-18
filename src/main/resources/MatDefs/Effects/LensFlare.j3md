@@ -1,0 +1,36 @@
+// Lens flare for LensFlareFilter; the drawing is in LensFlare.frag.
+MaterialDef KitaLensFlare {
+
+    MaterialParameters {
+        // Filled in by the engine's post-processing for every filter.
+        Int BoundDrawBuffer
+        Int NumSamples
+        Int NumSamplesDepth
+        Texture2D Texture
+
+        // How strongly the flare is added, from 0 to 1.
+        Float Strength : 0.5
+        // The picture's width divided by its height, so the glows stay round.
+        Float Aspect : 1.0
+        // Multipliers for the ghosts and the streak, 1 for the standard look.
+        Float Ghosts : 1.0
+        Float Streak : 1.0
+        // How many of the eight entries below are in use.
+        Int Count : 0
+        // Per light: x and y where it is in the picture (0 to 1, outside for lights just out of frame),
+        // z how much it still shows (1 in frame, fading to 0 away from it).
+        Vector4Array Sources
+        // Per light: its colour, as bright as it reaches the lens.
+        Vector4Array Tints
+    }
+
+    Technique {
+        VertexShader   GLSL300 GLSL150 GLSL100 : Common/MatDefs/Post/Post.vert
+        FragmentShader GLSL300 GLSL150 GLSL100 : MatDefs/Effects/LensFlare.frag
+
+        Defines {
+            BOUND_DRAW_BUFFER : BoundDrawBuffer
+            RESOLVE_MS : NumSamples
+        }
+    }
+}

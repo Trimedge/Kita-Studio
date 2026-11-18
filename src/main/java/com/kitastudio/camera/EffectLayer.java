@@ -13,6 +13,8 @@ public final class EffectLayer {
     private final ColorRGBA customColour = new ColorRGBA(1.00f, 0.62f, 0.80f, 1f);
     private float strength;
     private boolean visible = true;
+    // The effect's settings besides Strength, in the order and units of Effect.getSettings(); none for colour filters.
+    private final float[] settings;
 
     // The engine filter that draws this layer; each layer has its own, so stacked copies work.
     final Filter filter;
@@ -22,6 +24,11 @@ public final class EffectLayer {
         this.colourFilter = colourFilter;
         this.strength = strength;
         this.filter = filter;
+        int count = effect == null ? 0 : effect.getSettings().size();
+        this.settings = new float[count];
+        for (int i = 0; i < count; i++) {
+            settings[i] = effect.getSettings().get(i).defaultValue();
+        }
     }
 
     public boolean isColourFilter() {
@@ -56,6 +63,16 @@ public final class EffectLayer {
         return strength;
     }
 
+    /** Setting {@code index} of the effect's settings, in the units it is shown in. */
+    public float getSetting(int index) {
+        return settings[index];
+    }
+
+    /** How many settings the layer has besides Strength. */
+    public int getSettingCount() {
+        return settings.length;
+    }
+
     /** A hidden layer stays in the stack but is not applied, like a hidden layer in a photo editor. */
     public boolean isVisible() {
         return visible;
@@ -72,6 +89,10 @@ public final class EffectLayer {
 
     void setStrength(float strength) {
         this.strength = strength;
+    }
+
+    void setSetting(int index, float value) {
+        settings[index] = value;
     }
 
     void setVisible(boolean visible) {
