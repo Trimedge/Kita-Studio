@@ -13,6 +13,7 @@ import com.kitastudio.camera.ToneControl;
 import com.kitastudio.io.ImageImporter;
 import com.kitastudio.io.SceneData;
 import com.kitastudio.lights.Equipment;
+import com.kitastudio.lights.ReflectorSurface;
 import com.kitastudio.lights.StudioLight;
 import com.kitastudio.scene.BackdropImage;
 import com.kitastudio.scene.BuiltInModel;
@@ -126,6 +127,7 @@ final class SceneSession {
             item.stops = light.getStops();
             item.kelvin = light.getKelvin();
             item.size = light.getSize();
+            item.surface = light.getEquipment().isReflector() ? light.getSurface().name() : null;
             scene.lights.add(item);
         }
         // Bottom layer first, the order they are applied in.
@@ -218,6 +220,7 @@ final class SceneSession {
                 workspace.lights.setPower(light, item.stops);
                 workspace.lights.setKelvin(light, item.kelvin);
                 workspace.lights.setSize(light, item.size);
+                applySurface(workspace, light, item, problems);
             }
         } else {
             applyLights(workspace, scene, problems);
@@ -269,6 +272,19 @@ final class SceneSession {
                     item.stops, item.shadows);
             workspace.lights.setKelvin(light, item.kelvin);
             workspace.lights.setSize(light, item.size);
+            applySurface(workspace, light, item, problems);
+        }
+    }
+
+    // Older scenes and lights have no surface; a reflector then stays White.
+    private static void applySurface(Workspace workspace, StudioLight light, SceneData.LightItem item,
+                                     List<String> problems) {
+        if (!light.getEquipment().isReflector() || item.surface == null) {
+            return;
+        }
+        ReflectorSurface surface = enumValue(ReflectorSurface.class, item.surface, problems);
+        if (surface != null) {
+            workspace.lights.setSurface(light, surface);
         }
     }
 

@@ -413,7 +413,9 @@ final class LibraryDock {
                     index / 2, index % 2);
             Widgets.wrap(add, Widgets.HALF_CARD_WIDTH);
             add.addClickCommands(source -> {
-                StudioLight light = workspace.lights.add(each, -45f, 3f, 4f, 0f, true);
+                StudioLight light = each.isReflector()
+                        ? workspace.lights.add(each, 50f, 1f, 1.5f, 0f, false)   // fill side, opposite the default key
+                        : workspace.lights.add(each, -45f, 3f, 4f, 0f, true);
                 workspace.sceneChanged();
                 workspace.select(light);
                 workspace.status("Added a " + each.getDisplayName().toLowerCase());

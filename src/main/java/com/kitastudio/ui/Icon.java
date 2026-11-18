@@ -47,6 +47,7 @@ enum Icon {
     HISTORY("history"),
     MAXIMIZE("maximize-2"),
     FLASHLIGHT("flashlight"),
+    DISC("disc"),
     SQUARE("square"),
     RESET("rotate-ccw"),
     LAYERS("layers"),

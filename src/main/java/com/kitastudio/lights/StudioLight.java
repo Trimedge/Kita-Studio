@@ -18,6 +18,7 @@ public class StudioLight {
     private float stops;
     private float kelvin;
     private float size;
+    private ReflectorSurface surface = ReflectorSurface.WHITE;
 
     // Engine objects stay inside the lights package. The shadow is replaced when the quality changes,
     // because the size of a shadow picture can only be chosen when it is created.
@@ -78,9 +79,14 @@ public class StudioLight {
         return kelvin;
     }
 
-    /** Softbox size in metres, or spotlight beam angle in degrees; unused for bulbs and the sun. */
+    /** Softbox or reflector size in metres, or spotlight beam angle in degrees; unused for bulbs and the sun. */
     public float getSize() {
         return size;
+    }
+
+    /** What a reflector is covered with; White for lights, where it is unused. */
+    public ReflectorSurface getSurface() {
+        return surface;
     }
 
     void setPlacement(float angle, float height, float distance) {
@@ -99,5 +105,9 @@ public class StudioLight {
 
     void setSize(float size) {
         this.size = size;
+    }
+
+    void setSurface(ReflectorSurface surface) {
+        this.surface = surface;
     }
 }

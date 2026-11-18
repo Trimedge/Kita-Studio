@@ -10,6 +10,7 @@ import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.camera.ToneControl;
 import com.kitastudio.lights.Equipment;
 import com.kitastudio.lights.Lights;
+import com.kitastudio.lights.ReflectorSurface;
 import com.kitastudio.lights.StudioLight;
 import com.kitastudio.scene.Prop;
 import com.kitastudio.scene.Props;
@@ -48,6 +49,7 @@ final class InspectorDock {
     }
 
     private static final String[] TAB_NAMES = {"Scene", "Properties", "Camera", "Effects"};
+    private static final String[] SURFACE_NAMES = surfaceNames();
     // Rows the scene list shows before it scrolls.
     private static final int SCENE_ROWS = 12;
 
@@ -261,19 +263,30 @@ final class InspectorDock {
             }
         } else if (selected instanceof StudioLight light) {
             Container card = Widgets.card(propertiesPage, light.getEquipment().getDisplayName());
-            itemScrubbers.add(scrubber(card, "Power", "%+.1f stops", -4, 4, 0, 0.5, light.getStops()));
-            itemScrubbers.add(scrubber(card, "Colour", "%.0f K", 2000, 10000, Lights.DAYLIGHT_KELVIN, 100,
-                    light.getKelvin()));
-            itemScrubbers.add(scrubber(card, "Angle around", "%.0f\u00B0", -180, 180, -45, 5, light.getAngle()));
-            itemScrubbers.add(scrubber(card, "Height", "%.1f m", Lights.MIN_HEIGHT, Lights.MAX_HEIGHT, 3, 0.1,
-                    light.getHeight()));
-            itemScrubbers.add(scrubber(card, "Distance", "%.1f m", Lights.MIN_DISTANCE, Lights.MAX_DISTANCE, 4, 0.1,
-                    light.getDistance()));
             Equipment equipment = light.getEquipment();
+            // A reflector has no power or colour of its own: only its surface and where it stands.
+            boolean reflector = equipment.isReflector();
+            if (reflector) {
+                Widgets.options(Widgets.optionsTrack(card), SURFACE_NAMES, light.getSurface().ordinal(),
+                        index -> workspace.lights.setSurface(light, ReflectorSurface.values()[index]));
+            } else {
+                itemScrubbers.add(scrubber(card, "Power", "%+.1f stops", -4, 4, 0, 0.5, light.getStops()));
+                itemScrubbers.add(scrubber(card, "Colour", "%.0f K", 2000, 10000, Lights.DAYLIGHT_KELVIN, 100,
+                        light.getKelvin()));
+            }
+            itemScrubbers.add(scrubber(card, "Angle around", "%.0f\u00B0", -180, 180, reflector ? 50 : -45, 5,
+                    light.getAngle()));
+            itemScrubbers.add(scrubber(card, "Height", "%.1f m", Lights.MIN_HEIGHT, Lights.MAX_HEIGHT,
+                    reflector ? 1 : 3, 0.1, light.getHeight()));
+            itemScrubbers.add(scrubber(card, "Distance", "%.1f m", Lights.MIN_DISTANCE, Lights.MAX_DISTANCE,
+                    reflector ? 1.5 : 4, 0.1, light.getDistance()));
             if (equipment.hasSize()) {
                 itemScrubbers.add(scrubber(card, equipment.getSizeName(), equipment.getSizeFormat(),
                         equipment.getMinSize(), equipment.getMaxSize(), equipment.getDefaultSize(),
                         equipment.getSizeStep(), light.getSize()));
+            }
+            if (reflector) {
+                Widgets.hint(card, "Brightness comes from the lights that reach it");
             }
         } else {
             Container card = Widgets.card(propertiesPage, "Nothing selected");
@@ -611,22 +624,35 @@ final class InspectorDock {
                 workspace.props.setPlacement(prop, value(0), value(2), value(1), value(3), value(4));
             }
         } else if (selected instanceof StudioLight light) {
+            // Scrubbers in order: power and colour (lights only), angle, height, distance, then size.
+            int place = light.getEquipment().isReflector() ? 0 : 2;
             if (anyChanged) {
-                workspace.lights.setPower(light, value(0));
-                workspace.lights.setKelvin(light, value(1));
-                workspace.lights.setPlacement(light, value(2), value(3), value(4));
-                if (itemScrubbers.size() > 5) {
-                    workspace.lights.setSize(light, value(5));
+                if (place == 2) {
+                    workspace.lights.setPower(light, value(0));
+                    workspace.lights.setKelvin(light, value(1));
+                }
+                workspace.lights.setPlacement(light, value(place), value(place + 1), value(place + 2));
+                if (itemScrubbers.size() > place + 3) {
+                    workspace.lights.setSize(light, value(place + 3));
                 }
             }
             // The keyboard can move the light too; keep the bars showing where it really is.
-            itemScrubbers.get(2).show(light.getAngle());
-            itemScrubbers.get(3).show(light.getHeight());
-            itemScrubbers.get(4).show(light.getDistance());
+            itemScrubbers.get(place).show(light.getAngle());
+            itemScrubbers.get(place + 1).show(light.getHeight());
+            itemScrubbers.get(place + 2).show(light.getDistance());
         }
     }
 
     private float value(int index) {
         return itemScrubbers.get(index).value();
+    }
+
+    private static String[] surfaceNames() {
+        ReflectorSurface[] surfaces = ReflectorSurface.values();
+        String[] names = new String[surfaces.length];
+        for (int i = 0; i < surfaces.length; i++) {
+            names[i] = surfaces[i].getDisplayName();
+        }
+        return names;
     }
 }

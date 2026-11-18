@@ -14,8 +14,8 @@ public enum LightingSetup {
 
     BUTTERFLY("Butterfly", "Light straight in front and high, with a reflector below the chin",
             new Placement(Equipment.SOFTBOX, 0f, 3.6f, 2.5f, 0f, true),
-            // The "reflector": a weak light low in front that softens shadows under the chin.
-            new Placement(Equipment.SOFTBOX, 0f, 0.5f, 2.5f, -2f, false)),
+            // A white reflector low in front, tilted up to bounce the key under the chin.
+            new Placement(Equipment.REFLECTOR, 0f, 0.6f, 1.2f, 0f, false)),
 
     SPLIT("Split", "Light from one side only: half the face lit, half in shadow",
             new Placement(Equipment.SOFTBOX, -90f, 1.8f, 3f, 0f, true)),

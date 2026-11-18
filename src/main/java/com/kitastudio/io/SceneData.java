@@ -34,6 +34,8 @@ public class SceneData {
         public float stops;
         public float kelvin;
         public float size;
+        /** A reflector's surface ("WHITE", "SILVER", "GOLD"); null for lights. */
+        public String surface;
     }
 
     /** One effect layer: an effect or a colour filter (the other name is empty), bottom layer first. */

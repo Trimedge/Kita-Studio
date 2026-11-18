@@ -234,6 +234,7 @@ final class Widgets {
             case SPOTLIGHT -> Icon.FLASHLIGHT;
             case BARE_BULB -> Icon.LIGHTBULB;
             case SUN -> Icon.SUN;
+            case REFLECTOR -> Icon.DISC;
         };
     }
 }

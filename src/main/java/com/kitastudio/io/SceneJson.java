@@ -98,7 +98,8 @@ public final class SceneJson {
                     .append(", \"distance\": ").append(number(light.distance))
                     .append(", \"stops\": ").append(number(light.stops))
                     .append(", \"kelvin\": ").append(number(light.kelvin))
-                    .append(", \"size\": ").append(number(light.size)).append("}");
+                    .append(", \"size\": ").append(number(light.size))
+                    .append(", \"surface\": ").append(text(light.surface)).append("}");
         }
         json.append(scene.lights.isEmpty() ? "],\n" : "\n  ],\n");
 
@@ -209,6 +210,7 @@ public final class SceneJson {
             light.stops = number(object, "stops", 0);
             light.kelvin = number(object, "kelvin", 5500);
             light.size = number(object, "size", 1);
+            light.surface = text(object, "surface", null);
             scene.lights.add(light);
         }
         for (JsonObject object : objects(root, "layers")) {

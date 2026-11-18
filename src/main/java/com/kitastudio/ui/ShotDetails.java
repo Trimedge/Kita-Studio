@@ -34,8 +34,15 @@ final class ShotDetails {
             lines.add("Lights: none");
         }
         for (StudioLight light : lights) {
-            lines.add(String.format(Locale.ROOT, "%s: %s, %+.1f stops, %.0f K", light.getName(),
-                    light.getEquipment().getDisplayName(), light.getStops(), light.getKelvin()));
+            if (light.getEquipment().isReflector()) {
+                // A reflector has no power or colour of its own; its surface sets what it bounces.
+                lines.add(String.format(Locale.ROOT, "%s: %s, %s", light.getName(),
+                        light.getEquipment().getDisplayName(),
+                        light.getSurface().getDisplayName().toLowerCase(Locale.ROOT)));
+            } else {
+                lines.add(String.format(Locale.ROOT, "%s: %s, %+.1f stops, %.0f K", light.getName(),
+                        light.getEquipment().getDisplayName(), light.getStops(), light.getKelvin()));
+            }
         }
         return String.join("\n", lines);
     }

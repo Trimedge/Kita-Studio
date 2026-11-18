@@ -9,7 +9,9 @@ public enum Equipment {
     // A bulb with no modifier: light spreads in every direction and gives hard shadows.
     BARE_BULB("Bare bulb", 2f, null, null, 0, 0, 0, 0),
     // Very far away, so its rays are parallel and its position only sets the angle.
-    SUN("Sun", 1.2f, null, null, 0, 0, 0, 0);
+    SUN("Sun", 1.2f, null, null, 0, 0, 0, 0),
+    // Not a light: it bounces what reaches it back at the subject, so its base intensity is unused.
+    REFLECTOR("Reflector", 0f, "Size", "%.1f m", 0.5f, 1.5f, 1f, 0.1f);
 
     private final String displayName;
     private final float baseIntensity;
@@ -64,6 +66,10 @@ public enum Equipment {
 
     public float getSizeStep() {
         return sizeStep;
+    }
+
+    public boolean isReflector() {
+        return this == REFLECTOR;
     }
 
     /** Engine brightness at 0 stops; each stop doubles or halves it. */

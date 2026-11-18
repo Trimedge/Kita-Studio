@@ -22,6 +22,8 @@ final class LightMarker {
             case SPOTLIGHT -> new Cylinder(6, 16, 0.12f, 0.35f, true);
             case BARE_BULB -> new Sphere(12, 16, 0.1f);
             case SUN -> new Sphere(16, 24, 0.35f);
+            // A 1 m disc; Lights scales it to the reflector's size.
+            case REFLECTOR -> new Cylinder(2, 32, 0.5f, 0.03f, true);
         };
         Geometry marker = new Geometry(equipment.getDisplayName() + " marker", shape);
         // Unshaded: it shows its colour as it is, like a lit lamp, whatever light falls on it.
