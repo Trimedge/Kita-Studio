@@ -138,7 +138,7 @@ Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDef
 - **Workspace**: the app state that builds and runs the studio and is the only place that knows where things go on screen; on resize it places every bar and dock again and fits the 3D view into what is left. Docks reach other parts through its fields and small shared methods (`status`, `select`, `sceneChanged`, `setFraming`, `setAspect`, `setQuality`). Every top-bar control is stretched to the bar's inner height so text lines up; the bar is a little taller than its buttons to separate it from the docks. The crop button and the Thirds and Lights toggles each live in their own slot container, so they can be rebuilt in place.
 - **FramingMenu**: the crop shape menu and the custom shape window.
 - **FramingOverlay**: draws the crop bands and the thirds grid, and gives the crop to exports.
-- **ExportMenu**: the export options popup (format, JPG quality, size, shot details, copy, export all saved views) and the custom size window.
+- **ExportDialog**: the export window the Export button opens (format, JPG quality, size, shot details; export, copy, or export all saved views). It shows or hides the JPG slider and custom size box, then sizes and centres itself again.
 - **ShotDetails**: the shot's settings as text for exported files.
 - **SceneSession**: turns the studio into `SceneData` and back.
 - **InspectorDock**, **LibraryDock**: see the [User guide](user-guide.md).

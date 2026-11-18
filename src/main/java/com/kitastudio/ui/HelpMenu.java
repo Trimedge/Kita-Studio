@@ -88,7 +88,7 @@ final class HelpMenu {
             text(dialog, "2. Add lights; set power in stops and colour in Kelvin.");
             text(dialog, "3. Frame the shot: crop shape in the top bar, lens on the Camera tab.");
             text(dialog, "4. Add effect layers and colour filters on the Effects tab.");
-            text(dialog, "5. Export a PNG or JPG; the button beside Export sets format and size.");
+            text(dialog, "5. Click Export to pick PNG or JPG, the size, and where to save it.");
 
             heading(dialog, "Mouse and keys");
             control(dialog, "Drag an object", "Slide it across the floor");

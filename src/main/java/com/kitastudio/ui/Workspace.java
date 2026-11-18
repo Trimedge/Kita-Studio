@@ -102,14 +102,13 @@ public class Workspace extends BaseAppState {
     private boolean inspectorOpen = true;
     private int lastWidth;
     private int lastHeight;
-    // The export's longest side in pixels, or 0 for the size of the view on screen (see ExportMenu.SIZES).
+    // The export's longest side in pixels, or 0 for the size of the view on screen (see ExportDialog.SIZES).
     private int exportSize;
     private ExportOptions exportOptions = new ExportOptions(PictureFormat.PNG, 0.9f);
     private boolean includeShotDetails = true;
     // True from asking for a picture until the studio is back to normal; a batch keeps it set throughout.
     private boolean takingPicture;
-    private ExportMenu exportMenu;
-    private Container exportSlot;
+    private ExportDialog exportDialog;
 
     // The scene file being worked on, or null for a new scene that was never saved.
     private File sceneFile;
@@ -236,11 +235,8 @@ public class Workspace extends BaseAppState {
         showMarkerToggle();
 
         gap();
-        // The options button shows the format and size; its popup holds every export option.
-        exportMenu = new ExportMenu(this);
-        exportSlot = topBar.addChild(new Container());
-        showExportChoice();
-        gap();
+        // Export opens a window with the format, size and other options.
+        exportDialog = new ExportDialog(this);
         Button export = topBar.addChild(Widgets.button(Icon.DOWNLOAD, "Export", StudioStyle.PRIMARY));
         export.addClickCommands(source -> exportPhoto());
 
@@ -263,14 +259,6 @@ public class Workspace extends BaseAppState {
         choice.addClickCommands(source -> framingMenu.open(choice));
     }
 
-    private void showExportChoice() {
-        exportSlot.clearChildren();
-        Button choice = exportSlot.addChild(Widgets.button(Icon.CHEVRON_DOWN,
-                exportOptions.format().getDisplayName() + "  \u00B7  " + ExportMenu.sizeName(exportSize),
-                StudioStyle.CHOICE));
-        choice.addClickCommands(source -> exportMenu.open(choice));
-    }
-
     ExportOptions exportOptions() {
         return exportOptions;
     }
@@ -285,13 +273,11 @@ public class Workspace extends BaseAppState {
 
     void setExportFormat(PictureFormat format) {
         exportOptions = new ExportOptions(format, exportOptions.jpgQuality());
-        showExportChoice();
     }
 
     /** @param size the longest side in pixels, or 0 for the size of the view on screen */
     void setExportSize(int size) {
         exportSize = size;
-        showExportChoice();
     }
 
     void setJpgQuality(float quality) {
@@ -382,7 +368,15 @@ public class Workspace extends BaseAppState {
         files.openScene(this::openScene);
     }
 
+    /** Opens the export window (Export button and Ctrl+E). */
     void exportPhoto() {
+        if (!busy()) {
+            exportDialog.open();
+        }
+    }
+
+    /** Asks for a file name, then exports the picture with the chosen options. */
+    void exportToFile() {
         if (busy()) {
             return;
         }
@@ -798,7 +792,7 @@ public class Workspace extends BaseAppState {
         }
         inspector.update();
         library.update();
-        exportMenu.update();
+        exportDialog.update();
         if (historyCountdown >= 0f) {
             historyCountdown -= tpf;
             if (historyCountdown < 0f) {
