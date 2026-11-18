@@ -57,6 +57,8 @@ final class StudioStyle {
     static final ColorRGBA CANVAS = rgb(0xF2F2F2);
     // Space between a dock's edge and its contents.
     static final float DOCK_MARGIN = 12f;
+    // Space between a card's edge and its contents, left and right.
+    static final float CARD_PADDING = 14f;
     private static final ColorRGBA SOFT = rgb(0xEEEEEE);
     private static final ColorRGBA TRACK = rgb(0xE4E4E4);
     private static final ColorRGBA ACCENT_TINT = rgb(0xF4E9FE);
@@ -135,7 +137,7 @@ final class StudioStyle {
 
         // White cards with soft corners; the bottom inset is the gap to the next card.
         Attributes card = styles.getSelector(CARD.getId(), NAME);
-        card.set("background", RoundedShapes.filled(WHITE, 14, 14, 12));
+        card.set("background", RoundedShapes.filled(WHITE, 14, CARD_PADDING, 12));
         card.set("insets", new Insets3f(0, 0, 10, 0));
 
         // A grey track holding tabs or a set of options.

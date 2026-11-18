@@ -167,6 +167,6 @@ Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDef
 - **ScrollingList**: Lemur has no scrolling list, so this builds one from a column of rows and a slider. Lemur sends a mouse event to the nearest listening part, and buttons listen, so the list's wheel and drag listener is added to every listening part inside it.
 - **Scrubber**: a value set elsewhere is shown without being reported back as a change.
 - **ScrollingPage**, **PopupLayer**: see Scrolling dock pages above.
-- **Widgets**: shared cards, icon buttons, rows, colour chips, option switches and `showDialog`.
+- **Widgets**: shared cards, icon buttons, rows, colour chips, option switches and `showDialog`. Lemur labels never wrap or shorten on their own, so text is fitted to the narrowest card contents (`CARD_TEXT_WIDTH`, the library dock's 248 px): hints and buttons shared two to a row wrap (`wrap`), card titles and list-row names end in "…" (`shorten`). Both measure the whole label, icon and Lemur's hidden 1-px text shadow included.
 - **LaunchWindow**: the Swing launcher. **LaunchTile** is a self-painted card whose picture is cover-cropped (plain grey without one). **PillButton** is a self-painted rounded button (PRIMARY, SOFT, CHOSEN, QUIET). **RoundedPanel** paints rounded white cards. **SlimScrollBarUI** is a thin handle-only scroll bar. **Logo** loads `Branding/logo.png` and supplies window and taskbar icon sizes.
 - **FileDialogs**: see Threads.

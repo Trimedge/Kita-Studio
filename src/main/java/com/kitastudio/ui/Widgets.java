@@ -1,5 +1,6 @@
 package com.kitastudio.ui;
 
+import com.jme3.font.BitmapFont;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.math.Vector2f;
@@ -37,6 +38,12 @@ final class Widgets {
     private static final int SWATCH_PIXELS = 28;
     // How much a window darkens the studio behind it.
     private static final ColorRGBA DIM = new ColorRGBA(0f, 0f, 0f, 0.35f);
+    // The narrowest a card's contents get: the library dock's (the inspector is wider, even with its scroll bar).
+    static final float CARD_TEXT_WIDTH = Workspace.LIBRARY - 2 * (StudioStyle.DOCK_MARGIN + StudioStyle.CARD_PADDING);
+    // Room for one of two buttons sharing a card row (SpringGridLayout leaves no gap; button insets count in their size).
+    static final float HALF_CARD_WIDTH = CARD_TEXT_WIDTH / 2;
+    // Room for a list row beside a ScrollingList's scroll bar (14-px handle plus 6-px insets each side).
+    private static final float LIST_ROW_WIDTH = CARD_TEXT_WIDTH - 26f;
 
     private Widgets() {
     }
@@ -75,12 +82,35 @@ final class Widgets {
     /** A white card with a title, added to {@code parent}. */
     static Container card(Container parent, String title) {
         Container card = parent.addChild(new Container(StudioStyle.CARD));
-        card.addChild(new Label(title, StudioStyle.CARD_TITLE));
+        Label titleLabel = card.addChild(new Label(title, StudioStyle.CARD_TITLE));
+        shorten(titleLabel, CARD_TEXT_WIDTH);
         return card;
     }
 
     static Label hint(Container parent, String text) {
-        return parent.addChild(new Label(text, StudioStyle.HINT));
+        Label label = parent.addChild(new Label(text, StudioStyle.HINT));
+        wrap(label, CARD_TEXT_WIDTH);
+        return label;
+    }
+
+    /** Shortens {@code label}'s text with "…" until the whole label (icon and padding too) is at most {@code width} wide. */
+    static void shorten(Label label, float width) {
+        String text = label.getText();
+        int keep = text.length();
+        while (keep > 1 && label.getPreferredSize().x > width) {
+            keep--;
+            label.setText(text.substring(0, keep).stripTrailing() + "\u2026");
+        }
+    }
+
+    /** Wraps {@code label}'s words onto more lines when the whole label is wider than {@code width}. */
+    static void wrap(Label label, float width) {
+        float extra = label.getPreferredSize().x - width;
+        if (extra > 0) {
+            BitmapFont font = label.getFont();
+            float textWidth = font.getLineWidth(label.getText()) * label.getFontSize() / font.getCharSet().getRenderedSize();
+            label.setMaxWidth(textWidth - extra);
+        }
     }
 
     /** A centred modal window with a title and close button; the studio behind is dimmed until it closes. */
@@ -136,6 +166,7 @@ final class Widgets {
             Button remove = row.addChild(iconButton(Icon.TRASH));
             remove.addClickCommands(source -> onRemove.run());
         }
+        shorten(choose, LIST_ROW_WIDTH - (row.getPreferredSize().x - choose.getPreferredSize().x));
         return row;
     }
 

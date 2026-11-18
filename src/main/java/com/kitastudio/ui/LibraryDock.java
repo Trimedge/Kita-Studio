@@ -156,6 +156,7 @@ final class LibraryDock {
             int index = model.ordinal();
             Button add = grid.addChild(Widgets.button(Icon.PLUS, model.getDisplayName(), StudioStyle.BUTTON),
                     index / 2, index % 2);
+            Widgets.wrap(add, Widgets.HALF_CARD_WIDTH);
             add.addClickCommands(source -> propAdded(workspace.props.add(model)));
         }
 
@@ -168,8 +169,10 @@ final class LibraryDock {
         Container extras = Widgets.card(objects, "Text and cutouts");
         Container row = extras.addChild(Widgets.evenRow());
         Button text = row.addChild(Widgets.button(Icon.TYPE, "Add text", StudioStyle.BUTTON));
+        Widgets.wrap(text, Widgets.HALF_CARD_WIDTH);
         text.addClickCommands(source -> propAdded(workspace.props.addText("Text", Props.DEFAULT_TEXT_COLOUR)));
         Button cutout = row.addChild(Widgets.button(Icon.SCISSORS, "Cutout\u2026", StudioStyle.BUTTON));
+        Widgets.wrap(cutout, Widgets.HALF_CARD_WIDTH);
         cutout.addClickCommands(source -> workspace.files.openImage(this::importCutout));
         Widgets.hint(extras, "Edit the words in Properties on the right");
         Widgets.hint(extras, "Cutouts: PNGs with see-through backgrounds");
@@ -342,6 +345,7 @@ final class LibraryDock {
         for (BuiltInSet set : BuiltInSet.values()) {
             Button button = readyRow.addChild(Widgets.button(Icon.ARMCHAIR, set.getDisplayName(),
                     stage.getBuiltIn() == set ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
+            Widgets.wrap(button, Widgets.HALF_CARD_WIDTH);
             button.addClickCommands(source -> {
                 stage.showBuiltIn(set);
                 workspace.status(set.getDisplayName() + ": " + set.getDescription());
@@ -358,9 +362,11 @@ final class LibraryDock {
         }
         Container yoursRow = yours.addChild(Widgets.evenRow());
         Button importSet = yoursRow.addChild(Widgets.button(Icon.UPLOAD, "Import\u2026", StudioStyle.BUTTON));
+        Widgets.wrap(importSet, Widgets.HALF_CARD_WIDTH);
         importSet.addClickCommands(source -> workspace.files.openModel(this::importSet));
         Button none = yoursRow.addChild(Widgets.button(Icon.CLOSE, "No 3D set",
                 stage.getKind() == StageSet.Kind.NONE ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
+        Widgets.wrap(none, Widgets.HALF_CARD_WIDTH);
         none.addClickCommands(source -> {
             stage.showNone();
             showSets();
@@ -405,6 +411,7 @@ final class LibraryDock {
             int index = each.ordinal();
             Button add = grid.addChild(Widgets.button(Widgets.iconFor(each), each.getDisplayName(), StudioStyle.BUTTON),
                     index / 2, index % 2);
+            Widgets.wrap(add, Widgets.HALF_CARD_WIDTH);
             add.addClickCommands(source -> {
                 StudioLight light = workspace.lights.add(each, -45f, 3f, 4f, 0f, true);
                 workspace.sceneChanged();
@@ -475,6 +482,7 @@ final class LibraryDock {
             boolean current = size[0] == workspace.settings().getWidth() && size[1] == workspace.settings().getHeight();
             Button choose = sizeChoice.addChild(new Button(size[0] + " \u00D7 " + size[1],
                     current ? StudioStyle.CHOSEN : StudioStyle.CHOICE), i / 2, i % 2);
+            Widgets.wrap(choose, Widgets.HALF_CARD_WIDTH);
             choose.addClickCommands(source -> {
                 workspace.settings().setResolution(size[0], size[1]);
                 showSizes();

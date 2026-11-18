@@ -428,11 +428,13 @@ final class InspectorDock {
         });
         Container add = listCard.addChild(Widgets.evenRow());
         Button addEffect = add.addChild(Widgets.button(Icon.PLUS, "Effect", StudioStyle.CHOICE));
+        Widgets.wrap(addEffect, Widgets.HALF_CARD_WIDTH);
         addEffect.addClickCommands(source -> {
             pickingEffect = !pickingEffect;
             showEffects();
         });
         Button addFilter = add.addChild(Widgets.button(Icon.PALETTE, "Colour filter", StudioStyle.CHOICE));
+        Widgets.wrap(addFilter, Widgets.HALF_CARD_WIDTH);
         addFilter.addClickCommands(source -> {
             chosenLayer = workspace.post.addColourFilter(ColourFilter.WARM);
             pickingEffect = false;
@@ -502,6 +504,7 @@ final class InspectorDock {
                 row = card.addChild(Widgets.evenRow());
             }
             Button button = row.addChild(new Button(effect.getDisplayName(), StudioStyle.CHOICE));
+            Widgets.wrap(button, Widgets.HALF_CARD_WIDTH);
             button.addClickCommands(source -> {
                 chosenLayer = workspace.post.addEffect(effect);
                 pickingEffect = false;

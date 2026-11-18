@@ -64,7 +64,7 @@ public class Workspace extends BaseAppState {
     private static final float TOP_BAR_GAP = 14f;
     private static final float STATUS_BAR = 28f;
     private static final float RAIL = 56f;
-    private static final float LIBRARY = 300f;
+    static final float LIBRARY = 300f;
     private static final float INSPECTOR = 330f;
     // Docks sit in front of the framing aids.
     private static final float DOCK_DEPTH = 10f;
