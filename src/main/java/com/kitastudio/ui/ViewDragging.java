@@ -38,7 +38,7 @@ final class ViewDragging extends DefaultRawInputListener {
     // Orbiting: the middle of the object the camera circles. Lifting: the level direction the lift plane faces.
     private final Vector3f orbitTarget = new Vector3f();
     private final Vector3f liftFacing = new Vector3f();
-    // Axis drags: the object's place and the gizmo's middle when the drag started.
+    // Axis drags: the object's or light's place and the gizmo's middle when the drag started.
     private final Vector3f axisOrigin = new Vector3f();
     private final Vector3f startPlace = new Vector3f();
     private final Vector3f scratch = new Vector3f();
@@ -53,7 +53,7 @@ final class ViewDragging extends DefaultRawInputListener {
     // Whether Shift is held, and whether the dragged object is being lifted rather than slid.
     private boolean shift;
     private boolean lifting;
-    // The gizmo axis an object is being dragged along (MoveGizmo.X, Y or Z), or -1 for a free drag.
+    // The gizmo axis an object or light is being dragged along (MoveGizmo.X, Y or Z), or -1 for a free drag.
     private int dragAxis = -1;
     // Where along that axis the pointer was when the drag started, in metres from axisOrigin.
     private float axisStart;
@@ -153,12 +153,18 @@ final class ViewDragging extends DefaultRawInputListener {
     // Picks whatever is nearest under the pointer: an object or a light marker.
     private void startDrag(MouseButtonEvent event) {
         workspace.camera.rayThrough(event.getX(), event.getY(), ray);
-        // An arrow of the move gizmo comes first: it sits on top of the selected object.
+        // An arrow of the move gizmo comes first: it sits on top of the selected object or light.
         int axis = workspace.gizmo().axisAt(event.getX(), event.getY());
-        if (axis >= 0 && workspace.selected() instanceof Prop selectedProp && startAxisDrag(selectedProp, axis)) {
+        Object selected = workspace.selected();
+        if (axis >= 0 && (selected instanceof Prop || selected instanceof StudioLight)
+                && startAxisDrag(selected, axis)) {
             event.setConsumed();
             pauseInterface();
-            draggedProp = selectedProp;
+            if (selected instanceof Prop selectedProp) {
+                draggedProp = selectedProp;
+            } else {
+                draggedLight = (StudioLight) selected;
+            }
             return;
         }
         Prop prop = workspace.props.pick(ray);
@@ -235,23 +241,23 @@ final class ViewDragging extends DefaultRawInputListener {
             }
             return;
         }
-        if (draggedLight != null) {
+        if (draggedLight != null && dragAxis < 0) {
             event.setConsumed();
             moveLight(event.getX() - lastX, event.getY() - lastY);
             lastX = event.getX();
             lastY = event.getY();
             return;
         }
-        if (draggedProp == null) {
+        if (draggedProp == null && draggedLight == null) {
             return;
         }
         event.setConsumed();
-        Prop prop = draggedProp;
         workspace.camera.rayThrough(event.getX(), event.getY(), ray);
         if (dragAxis >= 0) {
-            moveAlongAxis(prop);
+            moveAlongAxis();
             return;
         }
+        Prop prop = draggedProp;
         if (shift != lifting) {
             anchor(prop, shift);
         }
@@ -279,28 +285,39 @@ final class ViewDragging extends DefaultRawInputListener {
         workspace.noteActivity();
     }
 
-    // Starts dragging {@code prop} along one axis from where the pointer meets that axis; false when the axis
-    // points along the pointer's line of sight, where the drag could not follow the pointer.
-    private boolean startAxisDrag(Prop prop, int axis) {
-        workspace.props.centreOf(prop, axisOrigin);
+    // Starts dragging an object or light along one axis from where the pointer meets that axis; false when the
+    // axis points along the pointer's line of sight, where the drag could not follow the pointer.
+    private boolean startAxisDrag(Object item, int axis) {
+        if (item instanceof Prop prop) {
+            workspace.props.centreOf(prop, axisOrigin);
+            startPlace.set(prop.getX(), prop.getY(), prop.getZ());
+        } else {
+            workspace.lights.positionOf((StudioLight) item, axisOrigin);
+            startPlace.set(axisOrigin);
+        }
         float along = MoveGizmo.along(axis, axisOrigin, ray, scratch);
         if (Float.isNaN(along)) {
             return false;
         }
         dragAxis = axis;
         axisStart = along;
-        startPlace.set(prop.getX(), prop.getY(), prop.getZ());
         return true;
     }
 
-    // Moves the object along the drag axis by as far as the pointer has moved along it since the drag started.
-    private void moveAlongAxis(Prop prop) {
+    // Moves the object or light along the drag axis by as far as the pointer has moved along it since the drag
+    // started. A light keeps facing the subject, and its distance limits apply, so it may stop or swing round.
+    private void moveAlongAxis() {
         float along = MoveGizmo.along(dragAxis, axisOrigin, ray, scratch);
         if (Float.isNaN(along)) {
             return;
         }
         scratch.set(MoveGizmo.direction(dragAxis)).multLocal(along - axisStart).addLocal(startPlace);
-        workspace.props.setPlacement(prop, scratch.x, scratch.y, scratch.z, prop.getTurn(), prop.getSize());
+        if (draggedProp != null) {
+            Prop prop = draggedProp;
+            workspace.props.setPlacement(prop, scratch.x, scratch.y, scratch.z, prop.getTurn(), prop.getSize());
+        } else {
+            workspace.lights.placeAt(draggedLight, scratch);
+        }
     }
 
     // Screen y counts up. Behind the subject the turn is flipped, so the light always goes the way the mouse does.

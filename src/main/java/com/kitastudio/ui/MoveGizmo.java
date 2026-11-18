@@ -14,8 +14,8 @@ import com.jme3.scene.shape.Quad;
 import com.kitastudio.camera.StudioCamera;
 
 /**
- * The move gizmo, as in Blender: three arrows from the selected object's middle, red along X (left/right), green
- * along Y (up) and blue along Z (front/back). Dragging an arrow moves the object along that axis only.
+ * The move gizmo, as in Blender: three arrows from the selected object's middle (or the selected light), red along
+ * X (left/right), green along Y (up) and blue along Z (front/back). Dragging an arrow moves it along that axis only.
  * Drawn with the interface, so it keeps one size on screen, is never blurred or in exports, and docks cover it.
  */
 final class MoveGizmo {
@@ -74,7 +74,7 @@ final class MoveGizmo {
         gui.attachChild(node);
     }
 
-    /** Call every frame with the selected object's middle, or null to hide the gizmo. */
+    /** Call every frame with the selected object's middle or light's position, or null to hide the gizmo. */
     void update(Vector3f objectMiddle) {
         visible = objectMiddle != null;
         if (visible) {
