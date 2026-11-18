@@ -28,6 +28,12 @@ Because imported files travel inside the scene, a scene opens on another compute
 - The archive must contain the right `mimetype` text and a `scene.json`, otherwise the user is told it is not a Kita Studio scene.
 - It is unpacked into a temporary folder (named `kitas-...`), and the paths of packed files become full paths inside that folder.
 - Every entry name is checked so a damaged or tampered archive cannot write outside that folder (for example with `../../something`).
+- A scene may come from anyone, so opening one is also limited in what it can make the studio do:
+  - Paths in `scene.json` (`file`, `backdropFile`, `setFile`) must name a file inside the package. An absolute path, `../..`, a network path or a link is dropped, so a shared scene cannot load the user's own pictures or models, nor have a later save copy them into a package the user passes on.
+  - It may unpack at most 2 GB in at most 10,000 files, counted as it unpacks (an archive can lie about its sizes). A refused or broken package is deleted from the temporary folder straight away.
+  - Pictures, including the thumbnail the launch window shows for recent scenes, are refused above 64 million pixels before they are decoded, since a tiny file can claim to be huge.
+  - A `scene.json` with values of the wrong kind (a word where a number belongs) is reported as unreadable instead of stopping the studio.
+- Saving writes a fresh `.part` file beside the target (an old one is deleted first, never written through), then moves it into place.
 - The temporary folders are deleted when the program ends; if one is left behind, the system clears its temp folder eventually.
 
 ### Which files a model needs

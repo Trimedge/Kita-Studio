@@ -136,13 +136,17 @@ public final class SceneJson {
         return json.toString();
     }
 
+    // Scene files can come from anyone: anything malformed, including values of the wrong kind (a word where a
+    // number belongs), is reported as an unreadable file instead of stopping the studio.
     static SceneData read(InputStream in) throws IOException {
-        JsonObject root;
         try {
-            root = Json.create().parse(in);
+            return fromJson(Json.create().parse(in));
         } catch (RuntimeException e) {
             throw new IOException("scene.json is not readable", e);
         }
+    }
+
+    private static SceneData fromJson(JsonObject root) {
         SceneData scene = new SceneData();
 
         JsonObject camera = root.getAsJsonObject("camera");

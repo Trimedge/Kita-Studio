@@ -11,8 +11,10 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Enumeration;
@@ -35,6 +37,9 @@ public final class SceneFile {
 
     // Folders scenes were unpacked into; deleted when the program ends.
     private static final List<Path> UNPACKED = new ArrayList<>();
+    // Limits on what a scene package may unpack, so a booby-trapped file cannot fill the disk (a "zip bomb").
+    private static final long MAX_UNPACKED_BYTES = 2L * 1024 * 1024 * 1024;
+    private static final int MAX_ENTRIES = 10_000;
 
     static {
         Runtime.getRuntime().addShutdownHook(new Thread(() -> UNPACKED.forEach(SceneFile::deleteFolder)));
@@ -51,7 +56,11 @@ public final class SceneFile {
     public static void save(SceneData scene, BufferedImage preview, File target) throws IOException {
         SceneData packed = copyOf(scene);
         Path partial = target.toPath().resolveSibling(target.getName() + ".part");
-        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(partial))) {
+        // A fresh file, never one already there: a ".part" left as a link by someone else (in a shared folder)
+        // would otherwise make the save write through it into another file.
+        Files.deleteIfExists(partial);
+        try (ZipOutputStream zip = new ZipOutputStream(
+                Files.newOutputStream(partial, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE))) {
             writeMimeType(zip);
             for (int i = 0; i < packed.objects.size(); i++) {
                 SceneData.Item item = packed.objects.get(i);
@@ -94,20 +103,37 @@ public final class SceneFile {
                 scene = SceneJson.read(in);
             }
         } catch (java.util.zip.ZipException e) {
+            discard(folder);
             throw new IOException(file.getName() + " is not a Kita Studio scene", e);
+        } catch (IOException e) {
+            // A refused or broken package should not leave its half-unpacked files behind until the studio closes.
+            discard(folder);
+            throw e;
         }
+        // Paths in scene.json must stay inside the package. A shared scene naming any other file (an absolute
+        // path, or "../..") could otherwise make the studio read the user's own files, and a later save copy
+        // them into a package the user then passes on. Such entries are dropped.
         for (SceneData.Item item : scene.objects) {
-            if (item.file != null) {
-                item.file = folder.resolve(item.file).toString();
-            }
+            item.file = inside(folder, item.file);
         }
-        if (scene.backdropFile != null) {
-            scene.backdropFile = folder.resolve(scene.backdropFile).toString();
-        }
-        if (scene.setFile != null) {
-            scene.setFile = folder.resolve(scene.setFile).toString();
-        }
+        scene.backdropFile = inside(folder, scene.backdropFile);
+        scene.setFile = inside(folder, scene.setFile);
         return scene;
+    }
+
+    // {@code path} (from scene.json) resolved inside {@code folder}, or null if it is missing or points elsewhere.
+    private static String inside(Path folder, String path) {
+        if (path == null) {
+            return null;
+        }
+        Path resolved = folder.resolve(path).normalize();
+        return resolved.startsWith(folder) && Files.isRegularFile(resolved, LinkOption.NOFOLLOW_LINKS)
+                ? resolved.toString() : null;
+    }
+
+    private static void discard(Path folder) {
+        deleteFolder(folder);
+        UNPACKED.remove(folder);
     }
 
     /** The preview stored in a scene file, or null if it has none or cannot be read. */
@@ -118,7 +144,7 @@ public final class SceneFile {
                 return null;
             }
             try (InputStream in = zip.getInputStream(entry)) {
-                return ImageIO.read(in);
+                return ImageImporter.read(in);
             }
         } catch (IOException e) {
             return null;
@@ -214,6 +240,7 @@ public final class SceneFile {
             each.z = item.z;
             each.turn = item.turn;
             each.size = item.size;
+            each.locked = item.locked;
             copy.objects.add(each);
         }
         copy.lights.addAll(scene.lights);
@@ -258,8 +285,14 @@ public final class SceneFile {
     // write outside the folder (for example with a name like "../../something").
     private static void unpack(ZipFile zip, Path folder) throws IOException {
         Enumeration<? extends ZipEntry> entries = zip.entries();
+        long unpacked = 0;
+        int count = 0;
+        byte[] buffer = new byte[64 * 1024];
         while (entries.hasMoreElements()) {
             ZipEntry entry = entries.nextElement();
+            if (++count > MAX_ENTRIES) {
+                throw new IOException("The scene holds too many files");
+            }
             Path destination = folder.resolve(entry.getName()).normalize();
             if (!destination.startsWith(folder)) {
                 throw new IOException("The scene contains a file with an unsafe name: " + entry.getName());
@@ -269,8 +302,16 @@ public final class SceneFile {
                 continue;
             }
             Files.createDirectories(destination.getParent());
+            // Counts what is really unpacked, since the sizes an archive claims can be false.
             try (InputStream in = zip.getInputStream(entry); OutputStream out = Files.newOutputStream(destination)) {
-                in.transferTo(out);
+                int read;
+                while ((read = in.read(buffer)) > 0) {
+                    unpacked += read;
+                    if (unpacked > MAX_UNPACKED_BYTES) {
+                        throw new IOException("The scene unpacks to more than 2 GB");
+                    }
+                    out.write(buffer, 0, read);
+                }
             }
         }
     }
