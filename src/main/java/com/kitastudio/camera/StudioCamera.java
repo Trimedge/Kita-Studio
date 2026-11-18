@@ -33,6 +33,13 @@ public class StudioCamera {
     private static final float FAR = 1000f;
     // Stop tilting just before straight up or down, where left and right would flip over.
     private static final float MIN_UP_Y = 0.05f;
+    // Orbiting: never closer than this (metres), and never higher or lower than this (radians, about 85 degrees),
+    // where the view would flip over. Each wheel step of a dolly keeps 90 % of the distance.
+    private static final float MIN_ORBIT_DISTANCE = 0.3f;
+    private static final float MAX_ORBIT_ELEVATION = 1.48f;
+    private static final float DOLLY_STEP = 0.9f;
+    // Orbiting keeps the camera at least this high, in metres.
+    private static final float MIN_CAMERA_HEIGHT = 0.05f;
 
     private final Camera camera;
     private final FlyByCamera mover;
@@ -54,6 +61,10 @@ public class StudioCamera {
     private final Vector2f screenPoint = new Vector2f();
     private final Vector3f farPoint = new Vector3f();
     private final Vector3f offset = new Vector3f();
+    // Reused by the projection helpers, which run every frame while the move gizmo shows.
+    private final Vector3f sideways = new Vector3f();
+    private final Vector3f nearScreen = new Vector3f();
+    private final Vector3f farScreen = new Vector3f();
 
     /** {@code post} draws the depth of field this camera's lens and focus give. */
     public StudioCamera(Camera camera, FlyByCamera mover, PostProcessing post) {
@@ -170,6 +181,23 @@ public class StudioCamera {
         return store;
     }
 
+    /**
+     * Where {@code world} appears in the window, written into {@code store}: x and y in pixels from the bottom
+     * left, z between 0 and 1 when the point is in front of the camera.
+     */
+    public Vector3f screenPoint(Vector3f world, Vector3f store) {
+        return camera.getScreenCoordinates(world, store);
+    }
+
+    /** How many window pixels one metre covers at {@code world}'s distance, measured side to side. */
+    public float pixelsPerMetreAt(Vector3f world) {
+        camera.getScreenCoordinates(world, nearScreen);
+        camera.getLeft(sideways).addLocal(world);
+        camera.getScreenCoordinates(sideways, farScreen);
+        return FastMath.sqrt((farScreen.x - nearScreen.x) * (farScreen.x - nearScreen.x)
+                + (farScreen.y - nearScreen.y) * (farScreen.y - nearScreen.y));
+    }
+
     public boolean isLocked() {
         return locked;
     }
@@ -206,5 +234,52 @@ public class StudioCamera {
             step.mult(rotation, rotation);
             camera.setRotation(rotation);
         }
+    }
+
+    /**
+     * Circles the camera round {@code target}, still looking at it, in radians: positive {@code around} moves it
+     * to its own right round the target, positive {@code up} raises it over the target (never right over the
+     * top). Ignored while locked.
+     */
+    public void orbit(Vector3f target, float around, float up) {
+        if (locked) {
+            return;
+        }
+        offset.set(camera.getLocation()).subtractLocal(target);
+        float distance = Math.max(offset.length(), MIN_ORBIT_DISTANCE);
+        float heading = FastMath.atan2(offset.x, offset.z) + around;
+        // Never lower than just above the floor: below it the studio would be seen from underneath.
+        float lowest = Math.max(-MAX_ORBIT_ELEVATION,
+                FastMath.asin(FastMath.clamp((MIN_CAMERA_HEIGHT - target.y) / distance, -1f, 1f)));
+        float elevation = FastMath.clamp(FastMath.asin(FastMath.clamp(offset.y / distance, -1f, 1f)) + up,
+                lowest, MAX_ORBIT_ELEVATION);
+        placeAround(target, distance, heading, elevation);
+    }
+
+    /**
+     * Moves the camera towards {@code target} (positive {@code steps}) or away, about a tenth of the distance per
+     * step. The focus moves by the same amount, so what was sharp stays sharp. Ignored while locked.
+     */
+    public void dolly(Vector3f target, float steps) {
+        if (locked) {
+            return;
+        }
+        offset.set(camera.getLocation()).subtractLocal(target);
+        float distance = offset.length();
+        float closer = FastMath.clamp(distance * FastMath.pow(DOLLY_STEP, steps), MIN_ORBIT_DISTANCE,
+                MAX_FOCUS_DISTANCE);
+        offset.multLocal(closer / Math.max(distance, 0.0001f)).addLocal(target);
+        camera.setLocation(offset);
+        camera.lookAt(target, Vector3f.UNIT_Y);
+        setFocusDistance(focusDistance + closer - distance);
+    }
+
+    // Stands the camera {@code distance} from {@code target}: {@code heading} round it, {@code elevation} above it.
+    private void placeAround(Vector3f target, float distance, float heading, float elevation) {
+        float level = distance * FastMath.cos(elevation);
+        offset.set(level * FastMath.sin(heading), distance * FastMath.sin(elevation), level * FastMath.cos(heading))
+                .addLocal(target);
+        camera.setLocation(offset);
+        camera.lookAt(target, Vector3f.UNIT_Y);
     }
 }
