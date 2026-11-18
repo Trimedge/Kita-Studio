@@ -92,10 +92,10 @@ Paths are kept relative to the model's folder. Files outside that folder (paths 
     {"kind": "MODEL", "builtIn": "MARBLE_BUST", "file": "", "text": "", "colour": [1, 1, 1], "x": 0, "y": 0, "z": 0, "turn": 0, "size": 1.8}
   ],
   "lights": [
-    {"equipment": "SOFTBOX", "shadows": true, "angle": -45, "height": 3.5, "distance": 4, "stops": 0, "kelvin": 5500, "size": 1}
+    {"equipment": "SOFTBOX", "shadows": true, "angle": -45, "height": 3.5, "distance": 4, "stops": 0, "kelvin": 5500, "size": 1, "surface": ""}
   ],
   "layers": [
-    {"effect": "", "colourFilter": "WARM", "visible": true, "colour": [1, 1, 1], "strength": 0.5}
+    {"effect": "", "colourFilter": "WARM", "visible": true, "colour": [1, 1, 1], "strength": 0.5, "settings": []}
   ],
   "views": [
     {"name": "Hero", "position": [0, 2, 9], "rotation": [0, 0.9939, 0, -0.1104], "focalLength": 85, "aspect": "PORTRAIT", "aspectWidth": 4, "aspectHeight": 5}
@@ -145,11 +145,11 @@ A `CUSTOM` shape whose width and height break the limits (see [Photography units
 
 ### Lights
 
-Photography terms: `equipment` (`SOFTBOX`, `SPOTLIGHT`, `BARE_BULB`, `SUN`), `shadows`, `angle` around the subject in degrees, `height` and `distance` in metres, power in `stops`, colour in `kelvin`, and `size`.
+Photography terms: `equipment` (`SOFTBOX`, `SPOTLIGHT`, `BARE_BULB`, `SUN`, `REFLECTOR`), `shadows`, `angle` around the subject in degrees, `height` and `distance` in metres, power in `stops`, colour in `kelvin`, and `size`. `surface` is a reflector's covering (`WHITE`, `SILVER`, `GOLD`) and empty for lights; scenes saved before reflectors have none, and a reflector without one is White. A reflector's `stops` and `kelvin` are saved but unused.
 
 ### Layers
 
-The effect stack, bottom layer first. Each is either an effect or a colour filter (the other name is empty). `colour` (red, green, blue) is only used for a `CUSTOM` colour filter. `strength` is 0 to 1.
+The effect stack, bottom layer first. Each is either an effect or a colour filter (the other name is empty). `colour` (red, green, blue) is only used for a `CUSTOM` colour filter. `strength` is 0 to 1. `settings` holds an effect's other sliders in the order and units they are shown in (for example `[100, 250]` for a lens flare's Ghosts and Streak); it is empty for colour filters. Each effect's list of settings is only ever added to at the end, so a list from an older scene that is shorter (or missing) fills the rest with the starting values.
 
 ### Views
 
@@ -162,9 +162,11 @@ The saved views, in the order they were saved. Each has a `name` and the same ca
 
 ## Settings and recent scenes
 
-`SettingsStore` saves the settings between runs: window size, full screen, vertical sync and quality. The launch window and the studio's Settings page both use it, so they always agree.
+`SettingsStore` saves the settings between runs: window size, full screen, vertical sync and quality. The launch window and the studio's Settings page both use it, so they always agree. The studio also keeps its own choices there: orbiting, and autosave's switch and interval (`KitaAutosave`, `KitaAutosaveMinutes`).
 
 - The engine's `AppSettings` stores them in Java Preferences, a small per-user store Java provides.
 - Loading starts from the engine's defaults, applies the choices saved last time, then the studio's fixed settings: window icon, resizable window, and on Linux Wayland desktops the window runs through XWayland, where keyboard focus and mouse-look are more reliable.
 - Window sizes start at 1280 x 720, the smallest that fits the docks and a usable 3D view.
 - The list of recent scenes (up to six) is kept in a separate Preferences node, because the engine rewrites its settings node as a whole when it saves.
+
+Autosave (`Workspace.autosave`) writes the same package as Save, to the open scene's file. Before writing, it compares `SceneJson.snapshot` of the scene with the one taken when the scene was opened or last saved, and skips unchanged scenes. Only one save runs at a time, because every save writes the same `.part` file beside the target first; a save that finishes after another scene was opened leaves that scene's file name alone.

@@ -59,13 +59,25 @@ Lights are placed the way a photographer describes a light stand:
 - **Angle around the subject** in degrees: 0 is beside the camera, negative is camera-left, 180 is behind the subject.
 - **Height** above the floor, 0.2 to 6 m.
 - **Distance** from the subject, 0.5 to 10 m.
-- **Size**: a softbox's size in metres (0.3 to 2 m), or a spotlight's beam angle in degrees (5 to 45). Bare bulbs and the sun have no size control.
+- **Size**: a softbox's or reflector's size in metres (softbox 0.3 to 2 m, reflector 0.5 to 1.5 m), or a spotlight's beam angle in degrees (5 to 45). Bare bulbs and the sun have no size control.
 
 Objects (props) are placed in studio terms: metres left/right and front/back of the set's centre (up to 5 m, as seen from the starting camera), degrees turned around their upright axis, and size as the length of the largest side in metres (0.1 to 4 m).
 
+## Reflectors
+
+A reflector is placed like a light, but has no Power or Colour: it bounces back part of the light that reaches it as soft fill with no shadow. Its surface sets how much and in what colour:
+
+| Surface | Strength | Tint |
+|---|---|---|
+| White | 1 | None: the everyday fill |
+| Silver | 1.6 (about two-thirds of a stop more) | None |
+| Gold | 1.3 | Warm (3400 K) |
+
+How it is done (`Lights.applyBounce`): each reflector is a shadowless spotlight aimed at the subject. Its colour is worked out again whenever any light changes, never on every frame. For each real light, the reflector catches the light's colour times the engine's own fall-off with distance, the light's cone edge, and `(1 + cos a) / 2`, where `a` is the angle between "towards the subject" and "towards the light" (the reflector is tilted halfway between them, as an assistant holds it; a light right behind it gives nothing). The total is scaled by `4 × strength × r² / (d² + r²)`, with `r` half the reflector's size and `d` its distance to the subject, then tinted by the surface's Kelvin. A 1 m white reflector 1.5 m away bounces about 2 stops under the light it catches. Limits, kept for speed: one bounce only (reflectors do not light each other), the subject never blocks light going to or from a reflector, and the bounce lights everything in its 55° cone.
+
 ## Lighting setups
 
-Classic portrait setups, one click each, on the Lighting page: three-point (key, fill and rim), Rembrandt, butterfly, split and loop. Each is a list of lights with an angle, height, distance and power in stops, as a photographer would describe it.
+Classic portrait setups, one click each, on the Lighting page: three-point (key, fill and rim), Rembrandt, butterfly, split and loop. Each is a list of lights with an angle, height, distance and power in stops, as a photographer would describe it. Butterfly uses a real white reflector low in front to fill in under the chin.
 
 ## Colour filters
 
@@ -87,12 +99,50 @@ A filter lets its own colour through and holds back the rest, so a real filter a
 
 ## Effects
 
-Effects are stacked as layers (see [User guide](user-guide.md#effects)), each with a Strength from 0 to 100 %. They are listed in a sensible order:
+Effects are stacked as layers (see [User guide](user-guide.md#effects)), each with a Strength from 0 to 100 %. The **Add an effect** card sorts them under headings, two to a row (a name too long for half the card gets a row of its own):
 
-1. Effects that change the scene's light: soft contact shadows (ambient occlusion), haze, bloom.
-2. Drawing styles: ink outline, cross-hatch, posterize, zoom blur.
-3. Colour looks: black & white, sepia.
-4. Finishing effects that work on the finished pixels: colour fringe, dither, halftone, pixelate, scanlines, film grain, vignette.
+- **Light**: contact shadows (ambient occlusion), haze, bloom.
+- **Lens and film**: lens flare, zoom blur, vignette, film grain, chromatic aberration.
+- **Colour**: black & white, sepia.
+- **Drawing**: ink outline, cross-hatch, posterize.
+- **Retro and print**: dither, halftone, pixelate, scanlines.
+
+The headings only sort the menu; each effect still goes where it works best. Contact shadows, haze, bloom, lens flare, zoom blur and the drawing styles go before exposure and white balance, the colour looks after them, and effects that make their own pixel patterns (chromatic aberration, vignette, film grain and the retro ones) after edge smoothing, so it does not blur them away.
+
+### Effect settings
+
+Besides Strength, most effects have their own sliders. Each starts where the effect was before it had any, so older scenes look the same.
+
+| Effect | Setting | What it does |
+|---|---|---|
+| Contact shadows | Radius (0.1 to 3 m) | How far apart surfaces can be and still darken each other |
+| Haze | Distance (5 to 200 m) | How far away the mist gets thick; longer keeps the near studio clear |
+| Bloom | Spread (0.5 to 4) | How wide the glow reaches |
+| Lens flare | Ghosts, Streak (0 to 200 %, 0 to 300 %) | How bright the ghosts and the horizontal streak are |
+| Chromatic aberration | Edges only (0 to 100 %) | 0 grows the fringes evenly from the middle; higher keeps them to the edges and corners |
+| Zoom blur | Length (0.2 to 3) | How long the streaks are |
+| Vignette | Clear middle (0 to 90 %) | How far out from the middle the picture stays undarkened |
+| Film grain | Grain size (1 to 4 px) | Finer or coarser grain |
+| Black & white | Red or blue filter (-100 to +100) | Like a coloured filter on a black-and-white camera: red lightens skin and darkens blue skies, blue does the opposite |
+| Sepia | Fade (0 to 100 %) | Lifted blacks and softer highlights, like an old print |
+| Ink outline | Darkness (0 to 100 %) | How dark the lines are |
+| Cross-hatch | Line thickness (0.5 to 4) | Thinner or bolder pen lines |
+| Posterize | Gamma (0.3 to 1.2) | Where the colour steps fall: lower spends more of them on the darks |
+| Dither | Dot size (1 to 4 px) | The size of the dot pattern |
+| Halftone | Angle (0 to 90°) | Turns the dot grid, as printers angle their screens (45° is the classic) |
+| Scanlines | Line spacing (2 to 8 px) | How far apart the lines are |
+
+Pixelate has only Strength, which already sets the block size. Settings are stored with the layer in the units shown and saved in scenes (see [Scene files](scene-files.md#layers)); `PostProcessing.applySettings` turns them into engine values, and the shader effects get theirs through one `Param` uniform in `Effect.frag`.
+
+### Lens flare
+
+Flare is light from a lamp bouncing between the glass surfaces of a lens. In Kita Studio it comes from the studio lights themselves, not from bright parts of the picture: a light flares when it shines towards the camera, as a rim or back light often does, and not when it faces away. Each flaring light gets a bright glow with a thin horizontal streak where it is in the picture, and a row of coloured ghosts (the lens's opening reflected inside it) on the line from the light through the middle of the picture, the way real ghosts line up. A light a little outside the frame still flares, fading with distance, and a light hidden behind an object or set gives none. Reflectors are too soft to flare. The flare is added before exposure and white balance, as it happens in the lens; Strength scales it. Light shapes are hidden in exports, but their flare stays.
+
+How it is done: every frame while a lens flare layer is on, `Lights.flareSources` lists the lights that reach the camera (the same fall-off and spotlight cone the engine uses, and a line test against the scene for anything in the way), and `LensFlareFilter` turns their places into picture coordinates for `LensFlare.frag`, which draws the glows and ghosts as shapes, up to eight lights. It reads no other pixels, so it stays cheap.
+
+### Chromatic aberration
+
+A simple lens bends red and blue light by slightly different amounts, so their images are slightly different sizes: red and blue fringes appear on edges, growing towards the corners and absent in the middle. It used to be called "Colour fringe"; scenes saved with it open unchanged.
 
 ## Crop shapes
 

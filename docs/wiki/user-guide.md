@@ -4,31 +4,37 @@ How to use Kita Studio, from the launch window to an exported picture. The units
 
 ## Launch window
 
-The launch window opens before the studio, laid out like the home screens of Illustrator and Inkscape. A sidebar on the left holds the main actions (new scene, open) and switches between two pages:
+The launch window opens before the studio, laid out like the home screens of Illustrator and Inkscape. A sidebar on the left holds the main actions (new scene, open) and switches between three pages:
 
 - **Home**: picture shapes to start a new scene from, in a grid of tiles (Free, Square, Portrait, Classic, Four Thirds, Story, Widescreen, Cinema, and Custom), and your recent scenes with their thumbnails.
-- **Settings**: window size, full screen, vertical sync and quality. They are remembered for next time.
+- **Settings**: window size, full screen, vertical sync, quality, and autosave (on or off, and every 1, 2, 5 or 10 minutes; the same choices as the studio's Autosave button and Settings page). They are remembered once you open the studio.
+- **About**: the version, the engine and Java versions, a link to the project page, and the credits.
 
 The **Custom** tile asks for a width and a height (any units, such as 7 and 5, or 2.39 and 1). If the shape is too thin or out of range, a warning explains why and the question appears again.
 
-On macOS the launch window is skipped; the studio opens with the saved settings (see [Building and releasing](building-and-releasing.md#macos-start-up)).
+Closing the studio window brings the launch window back, with the recent scenes up to date, so you can start or open another scene; **Quit** or closing the launch window ends the program. If the scene changed since it was opened or last saved (moving the camera counts, as the scene file keeps where it stands), the studio first asks **Save before closing?**: **Save** writes the scene (asking for a file name if it has none) and closes once it is written, **Don't save** closes and loses the changes, and **Cancel** keeps working.
+
+On macOS the launch window is skipped; the studio opens with the saved settings, and closing it quits (see [Building and releasing](building-and-releasing.md#macos-start-up)).
 
 ## Studio layout
 
 The studio is laid out like the docked panels of Krita or Adobe's programs:
 
 - **Top bar** along the top (see below).
-- **Left icon rail and library dock**: one big icon per library page. Clicking an icon opens the dock on that page; clicking the icon of the page already open folds the dock away.
+- **Left icon rail and library dock**: one big icon per library page. Clicking an icon opens the dock on that page; clicking the icon of the page already open folds the dock away. **Sidebar icons** on the Settings page can show each page's name under its icon on both rails, which makes the rails a little wider.
 - **Right icon rail and inspector dock**: mirrors the left side, with one icon per inspector tab.
 - **Status bar** at the bottom: messages ("Saved …", "Added …") and a short reminder of the controls.
 - **3D view** in the middle: whatever space the bars and docks leave. Everything rearranges when the window changes size; fold both docks to give the view more room.
+
+Drag a dock's inner edge (it turns purple under the pointer) to make the dock wider, up to 640 px, as long as the 3D view keeps at least 400 px. Docks cannot be made narrower than they start, because their contents are laid out for that width. The widths are remembered for next time; in a smaller window, docks give back the extra width the view needs.
 
 ## Top bar
 
 From left to right:
 
 - The program name and the open scene's name.
-- New scene, open and save a `.kitas` scene.
+- New scene, open and save a `.kitas` scene, undo and redo.
+- **Autosave**: switches autosave on or off (see [Saving and opening scenes](#saving-and-opening-scenes)).
 - **Frame** controls:
   - the **crop shape button**, labelled with the current shape (such as "16:9"). It opens a menu of all shapes; a check marks the current one. The last item, "Custom…", opens a window where you type a width and a height. Commas work as decimal points ("2,39"). Each side must be from 0.1 to 100, and the long side at most 10 times the short side; otherwise a message under the boxes explains what to fix.
   - **Guides**: a menu of composition guides drawn over the crop: rule of thirds, golden ratio, diagonals, golden triangles, centre cross and golden spiral (see [Photography units](photography-units.md#composition-guides)). The button shows the guide's name while one is on. For the spiral and triangles, **Turn to the next corner** points them elsewhere.
@@ -39,8 +45,8 @@ From left to right:
 
 | Input | What it does |
 |---|---|
-| Left-click an object or light | Select it; a selected object shows the move gizmo: red, green and blue arrows |
-| Left-drag a gizmo arrow | Move the object along that axis only: red left/right (X), green up/down (Y), blue front/back (Z). The arrow turns yellow under the pointer |
+| Left-click an object or light | Select it; a selected object or light shows the move gizmo: red, green and blue arrows |
+| Left-drag a gizmo arrow | Move the object or light along that axis only: red left/right (X), green up/down (Y), blue front/back (Z). The arrow turns yellow under the pointer. A light keeps facing the subject and stays at least 0.5 m from it along the floor |
 | Left-drag an object | Slide it across the floor (or at the height it is lifted to) under the pointer |
 | Shift + left-drag an object | Lift it or lower it; it follows the pointer up and down. Shift can be pressed or let go mid-drag |
 | Left-drag a light | Sideways: walk it around the subject; up/down: raise or lower it |
@@ -51,7 +57,7 @@ From left to right:
 | J / L | Circle the selected light left / right |
 | I / K | Move the selected light closer / farther |
 | U / O | Raise / lower the selected light |
-| Mouse wheel over a list or the right dock's page | Scroll it |
+| Mouse wheel over a list or a dock's page | Scroll it |
 | Drag or double-click a slider | Change it; double-click resets it |
 
 - The mouse wheel does not zoom the camera: zoom belongs to the focal length slider on the Camera tab. With orbiting on, the wheel moves the camera itself closer (a dolly), which changes the perspective as walking closer does.
@@ -77,7 +83,8 @@ Ctrl is Cmd on a Mac. Shortcuts do nothing while you type in a text box. Help, t
 | G | Show or hide the composition guide (the last one chosen; thirds at first) |
 | H | Show or hide the light shapes |
 | T | Lock or free the tripod |
-| 1 to 9 | Jump to saved view 1 to 9 |
+| 0 | Open the Main camera tab |
+| 1 to 9 | Open camera tab 1 to 9 (saved views 1 to 9) |
 | F1 | This list |
 
 Undo and redo (also the arrow buttons next to Save) cover changes to the scene: objects, lights, backdrop, set, lens, exposure, tone, crop, effects and saved views. Looking around with the camera is not undone. Each pause counts as one step, so a whole slider drag undoes at once. Opening a scene or starting a new one clears the history.
@@ -90,7 +97,7 @@ Objects slide across the floor under the pointer. Lights move the way a photogra
 
 Sliders (scrubbers) show the name and value on one line and a wide bar below. Click anywhere on the bar to jump there, drag to adjust, double-click to reset, or use the - and + buttons for one step. Values snap to whole steps. The mouse wheel never changes a slider: it scrolls the page, so a slider passing under the pointer is left alone.
 
-When the right dock's page (Scene, Properties, Camera or Effects) is taller than the space under the tabs, it scrolls: use the mouse wheel over it, or drag the purple handle at its right edge.
+When a dock's page is taller than the space for it (more so in a small window), it scrolls: use the mouse wheel over it, or drag the purple handle at its right edge. This works the same on both sides.
 
 ## Library (left dock)
 
@@ -98,7 +105,7 @@ When the right dock's page (Scene, Properties, Camera or Effects) is taller than
 - **Backdrops**: premade studio paper and places, imported pictures, and a "Stage" card with "No backdrop" and the floor switch.
 - **3D sets**: studio sweeps (white, grey, black or a custom colour), ready-made sets (room corner, tabletop) and imported environments, plus sliders to place the set.
 - **Lighting**: light equipment to add, and classic lighting setups that replace the lights in the scene.
-- **Settings**: preview quality (shadow detail and edge smoothing; exports always use High), window size, full screen, vertical sync (applied with "Apply window settings"), what right-drag does in the view (**Look around**, or **Orbit selected**, remembered for next time), and the frame rate counter.
+- **Settings**: preview quality (shadow detail and edge smoothing; exports always use High), window size, full screen, vertical sync (applied with "Apply window settings"), what right-drag does in the view (**Look around**, or **Orbit selected**, remembered for next time), names under the sidebar icons (**Icons only** or **With names**, remembered for next time), how often autosave saves (1, 2, 5 or 10 minutes; 5 to start with), and the frame rate counter (shown at the right end of the status bar, updated twice a second; off each time the studio opens).
 
 ### What each kind of object is
 
@@ -124,17 +131,21 @@ The right dock has four tabs, also on the icon rail at its edge:
 
 Selecting something in the 3D view while the Camera or Effects tab is open switches to Properties.
 
-### Saved views
+### Camera tabs and saved views
 
-A saved view is a bookmark for the camera: where it stands, where it points, its focal length and the crop shape. On the Camera tab, **Save this view…** asks for a name ("View 1", "View 2"… if you leave it as it is). Click a saved view to jump back to it, even with the tripod locked; the bin forgets it. Exposure, white balance, lights and objects are not part of a view. Saved views are stored in the scene file.
+A row of tabs runs across the top of the 3D view, one per camera, like the cameras of a 3D program. **Main** is the scene's own camera; every saved view is another tab, and **+** adds a new camera where the current one stands, ready to move to a new angle. Each tab is its own camera: move, zoom or change the crop while a tab is open and that tab keeps it, so switching back and forth shows each angle as you left it. The open tab is purple and has a cross to remove it (Main cannot be removed). Tabs switch even with the tripod locked. Keys 0 (Main) and 1 to 9 open tabs from the keyboard.
+
+A saved view is that same camera seen as a bookmark: where it stands, where it points, its focal length and the crop shape. On the Camera tab, **Save this view…** asks for a name ("View 1", "View 2"… if you leave it as it is) and adds a tab without opening it; clicking a view in the list opens its tab; the bin forgets it. Exposure, white balance, lights and objects are shared by all cameras. Saved views are stored in the scene file, and the scene's own camera is always Main's, whichever tab was open when it was saved. Only one camera is shown at a time, so extra cameras cost nothing to draw.
 
 ## Lights
 
-Add softboxes, spotlights, bare bulbs and the sun from the Lighting page, or pick a classic setup (three-point, Rembrandt, butterfly, split, loop). Each light shows as a small glowing shape in its own colour: a flat panel for a softbox, a short barrel for a spotlight, a ball for a bulb and a bigger ball for the sun. The shapes cast no shadow and never appear in exported pictures.
+Add softboxes, spotlights, bare bulbs, the sun and reflectors from the Lighting page, or pick a classic setup (three-point, Rembrandt, butterfly, split, loop). Each light shows as a small glowing shape in its own colour: a flat panel for a softbox, a short barrel for a spotlight, a ball for a bulb, a bigger ball for the sun and a disc for a reflector. The shapes cast no shadow and never appear in exported pictures.
+
+A reflector has no Power or Colour. Pick its surface (White, Silver or Gold) in Properties and move it like a light: it bounces the lights that reach it back at the subject as soft fill, brighter when it is bigger or closer, and its disc tilts towards the brightest light. See [Photography units](photography-units.md#reflectors).
 
 ## Effects
 
-Effects stack as layers, like a photo editor: each layer is applied on top of the picture made by the layers below, and the same effect can be added more than once. The list shows the top layer first. Drag rows to reorder; each row has an eye to hide it and a bin to remove it. Each layer has a Strength slider.
+Effects stack as layers, like a photo editor: each layer is applied on top of the picture made by the layers below, and the same effect can be added more than once. The list shows the top layer first. Drag rows to reorder; each row has an eye to hide it and a bin to remove it. Each layer has a Strength slider, and most effects have one or two more sliders under it (listed in [Photography units](photography-units.md#effect-settings)); double-click one to put it back to where it started.
 
 A layer is either an effect (bloom, sepia, halftone…) or a colour filter. The Custom filter opens a colour wheel beside the dock: the angle picks the hue, the distance from the middle picks the strength (white in the centre, pure colour at the rim). Click elsewhere to close it.
 
@@ -161,6 +172,8 @@ Exports always use High quality, and panels and light shapes are never in the pi
 ## Saving and opening scenes
 
 Save and open `.kitas` scenes from the top bar. A scene file carries copies of imported models and pictures, so you can take it to another computer and it opens there too. Recent scenes appear on the launch window's Home page. Details are in [Scene files](scene-files.md).
+
+**Autosave** in the top bar (purple while on) saves the open scene to its own file every few minutes, as set on the Settings page. It only saves when something changed since the last save, and the status bar shows the time it last saved. A new scene has no file yet, so autosave starts after you save it once. If an export, a save or a drag is under way when autosave is due, it tries again a few seconds later. The switch and the interval are remembered for next time.
 
 ## Reporting a bug
 

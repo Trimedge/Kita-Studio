@@ -12,7 +12,7 @@ Kita Studio needs Java 21. Always use the Gradle wrapper:
 
 ## Version number
 
-The version is set in `build.gradle.kts` (the release workflow passes it with `-PappVersion=...`). When Gradle builds the program it writes the version into a `kitastudio.properties` resource, which `AppInfo` reads at start-up and shows in the About window. If that file is missing (for example when running from an IDE without Gradle), the version shows as "unknown". `AppInfo` also holds the GitHub repository address and its "new issue" page used by the bug report.
+The version is set in `build.gradle.kts` (the release workflow passes it with `-PappVersion=...`). When Gradle builds the program it writes the version into a `kitastudio.properties` resource, which `AppInfo` reads at start-up and shows in the studio's About window and on the launch window's About page. If that file is missing (for example when running from an IDE without Gradle), the version shows as "unknown". `AppInfo` also holds the GitHub repository address and its "new issue" page used by the bug report, and the one-line description and credits list that both About screens show, so they cannot drift apart.
 
 ## Making a release
 
