@@ -187,13 +187,17 @@ final class Widgets {
     /**
      * A row of colour chips, like a palette, with a palette chip at the end for a custom colour.
      * The chosen chip ({@code chosen}: an index, or {@code colours.length} for custom) sits on a purple tint.
+     * Chips that do not fit across the card wrap onto more rows, which are kept as even as possible.
      */
     static Container colourChips(Container parent, ColorRGBA[] colours, int chosen, ChipPick onPick) {
-        Container row = parent.addChild(evenRow());
-        row.setInsets(new Insets3f(6, 0, 8, 0));
-        for (int i = 0; i <= colours.length; i++) {
+        Container grid = parent.addChild(new Container(
+                new SpringGridLayout(Axis.Y, Axis.X, FillMode.Even, FillMode.Even)));
+        grid.setInsets(new Insets3f(6, 0, 8, 0));
+        Button[] chips = new Button[colours.length + 1];
+        float widest = 1f;
+        for (int i = 0; i < chips.length; i++) {
             int index = i;
-            Button chip = row.addChild(new Button("", i == chosen ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
+            Button chip = new Button("", i == chosen ? StudioStyle.CHOSEN : StudioStyle.CHOICE);
             IconComponent icon = i == colours.length
                     ? Icons.component(Icon.PALETTE, StudioStyle.MUTED)
                     : swatch(colours[i]);
@@ -201,8 +205,17 @@ final class Widgets {
             icon.setMargin(0f, 0f);
             chip.setIcon(icon);
             chip.addClickCommands(source -> onPick.picked(index, chip));
+            chips[i] = chip;
+            widest = Math.max(widest, chip.getPreferredSize().x);
         }
-        return row;
+        // As many to a row as fit, then spread evenly: nine chips that need two rows go five and four.
+        int fit = Math.max(1, (int) (CARD_TEXT_WIDTH / widest));
+        int rows = (chips.length + fit - 1) / fit;
+        int perRow = (chips.length + rows - 1) / rows;
+        for (int i = 0; i < chips.length; i++) {
+            grid.addChild(chips[i], i / perRow, i % perRow);
+        }
+        return grid;
     }
 
     /**
