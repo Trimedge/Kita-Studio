@@ -162,6 +162,7 @@ public class Workspace extends BaseAppState {
     // Stays set for a whole batch.
     private boolean takingPicture;
     private ExportDialog exportDialog;
+    private GettingStarted gettingStarted;
 
     private File sceneFile;
     // Counts scenes opened or started, so a save that finishes after the scene was replaced leaves the new one alone.
@@ -248,6 +249,7 @@ public class Workspace extends BaseAppState {
         inspectorGrip = new DockGrip(this::resizeInspector, this::rememberDockWidths);
         // After the inspector's scrolling page, so menus and windows draw above it.
         popupLayer = new PopupLayer(app);
+        gettingStarted = new GettingStarted(this);
         for (Panel panel : allPanels()) {
             // Clicks on any dock or bar stop there, so they never turn the camera behind it.
             MouseEventControl.addListenersToSpatial(panel, new DefaultMouseListener());
@@ -268,7 +270,7 @@ public class Workspace extends BaseAppState {
             startScene = null;
         } else {
             setFraming(startAspect, null, 0);
-            history.reset(snapshot());
+            resetHistory();
             savedState = SceneJson.snapshot(fileCapture());
         }
     }
@@ -583,7 +585,7 @@ public class Workspace extends BaseAppState {
             takingPicture = true;
             status("Exporting\u2026");
             takePicture((crop, onCaptured) -> exporter.export(file, exportOptions, shotDetailsText(), crop,
-                            onCaptured, outcome -> getApplication().enqueue(() -> status(outcome.message()))),
+                            onCaptured, outcome -> getApplication().enqueue(() -> pictureTaken(outcome))),
                     () -> takingPicture = false);
         });
     }
@@ -595,8 +597,16 @@ public class Workspace extends BaseAppState {
         takingPicture = true;
         status("Copying\u2026");
         takePicture((crop, onCaptured) -> exporter.copyToClipboard(crop, onCaptured,
-                        outcome -> getApplication().enqueue(() -> status(outcome.message()))),
+                        outcome -> getApplication().enqueue(() -> pictureTaken(outcome))),
                 () -> takingPicture = false);
+    }
+
+    // Engine thread.
+    private void pictureTaken(PhotoExporter.Outcome outcome) {
+        if (outcome.done()) {
+            gettingStarted.exported();
+        }
+        status(outcome.message());
     }
 
     void exportSavedViews() {
@@ -627,7 +637,9 @@ public class Workspace extends BaseAppState {
         List<String> failures = new ArrayList<>();
         exportView(all, 0, base, start, taken, outcome -> {
             finished[0]++;
-            if (!outcome.done()) {
+            if (outcome.done()) {
+                gettingStarted.exported();
+            } else {
                 failures.add(outcome.message());
             }
             if (finished[0] == all.size()) {
@@ -729,7 +741,7 @@ public class Workspace extends BaseAppState {
         inspector.refresh();
         select(props.getAll().isEmpty() ? null : props.getAll().get(0));
         layout();
-        history.reset(snapshot());
+        resetHistory();
         historyCountdown = -1f;
         sceneNumber++;
         openCamera = null;
@@ -844,14 +856,32 @@ public class Workspace extends BaseAppState {
 
     private void recordHistory() {
         historyCountdown = -1f;
-        history.record(snapshot());
+        SceneData scene = historyCapture();
+        gettingStarted.check(scene);
+        history.record(SceneJson.snapshot(scene));
+    }
+
+    // A new or opened scene: undo starts here, and so does what the checklist counts as a change.
+    private void resetHistory() {
+        SceneData scene = historyCapture();
+        gettingStarted.setBaseline(scene);
+        history.reset(SceneJson.snapshot(scene));
     }
 
     private String snapshot() {
+        return SceneJson.snapshot(historyCapture());
+    }
+
+    private SceneData historyCapture() {
         SceneData scene = SceneSession.capture(this);
         scene.position = SNAPSHOT_POSITION;
         scene.rotation = SNAPSHOT_ROTATION;
-        return SceneJson.snapshot(scene);
+        return scene;
+    }
+
+    /** Help menu. */
+    void showGettingStarted() {
+        gettingStarted.open();
     }
 
     private void restore(String state, String done) {
@@ -1316,6 +1346,7 @@ public class Workspace extends BaseAppState {
         camera.setFocalLength(camera.getFocalLength());
         backdrop.fitView();
         framing.layout(viewLeft, STATUS_BAR, viewRight - viewLeft, middleHeight - CameraTabs.HEIGHT);
+        gettingStarted.place(gui, viewLeft, STATUS_BAR, DOCK_DEPTH);
     }
 
     // Lemur panels hang down from their top-left corner; y counts up from the bottom of the window.
@@ -1371,6 +1402,7 @@ public class Workspace extends BaseAppState {
         }
         libraryGrip.panel().removeFromParent();
         inspectorGrip.panel().removeFromParent();
+        gettingStarted.place(null, 0, 0, 0);
     }
 
     // Views besides the engine's own need their pieces placed by hand before drawing.

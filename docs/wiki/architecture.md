@@ -85,6 +85,7 @@ Undo works on snapshots, not on a list of commands, so every change is covered w
 - `UndoHistory` holds up to 100 steps. A new step clears redo; opening a scene or starting a new one clears both.
 - `SceneSession.restore` puts a snapshot back. Unlike opening a scene, it keeps the camera where it is and only rebuilds what differs: if the same objects and lights are there in the same order, it just moves and adjusts them, so undoing a slider does not load every model again. Added, removed or reordered items rebuild that list; the 3D set is rebuilt only when it changed; imported backdrops stay in the library. The selection is kept by its position in the list.
 - Showing or hiding the light shapes is a view setting and is not part of undo.
+- The Getting started checklist (`GettingStarted`) rides on the same snapshots: each recorded step is compared with the scene as it was opened (objects, lights, lens and crop), so it sees every way of changing the scene without checks each frame or hooks in each control. Only exports tick from a direct call. Its "closed for good" flag is `KitaGettingStartedDone` in `SettingsStore`.
 
 ## Picture pipeline
 

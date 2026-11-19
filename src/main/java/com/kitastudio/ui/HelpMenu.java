@@ -39,6 +39,7 @@ final class HelpMenu {
 
     void open(Button anchor) {
         Container menu = new Container(StudioStyle.MENU);
+        addItem(menu, Icon.CHECK, "Getting started", workspace::showGettingStarted);
         addItem(menu, Icon.CAMERA, "Controls and tips", this::showControls);
         addItem(menu, Icon.KEYBOARD, "Keyboard shortcuts  (F1)", this::showShortcuts);
         addItem(menu, Icon.BUG, "Report a bug\u2026", this::showBugReport);

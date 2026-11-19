@@ -30,6 +30,10 @@ The studio is laid out like the docked panels of Krita or Adobe's programs:
 
 Drag a dock's inner edge (it turns purple under the pointer) to make the dock wider, up to 640 px, as long as the 3D view keeps at least 400 px. Docks cannot be made narrower than they start, because their contents are laid out for that width. The widths are remembered for next time; in a smaller window, docks give back the extra width the view needs.
 
+### Getting started
+
+The first time the studio opens, a **Getting started** card sits in the bottom-left corner of the 3D view with four steps: place a model, move a light, set the lens or crop, and export the picture. Each step ticks itself off when you do it, however you do it (dragging, sliders, keys or undo all count), and only the next step shows its tip. Close it with the cross, or finish all four; either way it stays away next time. **Help → Getting started** brings it back. Steps count changes from the scene as it was opened, so opening another scene keeps the ticks you have.
+
 ## Top bar
 
 From left to right:
