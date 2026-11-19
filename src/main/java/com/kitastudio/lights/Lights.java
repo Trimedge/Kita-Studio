@@ -54,6 +54,7 @@ public class Lights {
     // AGENTS.md rule 5.
     private int shadowMapSize = 2048;
     private boolean smoothShadowEdges = true;
+    private boolean shadowsOn = true;
 
     // Reused so holding a key or dragging a slider creates no new objects.
     private final Vector3f position = new Vector3f();
@@ -272,6 +273,18 @@ public class Lights {
         }
     }
 
+    /** Off drops every shadow and its shadow maps, the biggest saving on weak graphics. */
+    public void setShadowsOn(boolean on) {
+        if (on == shadowsOn) {
+            return;
+        }
+        shadowsOn = on;
+        for (StudioLight light : lights) {
+            detachShadow(light);
+            attachShadow(light);
+        }
+    }
+
     // So the slider and the light agree after a full turn.
     private static float wrapAngle(float angle) {
         float wrapped = angle % 360f;
@@ -324,7 +337,7 @@ public class Lights {
     }
 
     private void attachShadow(StudioLight light) {
-        if (!light.castsShadows()) {
+        if (!light.castsShadows() || !shadowsOn) {
             return;
         }
         light.shadow = createShadow(light.getEquipment(), light.engineLight);

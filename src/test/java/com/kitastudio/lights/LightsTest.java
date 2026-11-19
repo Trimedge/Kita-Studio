@@ -8,22 +8,27 @@ import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
 import com.jme3.scene.Node;
 import com.jme3.shadow.AbstractShadowFilter;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class LightsTest {
 
     private Lights lights;
+    private final List<AbstractShadowFilter<?>> shown = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
         ShadowHost host = new ShadowHost() {
             @Override
             public void addShadow(AbstractShadowFilter<?> shadow) {
+                shown.add(shadow);
             }
 
             @Override
             public void removeShadow(AbstractShadowFilter<?> shadow) {
+                shown.remove(shadow);
             }
         };
         lights = new Lights(new DesktopAssetManager(true), new Node("scene"), host, new Vector3f(0, 1, 0));
@@ -89,5 +94,17 @@ class LightsTest {
         assertEquals(-60f, light.getAngle(), 1e-3f);
         assertEquals(2.5f, light.getHeight(), 1e-4f);
         assertEquals(3f, light.getDistance(), 1e-4f);
+    }
+
+    @Test
+    void lightsAddedWithShadowsOffGetTheirShadowBack() {
+        lights.add(Equipment.SPOTLIGHT, -60, 2.5f, 3, 0, true);
+        lights.setShadowsOn(false);
+        lights.add(Equipment.SUN, 30, 5, 6, 0, true);
+        lights.setShadowDetail(1024, false);
+        assertTrue(shown.isEmpty());
+
+        lights.setShadowsOn(true);
+        assertEquals(2, shown.size());
     }
 }

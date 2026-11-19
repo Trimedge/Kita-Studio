@@ -458,8 +458,11 @@ final class LibraryDock {
         }
         Widgets.options(Widgets.optionsTrack(quality), names, workspace.quality().ordinal(),
                 index -> workspace.setQuality(qualities[index]));
+        Widgets.options(Widgets.optionsTrack(quality), new String[] {"Shadows on", "Shadows off"},
+                workspace.areShadowsOn() ? 0 : 1, index -> workspace.setShadowsOn(index == 0));
         Widgets.hint(quality, "Shadow detail and edge smoothing.");
-        Widgets.hint(quality, "Exports always use High.");
+        Widgets.hint(quality, "Shadows off is fastest on laptops.");
+        Widgets.hint(quality, "Exports always use High, with shadows.");
 
         Container window = Widgets.card(settingsPage, "Window");
         sizeChoice = window.addChild(grid());

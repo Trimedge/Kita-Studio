@@ -204,3 +204,5 @@ The Low / Medium / High setting trades how good the live preview looks against h
 | High | 4096 px | Yes | Yes |
 
 Exports always use High. Every shadow is rebuilt when the setting changes, because jMonkeyEngine only lets you choose the shadow picture size when a shadow is created.
+
+**Shadows** (on or off, in the launch window and on the Settings page) switches every light's shadow off in the live preview, so no shadow pictures are drawn at all: the biggest saving on weak graphics. Exports turn them back on for the picture. Lights that never cast shadows, such as reflectors and the fill of a setup, are not affected.

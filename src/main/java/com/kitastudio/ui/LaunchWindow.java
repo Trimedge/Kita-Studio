@@ -366,6 +366,13 @@ public final class LaunchWindow {
                 LaunchStyle.regular(12f), LaunchStyle.MUTED));
         card.add(Box.createVerticalStrut(14));
 
+        card.add(label("Shadows", LaunchStyle.medium(13f), LaunchStyle.INK));
+        card.add(options(new String[] {"On", "Off"}, settings.getBoolean(Workspace.SHADOWS_OFF_SETTING) ? 1 : 0, 2,
+                index -> settings.putBoolean(Workspace.SHADOWS_OFF_SETTING, index == 1)));
+        card.add(label("Off is fastest on laptops; exports always have shadows.",
+                LaunchStyle.regular(12f), LaunchStyle.MUTED));
+        card.add(Box.createVerticalStrut(14));
+
         // The same choices as the studio's Autosave button and Settings page.
         card.add(label("Autosave", LaunchStyle.medium(13f), LaunchStyle.INK));
         card.add(options(new String[] {"Off", "On"}, settings.getBoolean(Workspace.AUTOSAVE_SETTING) ? 1 : 0, 2,

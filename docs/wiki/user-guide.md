@@ -7,7 +7,7 @@ How to use Kita Studio, from the launch window to an exported picture. The units
 The launch window opens before the studio, laid out like the home screens of Illustrator and Inkscape. A sidebar on the left holds the main actions (new scene, open) and switches between three pages:
 
 - **Home**: picture shapes to start a new scene from, in a grid of tiles (Free, Square, Portrait, Classic, Four Thirds, Story, Widescreen, Cinema, and Custom), and your recent scenes with their thumbnails.
-- **Settings**: window size, full screen, vertical sync, quality, and autosave (on or off, and every 1, 2, 5 or 10 minutes; the same choices as the studio's Autosave button and Settings page). They are remembered once you open the studio.
+- **Settings**: window size, full screen, vertical sync, quality, shadows (on or off), and autosave (on or off, and every 1, 2, 5 or 10 minutes; the same choices as the studio's Autosave button and Settings page). They are remembered once you open the studio.
 - **About**: the version, the engine and Java versions, a link to the project page, and the credits.
 
 The **Custom** tile asks for a width and a height (any units, such as 7 and 5, or 2.39 and 1). If the shape is too thin or out of range, a warning explains why and the question appears again.
@@ -105,7 +105,7 @@ When a dock's page is taller than the space for it (more so in a small window), 
 - **Backdrops**: premade studio paper and places, imported pictures, and a "Stage" card with "No backdrop" and the floor switch.
 - **3D sets**: studio sweeps (white, grey, black or a custom colour), ready-made sets (room corner, tabletop) and imported environments, plus sliders to place the set.
 - **Lighting**: light equipment to add, and classic lighting setups that replace the lights in the scene.
-- **Settings**: preview quality (shadow detail and edge smoothing; exports always use High), window size, full screen, vertical sync (applied with "Apply window settings"), what right-drag does in the view (**Look around**, or **Orbit selected**, remembered for next time), names under the sidebar icons (**Icons only** or **With names**, remembered for next time), how often autosave saves (1, 2, 5 or 10 minutes; 5 to start with), and the frame rate counter (shown at the right end of the status bar, updated twice a second; off each time the studio opens).
+- **Settings**: preview quality (shadow detail and edge smoothing; exports always use High), shadows on or off for the preview (off is fastest on laptops; exports always have shadows; remembered for next time), window size, full screen, vertical sync (applied with "Apply window settings"), what right-drag does in the view (**Look around**, or **Orbit selected**, remembered for next time), names under the sidebar icons (**Icons only** or **With names**, remembered for next time), how often autosave saves (1, 2, 5 or 10 minutes; 5 to start with), and the frame rate counter (shown at the right end of the status bar, updated twice a second; off each time the studio opens).
 
 ### What each kind of object is
 

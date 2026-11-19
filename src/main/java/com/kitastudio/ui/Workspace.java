@@ -86,6 +86,8 @@ public class Workspace extends BaseAppState {
     // The launcher sets these too.
     static final String AUTOSAVE_SETTING = "KitaAutosave";
     static final String AUTOSAVE_MINUTES_SETTING = "KitaAutosaveMinutes";
+    // Stored as "off" so a missing setting means shadows on.
+    static final String SHADOWS_OFF_SETTING = "KitaShadowsOff";
     static final int[] AUTOSAVE_MINUTES = {1, 2, 5, 10};
     private static final int DEFAULT_AUTOSAVE_MINUTES = 5;
     // Retry delay when autosave is due while busy.
@@ -253,7 +255,7 @@ public class Workspace extends BaseAppState {
             app.getInputManager().deleteMapping(SimpleApplication.INPUT_MAPPING_EXIT);
         }
 
-        applyQuality(quality);
+        applyQuality(quality, areShadowsOn());
         select(props.getAll().isEmpty() ? null : props.getAll().get(0));
         if (startScene != null) {
             openScene(startScene);
@@ -1015,7 +1017,17 @@ public class Workspace extends BaseAppState {
         quality = newQuality;
         quality.writeTo(settings);
         SettingsStore.save(settings);
-        applyQuality(quality);
+        applyQuality(quality, areShadowsOn());
+    }
+
+    boolean areShadowsOn() {
+        return !settings.getBoolean(SHADOWS_OFF_SETTING);
+    }
+
+    void setShadowsOn(boolean on) {
+        settings.putBoolean(SHADOWS_OFF_SETTING, !on);
+        SettingsStore.save(settings);
+        applyQuality(quality, on);
     }
 
     AppSettings settings() {
@@ -1115,7 +1127,8 @@ public class Workspace extends BaseAppState {
     }
 
     // Shadow detail goes to the lights; edge smoothing and blur samples to the picture processing (AGENTS.md rule 5).
-    private void applyQuality(Quality q) {
+    private void applyQuality(Quality q, boolean shadows) {
+        lights.setShadowsOn(shadows);
         lights.setShadowDetail(q.getShadowMapSize(), q.hasSmoothShadowEdges());
         post.setAntiAliasing(q.hasAntiAliasing());
         post.setBlurSamples(q.getBlurSamples());
@@ -1125,14 +1138,14 @@ public class Workspace extends BaseAppState {
         void request(float[] crop, Runnable onCaptured);
     }
 
-    // Engine thread; captures at High quality (AGENTS.md rule 5), then switches back.
+    // Engine thread; captures at High quality with shadows (AGENTS.md rule 5), then switches back.
     private void takePicture(Shot shot, Runnable then) {
         Quality preview = quality;
-        applyQuality(Quality.HIGH);
+        applyQuality(Quality.HIGH, true);
         lights.setMarkersShown(false);
         if (exportSize == 0) {
             shot.request(framing.getCrop(), () -> getApplication().enqueue(() -> {
-                applyQuality(preview);
+                applyQuality(preview, areShadowsOn());
                 lights.setMarkersShown(true);
                 then.run();
             }));
@@ -1158,7 +1171,7 @@ public class Workspace extends BaseAppState {
                 exporter.renderToScreen();
                 camera.endExportFrame();
             });
-            applyQuality(preview);
+            applyQuality(preview, areShadowsOn());
             lights.setMarkersShown(true);
             then.run();
         }));
