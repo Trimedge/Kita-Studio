@@ -73,7 +73,7 @@ public class Workspace extends BaseAppState {
     private static final float TOP_BAR_GAP = 14f;
     private static final float STATUS_BAR = 28f;
     private static final float RAIL = 56f;
-    // Fits the longest names ("Backdrops", "Properties").
+    // Fits the longest names ("Backdrops", "Comments").
     private static final float LABELLED_RAIL = 84f;
     private static final String RAIL_LABELS_SETTING = "KitaRailLabels";
     // Contents are laid out for these minimum widths.

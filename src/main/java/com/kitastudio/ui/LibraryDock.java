@@ -186,7 +186,7 @@ final class LibraryDock {
         Button cutout = row.addChild(Widgets.button(Icon.SCISSORS, "Cutout\u2026", StudioStyle.BUTTON));
         Widgets.wrap(cutout, Widgets.HALF_CARD_WIDTH);
         cutout.addClickCommands(source -> workspace.files.openImage(this::importCutout));
-        Widgets.hint(extras, "Change the words in Properties on the right.");
+        Widgets.hint(extras, "Change the words in the Scene tab on the right.");
         Widgets.hint(extras, "Cutouts are PNGs with a see-through background.");
         return objects;
     }

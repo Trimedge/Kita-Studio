@@ -133,10 +133,11 @@ When a dock's page is taller than the space for it (more so in a small window), 
 
 ## Inspector (right dock)
 
-The right dock has six tabs on the icon rail at its edge; the first four are also in the switch at the top of the dock (Notes and Comments are only on the rail, as they do not fit):
+The right dock has five tabs, opened from the icon rail at its edge:
 
-- **Scene**: everything in the shot (objects first, then lights), like a layers panel: the selected item is purple, dragging a row onto another moves it within its group, and a bin removes it. The padlock locks an item: a locked object or light (closed purple padlock) cannot be clicked, dragged or moved by the J L I K U O keys in the 3D view, shows no move arrows, and is not removed by the Delete key; clicks go through it to whatever is behind. Select it in this list to change it on the Properties tab. Locks are saved in the scene and undone like any change. Selecting from this list keeps the list open; the Properties tab shows the selected item's settings.
-- **Properties** of the selected item: left/right, front/back, height above the floor, turn and size for an object (text also gets its words and colour); power, colour, angle, height, distance and size for a light.
+- **Scene**: everything in the shot at the top, with the selected item's settings below it.
+  - The list shows objects first, then lights, like a layers panel: the selected item is purple, dragging a row onto another moves it within its group, and a bin removes it. It shows six rows at a time and scrolls for more. The padlock locks an item: a locked object or light (closed purple padlock) cannot be clicked, dragged or moved by the J L I K U O keys in the 3D view, shows no move arrows, and is not removed by the Delete key; clicks go through it to whatever is behind. Locks are saved in the scene and undone like any change.
+  - Under the list: left/right, front/back, height above the floor, turn and size for an object (text also gets its words and colour); power, colour, angle, height, distance and size for a light.
 - **Camera**:
   - **Lens**: focal length, aperture (f/1.4 to f/22 in third stops), focus distance, and **Focus on selected**, which focuses on the surface of the selected object the camera sees (the face of a bust). See [Photography units](photography-units.md#aperture-and-depth-of-field).
   - **Exposure**: exposure and white balance.
@@ -148,7 +149,7 @@ The right dock has six tabs on the icon rail at its edge; the first four are als
 
 Letters with accents and © show on screen in both; other scripts are saved and exported but not drawn.
 
-Selecting something in the 3D view while the Camera or Effects tab is open switches to Properties.
+Selecting something in the 3D view while the Camera or Effects tab is open switches to Scene.
 
 ### Camera tabs and saved views
 

@@ -34,12 +34,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The right dock: Scene, Properties, Camera, Effects, Notes and Comments tabs, with an icon rail at the edge. */
+/** The right dock: Scene (the list plus the selected item's settings), Camera, Effects, Notes and Comments tabs. */
 final class InspectorDock {
 
     private enum Tab {
-        SCENE("In the shot", "Scene", Icon.LAYERS),
-        PROPERTIES("Properties", "Properties", Icon.SLIDERS),
+        SCENE("Scene", "Scene", Icon.LAYERS),
         CAMERA("Camera", "Camera", Icon.APERTURE),
         EFFECTS("Effects", "Effects", Icon.WAND),
         NOTES("Notes", "Notes", Icon.NOTES),
@@ -56,27 +55,26 @@ final class InspectorDock {
         }
     }
 
-    // Notes and Comments have no segment: they do not fit the dock, so they open from the rail only.
-    private static final String[] TAB_NAMES = {"Scene", "Properties", "Camera", "Effects"};
     private static final String[] SURFACE_NAMES = surfaceNames();
-    private static final int SCENE_ROWS = 12;
+    // Few enough that the selected item's settings show below the list without scrolling.
+    private static final int SCENE_ROWS = 6;
 
     private final Workspace workspace;
     private final Container panel;
     private final Label title;
     private final ScrollingList sceneList;
-    private final Container tabs;
     private Container rail;
     // The page itself is drawn by its own clipped view, so it can scroll.
     private final Container pageStart;
     private final ScrollingPage page;
     private final Container scenePage = new Container();
+    // Inside the Scene page, under the list.
     private final Container propertiesPage = new Container();
     private final Container cameraPage;
     private final Container effectsPage;
     private final NotesPage notesPage;
     private final CommentsPage commentsPage;
-    private Tab tab = Tab.PROPERTIES;
+    private Tab tab = Tab.SCENE;
 
     private final List<Scrubber> itemScrubbers = new ArrayList<>();
     // Null unless a text prop is selected.
@@ -114,11 +112,10 @@ final class InspectorDock {
         this.workspace = workspace;
         panel = new Container(new SpringGridLayout(Axis.Y, Axis.X, FillMode.None, FillMode.Even), StudioStyle.DOCK);
         Container header = panel.addChild(Widgets.row());
-        title = header.addChild(new Label(Tab.PROPERTIES.title, StudioStyle.DOCK_TITLE));
+        title = header.addChild(new Label(Tab.SCENE.title, StudioStyle.DOCK_TITLE));
         Button fold = header.addChild(Widgets.iconButton(Icon.PANEL_RIGHT_CLOSE));
         fold.addClickCommands(source -> workspace.setInspectorOpen(false));
 
-        tabs = Widgets.optionsTrack(panel);
         pageStart = panel.addChild(new Container());
         page = new ScrollingPage(workspace.getApplication());
         Container sceneCard = Widgets.card(scenePage, "Objects and lights");
@@ -126,12 +123,12 @@ final class InspectorDock {
         // Objects stay above lights, so a drop across the two is ignored.
         sceneList.setOnDrag(this::moveSceneRow);
         Widgets.hint(sceneCard, "Click an item to select it, or drag it to change the order. Locked items can't be moved in the view.");
+        scenePage.addChild(propertiesPage);
         cameraPage = buildCamera();
         effectsPage = buildEffects();
         notesPage = new NotesPage(workspace);
         commentsPage = new CommentsPage(workspace);
-        showTabs();
-        showTab(Tab.PROPERTIES);
+        showTab(Tab.SCENE);
     }
 
     Container panel() {
@@ -158,7 +155,6 @@ final class InspectorDock {
                     workspace.setInspectorOpen(false);
                 } else {
                     showTab(each);
-                    showTabs();
                     workspace.setInspectorOpen(true);
                 }
             });
@@ -168,10 +164,9 @@ final class InspectorDock {
     void showSelection() {
         showSceneList();
         buildProperties();
-        // Picking something on the Camera or Effects tab opens its properties; the Scene tab stays, for its list.
+        // Picking something on the Camera or Effects tab opens the Scene tab, where its settings are.
         if (workspace.selected() != null && (tab == Tab.CAMERA || tab == Tab.EFFECTS)) {
-            showTab(Tab.PROPERTIES);
-            showTabs();
+            showTab(Tab.SCENE);
         }
     }
 
@@ -226,16 +221,11 @@ final class InspectorDock {
         workspace.noteActivity();
     }
 
-    private void showTabs() {
-        Widgets.options(tabs, TAB_NAMES, tab.ordinal(), index -> showTab(Tab.values()[index]));
-    }
-
     private void showTab(Tab newTab) {
         tab = newTab;
         title.setText(newTab.title);
         page.show(switch (newTab) {
             case SCENE -> scenePage;
-            case PROPERTIES -> propertiesPage;
             case CAMERA -> cameraPage;
             case EFFECTS -> effectsPage;
             case NOTES -> notesPage.page();
@@ -664,7 +654,7 @@ final class InspectorDock {
         if (panel.getParent() == null) {
             page.update(0f, 0f, 0f, 0f, tpf);
         } else {
-            // From just under the tabs to the dock's bottom edge (its background keeps a margin there too).
+            // From just under the header to the dock's bottom edge (its background keeps a margin there too).
             float top = pageStart.getWorldTranslation().y;
             float bottom = panel.getWorldTranslation().y - panel.getSize().y + StudioStyle.DOCK_MARGIN;
             page.update(pageStart.getWorldTranslation().x, bottom, pageStart.getSize().x, top - bottom, tpf);
