@@ -1,5 +1,14 @@
 # Kita Studio
 
+[![Release build](https://github.com/Trimedge/Kita-Studio/actions/workflows/release.yml/badge.svg)](https://github.com/Trimedge/Kita-Studio/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/Trimedge/Kita-Studio?include_prereleases&sort=semver)](https://github.com/Trimedge/Kita-Studio/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Trimedge/Kita-Studio/total)](https://github.com/Trimedge/Kita-Studio/releases)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-informational)
+![Java 21](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
+[![jMonkeyEngine 3.9](https://img.shields.io/badge/jMonkeyEngine-3.9-blue)](https://jmonkeyengine.org)
+![Gradle](https://img.shields.io/badge/build-Gradle-02303A?logo=gradle)
+[![Last commit](https://img.shields.io/github/last-commit/Trimedge/Kita-Studio)](https://github.com/Trimedge/Kita-Studio/commits/main)
+
 A desktop virtual photo studio. Put 3D models in front of a backdrop, light them with real photography gear (softboxes, spotlights, sun), frame the shot with a virtual camera, and export a picture.
 
 Lights are set the way photographers talk: power in stops, colour in Kelvin, lenses in millimetres.
@@ -14,6 +23,8 @@ Lights are set the way photographers talk: power in stops, colour in Kelvin, len
 - Focal length, exposure, white balance and crop shapes (1:1, 4:5, 3:2, 4:3, 9:16, 16:9, 2.39:1, or your own width : height)
 - Saved views: bookmark the camera position, lens and crop, and jump back to them
 - Effect layers, stacked like in a photo editor: 16 effects and colour filters (81A warm, 80A cool, red 25…, or any colour from a colour wheel)
+- LUT layers that apply `.cube` colour grades from Photoshop, Resolve and other editors
+- Saved looks: keep a stack of layers and tone sliders under a name and use it in any scene
 - PNG or JPG export at view size, HD, 2K, 4K or a custom size, with the shot's settings stored in the file; copy to the clipboard, or export every saved view at once
 - Scenes saved as `.kitas` files that bundle their models and pictures
 
