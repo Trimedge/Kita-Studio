@@ -92,6 +92,7 @@ Version 1.0 covers the full core workflow. The four later releases each add one 
 | Posing | Built-in posable mannequin body with a few ready-made poses (standing, sitting, three-quarter turn), alongside the portrait head | Future |
 | Posing | Own pose per camera tab: a tab can switch on its own pose for each model; otherwise it uses the shared pose. "Export every saved view" uses each tab's pose | Future |
 | Posing | Own lighting per camera tab: a tab can switch on its own copy of the lights; otherwise it uses the shared lights | Future |
+| Desktop | KDE Plasma global menu: the studio's menus (File, Edit, View, Help) shown in Plasma's global menu bar. Linux only; needs a D-Bus library and, under Wayland, either XWayland or native Wayland glue | Future |
 
 ## Technical approach
 
