@@ -70,6 +70,8 @@ There is also a `.zip` and a `.tar` of the plain program for any system with Jav
 | Ctrl+S, Ctrl+O, Ctrl+N, Ctrl+E | Save, open, new scene, export |
 | Delete, Esc | Remove the selected item, select nothing |
 | G, H, T, 1–9 | Thirds grid, light shapes, tripod lock, saved views |
+| - / =, [ / ], F | Shorter or longer lens, wider or narrower aperture, focus on the selection |
+| Tab | Hide or show both docks |
 | F1 | All keyboard shortcuts |
 
 ## Built with

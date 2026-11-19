@@ -122,6 +122,27 @@ final class Widgets {
         return dialog;
     }
 
+    // Matches the dialog background's side padding (StudioStyle: RoundedShapes.filled(WHITE, 18, 22, 18)).
+    static final float DIALOG_PADDING = 22f;
+    private static final float DIALOG_BUTTON_GAP = 8f;
+
+    /** A dialog's action buttons, all the same width and spread across the dialog, the main action last. */
+    static Container buttonRow(Container dialog, float dialogWidth, Button... buttons) {
+        Container row = dialog.addChild(new Container(
+                new SpringGridLayout(Axis.X, Axis.Y, FillMode.None, FillMode.Even)));
+        row.setInsets(new Insets3f(16, 0, 0, 0));
+        float inner = dialogWidth - 2 * DIALOG_PADDING;
+        float each = (inner - DIALOG_BUTTON_GAP * (buttons.length - 1)) / buttons.length;
+        for (int i = 0; i < buttons.length; i++) {
+            Button button = row.addChild(buttons[i]);
+            float gap = i == 0 ? 0 : DIALOG_BUTTON_GAP;
+            button.setInsets(new Insets3f(0, gap, 0, 0));
+            // A panel's preferred size includes its insets.
+            button.setPreferredSize(new Vector3f(each + gap, button.getPreferredSize().y, 0));
+        }
+        return row;
+    }
+
     static Button iconButton(Icon icon) {
         Button button = new Button("", StudioStyle.ICON_BUTTON);
         button.setIcon(Icons.component(icon, StudioStyle.MUTED));

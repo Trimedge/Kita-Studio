@@ -6,13 +6,16 @@ import com.jme3.system.JmeVersion;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.plugins.AWTLoader;
 import com.kitastudio.AppInfo;
+import com.simsilica.lemur.Axis;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
+import com.simsilica.lemur.FillMode;
 import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.Insets3f;
 import com.simsilica.lemur.Label;
 import com.simsilica.lemur.TextField;
 import com.simsilica.lemur.component.IconComponent;
+import com.simsilica.lemur.component.SpringGridLayout;
 import com.simsilica.lemur.event.PopupState;
 import java.awt.Desktop;
 import java.awt.Toolkit;
@@ -21,11 +24,13 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
-/** The Help button's menu and its windows; menus and windows are Lemur popups (modal windows dim the studio). */
+/** The top bar's menu (☰) and its windows; menus and windows are Lemur popups (modal windows dim the studio). */
 final class HelpMenu {
 
     private static final float DIALOG_WIDTH = 460f;
-    private static final float TEXT_WIDTH = DIALOG_WIDTH - 44f;
+    private static final float TEXT_WIDTH = DIALOG_WIDTH - 2 * Widgets.DIALOG_PADDING;
+    // Wide enough for the longest key, "Ctrl+Shift+Z, Ctrl+Y"; keep keys shorter than this.
+    private static final float KEY_WIDTH = 165f;
 
     private final Workspace workspace;
 
@@ -73,10 +78,14 @@ final class HelpMenu {
         label.setInsets(new Insets3f(12, 0, 4, 0));
     }
 
+    // A fixed first column, so every description starts at the same x however long the key is.
     private static void control(Container parent, String input, String action) {
-        Container row = parent.addChild(Widgets.evenRow());
-        row.addChild(new Label(input));
-        row.addChild(new Label(action, StudioStyle.HINT));
+        Container row = parent.addChild(new Container(
+                new SpringGridLayout(Axis.X, Axis.Y, FillMode.Last, FillMode.Even)));
+        Label key = row.addChild(new Label(input));
+        key.setPreferredSize(new Vector3f(KEY_WIDTH, key.getPreferredSize().y, 0));
+        Label description = row.addChild(new Label(action, StudioStyle.HINT));
+        description.setMaxWidth(TEXT_WIDTH - KEY_WIDTH);
     }
 
     private void showControls() {
@@ -97,9 +106,9 @@ final class HelpMenu {
             control(dialog, "W A S D", "Move the camera");
             control(dialog, "Q / Z", "Move up / down");
             control(dialog, "J L I K U O", "Move the selected light");
-            control(dialog, "Mouse wheel on a list or page", "Scroll it");
+            control(dialog, "Wheel over a list", "Scroll it");
             control(dialog, "Double-click a slider", "Reset it");
-            text(dialog, "More keys: Help, then Keyboard shortcuts (F1).");
+            text(dialog, "More keys: the menu at the top right, then Keyboard shortcuts (or F1).");
         });
     }
 
@@ -109,18 +118,24 @@ final class HelpMenu {
             heading(dialog, "Scene");
             control(dialog, "Ctrl+Z", "Undo");
             control(dialog, "Ctrl+Shift+Z, Ctrl+Y", "Redo");
-            control(dialog, "Ctrl+N", "New scene");
-            control(dialog, "Ctrl+O", "Open a scene");
+            control(dialog, "Ctrl+N / Ctrl+O", "New scene / open a scene");
             control(dialog, "Ctrl+S / Ctrl+Shift+S", "Save / save as");
             control(dialog, "Ctrl+E", "Export the picture");
+            control(dialog, "Ctrl+Shift+E", "Export every saved view");
+            control(dialog, "Ctrl+Shift+C", "Copy the picture");
+            heading(dialog, "Selection");
             control(dialog, "Delete, Backspace", "Remove the selected item");
+            control(dialog, "Ctrl+L", "Lock or unlock the selected item");
             control(dialog, "Esc", "Select nothing");
+            heading(dialog, "Lens");
+            control(dialog, "- / =", "Shorter / longer lens (14 to 200 mm)");
+            control(dialog, "[ / ]", "Wider / narrower aperture, a third stop");
+            control(dialog, "F", "Focus on the selected object");
             heading(dialog, "View");
-            control(dialog, "G", "Show or hide the composition guide");
-            control(dialog, "H", "Show or hide the light shapes");
+            control(dialog, "Tab", "Hide or show both docks");
+            control(dialog, "G / H", "Composition guide / light shapes");
             control(dialog, "T", "Lock or free the tripod");
-            control(dialog, "0", "Open the Main camera tab");
-            control(dialog, "1 to 9", "Open camera tab 1 to 9");
+            control(dialog, "0, 1 to 9", "Main camera tab, camera tab 1 to 9");
         });
     }
 
@@ -136,20 +151,23 @@ final class HelpMenu {
 
     private void showAbout() {
         Widgets.showDialog("About", DIALOG_WIDTH, dialog -> {
-            Label name = dialog.addChild(new Label(AppInfo.NAME, StudioStyle.TITLE));
-            Texture2D logo = new Texture2D(new AWTLoader().load(Logo.at(96), true));
-            IconComponent mark = new IconComponent(logo, new Vector2f(0.5f, 0.5f), 0f, 0f, 0.01f, false);
-            mark.setMargin(12f, 0f);
-            name.setIcon(mark);
+            // The logo is its own picture, not the label's icon, whose margin would indent it from the text.
+            Container header = dialog.addChild(new Container(
+                    new SpringGridLayout(Axis.X, Axis.Y, FillMode.Last, FillMode.Even)));
+            Label logo = header.addChild(new Label(""));
+            Texture2D picture = new Texture2D(new AWTLoader().load(Logo.at(96), true));
+            IconComponent mark = new IconComponent(picture, new Vector2f(0.5f, 0.5f), 0f, 0f, 0.01f, false);
+            logo.setIcon(mark);
+            Label name = header.addChild(new Label(AppInfo.NAME, StudioStyle.TITLE));
+            name.setInsets(new Insets3f(0, 12, 0, 0));
             text(dialog, "Version " + AppInfo.VERSION);
             text(dialog, AppInfo.DESCRIPTION);
             text(dialog, JmeVersion.FULL_NAME + " \u00B7 Java " + System.getProperty("java.version"));
 
-            Container buttons = dialog.addChild(Widgets.evenRow());
-            buttons.setInsets(new Insets3f(14, 0, 0, 0));
-            Button credits = buttons.addChild(Widgets.button(Icon.HEART, "Credits", StudioStyle.CHOICE));
+            Button credits = Widgets.button(Icon.HEART, "Credits", StudioStyle.CHOICE);
             credits.addClickCommands(source -> showCredits());
-            Button project = buttons.addChild(Widgets.button(Icon.EXTERNAL_LINK, "Project page", StudioStyle.CHOICE));
+            Button project = Widgets.button(Icon.EXTERNAL_LINK, "Project page", StudioStyle.CHOICE);
+            Widgets.buttonRow(dialog, DIALOG_WIDTH, credits, project);
             Label status = text(dialog, "");
             project.addClickCommands(source -> openInBrowser(AppInfo.REPOSITORY_URL, null, status));
         });
@@ -174,10 +192,9 @@ final class HelpMenu {
             heading(dialog, "Added automatically");
             text(dialog, systemDetails().replace("\n- ", "  \u00B7  ").replace("- ", ""));
 
-            Container buttons = dialog.addChild(Widgets.evenRow());
-            buttons.setInsets(new Insets3f(14, 0, 0, 0));
-            Button copy = buttons.addChild(Widgets.button(Icon.COPY, "Copy report", StudioStyle.CHOICE));
-            Button send = buttons.addChild(Widgets.button(Icon.EXTERNAL_LINK, "Open on GitHub", StudioStyle.PRIMARY));
+            Button copy = Widgets.button(Icon.COPY, "Copy report", StudioStyle.CHOICE);
+            Button send = Widgets.button(Icon.EXTERNAL_LINK, "Open on GitHub", StudioStyle.PRIMARY);
+            Widgets.buttonRow(dialog, DIALOG_WIDTH, copy, send);
             Label status = text(dialog, "");
 
             copy.addClickCommands(source -> copyToClipboard(report(details.getText(), steps.getText()), status));

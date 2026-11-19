@@ -8,9 +8,6 @@ import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.Insets3f;
 import com.simsilica.lemur.Label;
 import com.simsilica.lemur.TextField;
-import com.simsilica.lemur.Axis;
-import com.simsilica.lemur.FillMode;
-import com.simsilica.lemur.component.SpringGridLayout;
 import com.simsilica.lemur.event.PopupState;
 
 /** The Export window; its choices last until the studio closes and are not part of the scene. */
@@ -29,8 +26,6 @@ final class ExportDialog {
     private static final String DEFAULT_CUSTOM_SIZE = "3000";
     private static final float WIDTH = 460f;
     private static final float TEXT_WIDTH = WIDTH - 44f;
-    // Outer buttons drop their own 2 px edge so the footer lines up with the switches above.
-    private static final float BUTTON_GAP = 3f;
 
     private final Workspace workspace;
     // The open window's slider, or null when JPG is not chosen; read every frame by update().
@@ -86,19 +81,14 @@ final class ExportDialog {
                     index -> workspace.setShotDetails(index == 1));
             hint(dialog, "Lens, exposure and lights, stored inside the file as text.");
 
-            Container footer = dialog.addChild(new Container(
-                    new SpringGridLayout(Axis.X, Axis.Y, FillMode.Last, FillMode.Even)));
-            footer.setInsets(new Insets3f(22, 0, 0, 0));
-            Button copy = footer.addChild(Widgets.button(Icon.COPY, "Copy", StudioStyle.CHOICE));
-            copy.setInsets(new Insets3f(0, 0, 0, BUTTON_GAP));
+            Button copy = Widgets.button(Icon.COPY, "Copy", StudioStyle.CHOICE);
             copy.addClickCommands(source -> run(dialog, workspace::copyPicture));
-            Button views = footer.addChild(Widgets.button(Icon.CAMERA,
-                    "Saved views (" + workspace.views.getAll().size() + ")", StudioStyle.CHOICE));
-            views.setInsets(new Insets3f(0, BUTTON_GAP, 0, BUTTON_GAP));
+            Button views = Widgets.button(Icon.CAMERA,
+                    "All views (" + workspace.views.getAll().size() + ")", StudioStyle.CHOICE);
             views.addClickCommands(source -> run(dialog, workspace::exportSavedViews));
-            Button export = footer.addChild(Widgets.button(Icon.DOWNLOAD, "Export", StudioStyle.PRIMARY));
-            export.setInsets(new Insets3f(0, BUTTON_GAP, 0, 0));
+            Button export = Widgets.button(Icon.DOWNLOAD, "Export", StudioStyle.PRIMARY);
             export.addClickCommands(source -> run(dialog, workspace::exportToFile));
+            Widgets.buttonRow(dialog, WIDTH, copy, views, export).setInsets(new Insets3f(22, 0, 0, 0));
         });
     }
 

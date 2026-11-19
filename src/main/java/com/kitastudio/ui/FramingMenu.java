@@ -67,16 +67,16 @@ final class FramingMenu {
 
             Container sides = dialog.addChild(Widgets.evenRow());
             sides.setInsets(new Insets3f(10, 0, 0, 0));
-            TextField widthField = side(sides, "Width", startWidth);
-            TextField heightField = side(sides, "Height", startHeight);
+            TextField widthField = side(sides, "Width", startWidth, new Insets3f(0, 0, 0, 4));
+            TextField heightField = side(sides, "Height", startHeight, new Insets3f(0, 4, 0, 0));
+
+            Button cancel = Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE);
+            cancel.addClickCommands(source -> popups().closePopup(dialog));
+            Button use = Widgets.button(Icon.CHECK, "Use shape", StudioStyle.PRIMARY);
+            Widgets.buttonRow(dialog, DIALOG_WIDTH, cancel, use);
+            // Below the buttons, like the other dialogs, so an empty line never opens a gap above them.
             Label status = dialog.addChild(new Label("", StudioStyle.HINT));
             status.setMaxWidth(TEXT_WIDTH);
-
-            Container buttons = dialog.addChild(Widgets.evenRow());
-            buttons.setInsets(new Insets3f(14, 0, 0, 0));
-            Button cancel = buttons.addChild(Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE));
-            cancel.addClickCommands(source -> popups().closePopup(dialog));
-            Button use = buttons.addChild(Widgets.button(Icon.CHECK, "Use shape", StudioStyle.PRIMARY));
             use.addClickCommands(source -> {
                 float width;
                 float height;
@@ -99,8 +99,10 @@ final class FramingMenu {
         });
     }
 
-    private static TextField side(Container row, String name, String start) {
+    // Half the gap between the two columns goes on each side, so both boxes are the same width.
+    private static TextField side(Container row, String name, String start, Insets3f gap) {
         Container column = row.addChild(new Container());
+        column.setInsets(gap);
         column.addChild(new Label(name, StudioStyle.HINT));
         return column.addChild(new TextField(start));
     }

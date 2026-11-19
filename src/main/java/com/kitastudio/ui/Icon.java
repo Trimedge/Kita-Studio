@@ -21,7 +21,7 @@ enum Icon {
     CHEVRON_LEFT("chevron-left"),
     CHEVRON_RIGHT("chevron-right"),
     CHEVRON_DOWN("chevron-down"),
-    HELP("circle-help"),
+    MENU("menu"),
     BUG("bug"),
     INFO("info"),
     HEART("heart"),

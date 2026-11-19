@@ -7,6 +7,7 @@ import com.simsilica.lemur.Container;
 import com.simsilica.lemur.FillMode;
 import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.Insets3f;
+import com.simsilica.lemur.Label;
 import com.simsilica.lemur.TextField;
 import com.simsilica.lemur.component.SpringGridLayout;
 import java.util.List;
@@ -19,6 +20,7 @@ final class CameraTabs {
     // Long names end in "…".
     private static final float MAX_TAB_WIDTH = 160f;
     private static final float ADD_WIDTH = 48f;
+    private static final float DIALOG_WIDTH = 340f;
 
     private final Workspace workspace;
     private final Container strip =
@@ -86,14 +88,13 @@ final class CameraTabs {
         if (view == null) {
             return;
         }
-        Widgets.showDialog("Rename camera", 320f, dialog -> {
-            Widgets.hint(dialog, "Name");
+        Widgets.showDialog("Rename camera", DIALOG_WIDTH, dialog -> {
+            dialog.addChild(new Label("Name", StudioStyle.HINT));
             TextField name = dialog.addChild(new TextField(view.getName()));
-            Container buttons = dialog.addChild(Widgets.evenRow());
-            buttons.setInsets(new Insets3f(14, 0, 0, 0));
-            Button cancel = buttons.addChild(Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE));
+            Button cancel = Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE);
             cancel.addClickCommands(source -> GuiGlobals.getInstance().getPopupState().closePopup(dialog));
-            Button rename = buttons.addChild(Widgets.button(Icon.CHECK, "Rename", StudioStyle.PRIMARY));
+            Button rename = Widgets.button(Icon.CHECK, "Rename", StudioStyle.PRIMARY);
+            Widgets.buttonRow(dialog, DIALOG_WIDTH, cancel, rename);
             rename.addClickCommands(source -> {
                 GuiGlobals.getInstance().getPopupState().closePopup(dialog);
                 workspace.renameOpenCamera(name.getText());

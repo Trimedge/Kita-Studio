@@ -79,7 +79,24 @@ final class Shortcuts extends DefaultRawInputListener {
             }
             case KeyInput.KEY_E -> {
                 if (!repeating) {
-                    workspace.exportPhoto();
+                    if (shift) {
+                        workspace.exportSavedViews();
+                    } else {
+                        workspace.exportPhoto();
+                    }
+                }
+            }
+            case KeyInput.KEY_C -> {
+                // Plain Ctrl+C is left alone: it copies text in a box.
+                if (shift && !repeating) {
+                    workspace.copyPicture();
+                } else {
+                    return false;
+                }
+            }
+            case KeyInput.KEY_L -> {
+                if (!repeating) {
+                    workspace.toggleLockSelected();
                 }
             }
             default -> {
@@ -97,6 +114,12 @@ final class Shortcuts extends DefaultRawInputListener {
             case KeyInput.KEY_H -> workspace.toggleLightShapes();
             case KeyInput.KEY_T -> workspace.toggleTripod();
             case KeyInput.KEY_F1 -> workspace.showShortcuts();
+            case KeyInput.KEY_F -> workspace.focusOnSelected();
+            case KeyInput.KEY_TAB -> workspace.toggleDocks();
+            case KeyInput.KEY_LBRACKET -> workspace.stepAperture(-1);
+            case KeyInput.KEY_RBRACKET -> workspace.stepAperture(1);
+            case KeyInput.KEY_MINUS -> workspace.stepFocalLength(-1);
+            case KeyInput.KEY_EQUALS -> workspace.stepFocalLength(1);
             case KeyInput.KEY_0 -> workspace.showCamera(null);
             default -> {
                 int view = viewNumber(key);

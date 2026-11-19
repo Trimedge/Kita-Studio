@@ -32,7 +32,7 @@ Drag a dock's inner edge (it turns purple under the pointer) to make the dock wi
 
 ### Getting started
 
-The first time the studio opens, a **Getting started** card sits in the bottom-left corner of the 3D view with four steps: place a model, move a light, set the lens or crop, and export the picture. Each step ticks itself off when you do it, however you do it (dragging, sliders, keys or undo all count), and only the next step shows its tip. Close it with the cross, or finish all four; either way it stays away next time. **Help → Getting started** brings it back. Steps count changes from the scene as it was opened, so opening another scene keeps the ticks you have.
+The first time the studio opens, a **Getting started** card sits in the bottom-left corner of the 3D view with four steps: place a model, move a light, set the lens or crop, and export the picture. Each step ticks itself off when you do it, however you do it (dragging, sliders, keys or undo all count), and only the next step shows its tip. Close it with the cross, or finish all four; either way it stays away next time. The menu (☰) at the top right brings it back with **Getting started**. Steps count changes from the scene as it was opened, so opening another scene keeps the ticks you have.
 
 ## Top bar
 
@@ -45,7 +45,7 @@ From left to right:
   - the **crop shape button**, labelled with the current shape (such as "16:9"). It opens a menu of all shapes; a check marks the current one. The last item, "Custom…", opens a window where you type a width and a height. Commas work as decimal points ("2,39"). Each side must be from 0.1 to 100, and the long side at most 10 times the short side; otherwise a message under the boxes explains what to fix.
   - **Guides**: a menu of composition guides drawn over the crop: rule of thirds, golden ratio, diagonals, golden triangles, centre cross and golden spiral (see [Photography units](photography-units.md#composition-guides)). The button shows the guide's name while one is on. For the spiral and triangles, **Turn to the next corner** points them elsewhere.
   - **Lights**: shows or hides the small shapes that mark where lights stand.
-- **Export** (opens the export window, see [Export](#export)), and **Help** at the far right (controls and tips, bug report, credits, About).
+- **Export** (opens the export window, see [Export](#export)), and the **menu** (☰) at the far right: Getting started, controls and tips, keyboard shortcuts, bug report, credits and About.
 
 ## Controls and keys
 
@@ -74,7 +74,7 @@ From left to right:
 
 ### Keyboard shortcuts
 
-Ctrl is Cmd on a Mac. Shortcuts do nothing while you type in a text box. Help, then **Keyboard shortcuts** (or F1) shows this list in the studio.
+Ctrl is Cmd on a Mac. Shortcuts do nothing while you type in a text box. The menu (☰), then **Keyboard shortcuts** (or F1) shows this list in the studio.
 
 | Keys | What it does |
 |---|---|
@@ -84,8 +84,15 @@ Ctrl is Cmd on a Mac. Shortcuts do nothing while you type in a text box. Help, t
 | Ctrl+O | Open a scene |
 | Ctrl+S / Ctrl+Shift+S | Save / save as |
 | Ctrl+E | Export the picture |
+| Ctrl+Shift+E | Export every saved view |
+| Ctrl+Shift+C | Copy the picture (plain Ctrl+C still copies text in a box) |
 | Delete, Backspace | Remove the selected object or light |
+| Ctrl+L | Lock or unlock the selected object or light |
 | Esc | Select nothing |
+| - / = | Step to a shorter / longer lens: 14, 24, 35, 50, 85, 135, 200 mm |
+| [ / ] | Open / close the aperture by a third stop |
+| F | Focus on the selected object (as Focus on selected) |
+| Tab | Hide both docks for a bigger view, or bring them back |
 | G | Show or hide the composition guide (the last one chosen; thirds at first) |
 | H | Show or hide the light shapes |
 | T | Lock or free the tripod |
@@ -175,7 +182,7 @@ Then pick what to do with the picture, from the buttons at the bottom (the × at
 
 - **Export** asks for a file name and saves the picture.
 - **Copy** copies the picture at the chosen size, ready to paste into another program.
-- **Saved views (N)** saves one picture per saved view (camera tab). Pick a base name such as `set.png`; each file adds the view's name (`set - Front.png`, `set - Side.png`), with (2), (3) … when two views share a name. Each view uses its own lens and crop, and the camera goes back to where it was when the batch ends.
+- **All views (N)** (or Ctrl+Shift+E) saves one picture per saved view (camera tab). Pick a base name such as `set.png`; each file adds the view's name (`set - Front.png`, `set - Side.png`), with (2), (3) … when two views share a name. Each view uses its own lens and crop, and the camera goes back to where it was when the batch ends.
 
 Exports always use High quality, and panels and light shapes are never in the picture. While an export runs, saving the scene and jumping to saved views wait until it has finished.
 
@@ -187,4 +194,4 @@ Save and open `.kitas` scenes from the top bar. A scene file carries copies of i
 
 ## Reporting a bug
 
-Help, then the bug report, opens a new GitHub issue in your browser with the details filled in. Nothing is sent until you submit it there. You can also copy the report; if no browser can start, the report is copied so it is not lost.
+The menu (☰), then **Report a bug**, opens a new GitHub issue in your browser with the details filled in. Nothing is sent until you submit it there. You can also copy the report; if no browser can start, the report is copied so it is not lost.

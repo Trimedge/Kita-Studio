@@ -168,7 +168,7 @@ Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDef
 - **ShotDetails**: the shot's settings as text for exported files.
 - **SceneSession**: turns the studio into `SceneData` and back.
 - **InspectorDock**: the right dock; its four tabs are in the [User guide](user-guide.md#inspector-right-dock). The Scene tab's list keeps the tab open when an item is picked; picking on the Camera or Effects tab switches to Properties. **LibraryDock**: see the [User guide](user-guide.md).
-- **HelpMenu**: the Help menu and its windows.
+- **HelpMenu**: the top bar's menu (☰; it holds more than help, so not a question mark) and its windows. Dialog action buttons go through `Widgets.buttonRow`, which gives them equal widths spanning the dialog, so their edges line up with the text boxes and switches above; two-column lists (keys, credits) use a fixed first column so the descriptions line up.
 - **ViewDragging**, **CameraKeys**, **LightKeyControls**: see Input order and the [User guide](user-guide.md#controls-and-keys).
 - **ColourWheel**: opens in a popup beside a dock, level with its row but never off the bottom of the window. The callback gets the same colour object on every step, so callers must copy it.
 - **ScrollingList**: Lemur has no scrolling list, so this builds one from a column of rows and a slider. Lemur sends a mouse event to the nearest listening part, and buttons listen, so the list's wheel and drag listener is added to every listening part inside it.

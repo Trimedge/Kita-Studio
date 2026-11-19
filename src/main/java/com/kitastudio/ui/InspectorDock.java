@@ -496,14 +496,17 @@ final class InspectorDock {
     }
 
     private void askLookName() {
-        Widgets.showDialog("Save look", 320f, dialog -> {
-            Widgets.hint(dialog, "Name (an existing look with this name is replaced)");
+        float width = 340f;
+        Widgets.showDialog("Save look", width, dialog -> {
+            dialog.addChild(new Label("Name", StudioStyle.HINT));
             TextField name = dialog.addChild(new TextField("My look"));
-            Container buttons = dialog.addChild(Widgets.evenRow());
-            buttons.setInsets(new Insets3f(14, 0, 0, 0));
-            Button cancel = buttons.addChild(Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE));
+            Label note = dialog.addChild(new Label("Saving under an existing name replaces that look.",
+                    StudioStyle.HINT));
+            note.setMaxWidth(width - 2 * Widgets.DIALOG_PADDING);
+            Button cancel = Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE);
             cancel.addClickCommands(source -> GuiGlobals.getInstance().getPopupState().closePopup(dialog));
-            Button save = buttons.addChild(Widgets.button(Icon.CHECK, "Save", StudioStyle.PRIMARY));
+            Button save = Widgets.button(Icon.CHECK, "Save", StudioStyle.PRIMARY);
+            Widgets.buttonRow(dialog, width, cancel, save);
             save.addClickCommands(source -> {
                 GuiGlobals.getInstance().getPopupState().closePopup(dialog);
                 saveLook(name.getText().strip());

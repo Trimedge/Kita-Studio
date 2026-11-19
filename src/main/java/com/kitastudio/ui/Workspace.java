@@ -102,6 +102,8 @@ public class Workspace extends BaseAppState {
     // Undo snapshots leave the camera's position out (looking around is not an edit), so it is fixed here.
     private static final float[] SNAPSHOT_POSITION = {0, 0, 0};
     private static final float[] SNAPSHOT_ROTATION = {0, 0, 0, 1};
+    // The - and = keys step through these, the focal lengths of common prime lenses.
+    private static final float[] PRIME_LENSES = {14, 24, 35, 50, 85, 135, 200};
 
     final Props props;
     final Lights lights;
@@ -331,8 +333,9 @@ public class Workspace extends BaseAppState {
 
         helpMenu = new HelpMenu(this);
         gap();
-        Button help = topBar.addChild(Widgets.iconButton(Icon.HELP));
-        help.addClickCommands(source -> helpMenu.open(help));
+        // It holds more than help (getting started, bug report, credits, about), so a menu icon, not a question mark.
+        Button more = topBar.addChild(Widgets.iconButton(Icon.MENU));
+        more.addClickCommands(source -> helpMenu.open(more));
     }
 
     private void gap() {
@@ -544,20 +547,21 @@ public class Workspace extends BaseAppState {
             return;
         }
         String name = sceneFile == null ? "this new scene" : sceneFile.getName().replace(SceneFile.EXTENSION, "");
-        closeDialog = Widgets.showDialog("Save before closing?", 380f, dialog -> {
+        // Three equal buttons: narrower and "Don't save" with its icon no longer fits its third.
+        float width = 460f;
+        closeDialog = Widgets.showDialog("Save before closing?", width, dialog -> {
             Label question = dialog.addChild(new Label("Save the changes to " + name
                     + "? Without saving, they are lost.", StudioStyle.HINT));
-            question.setMaxWidth(340f);
-            Container buttons = dialog.addChild(Widgets.evenRow());
-            buttons.setInsets(new Insets3f(14, 0, 0, 0));
-            Button cancel = buttons.addChild(Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE));
+            question.setMaxWidth(width - 2 * Widgets.DIALOG_PADDING);
+            Button cancel = Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE);
             cancel.addClickCommands(source -> closeCloseDialog());
-            Button discard = buttons.addChild(Widgets.button(Icon.TRASH, "Don't save", StudioStyle.CHOICE));
+            Button discard = Widgets.button(Icon.TRASH, "Don't save", StudioStyle.CHOICE);
             discard.addClickCommands(source -> {
                 closeCloseDialog();
                 getApplication().stop();
             });
-            Button save = buttons.addChild(Widgets.button(Icon.SAVE, "Save", StudioStyle.PRIMARY));
+            Button save = Widgets.button(Icon.SAVE, "Save", StudioStyle.PRIMARY);
+            Widgets.buttonRow(dialog, width, cancel, discard, save);
             save.addClickCommands(source -> {
                 closeCloseDialog();
                 // Closes only once the file is written; a failed or cancelled save leaves the studio open.
@@ -1063,6 +1067,54 @@ public class Workspace extends BaseAppState {
         inspector.refresh();
         // status() also counts as activity, so undo records the new focus.
         status(String.format(Locale.ROOT, "Focused on %s, %.1f m away", prop.getName(), camera.getFocusDistance()));
+    }
+
+    /** Steps through the focal lengths photographers buy primes in; {@code direction} is +1 or -1. */
+    void stepFocalLength(int direction) {
+        float now = camera.getFocalLength();
+        float next = now;
+        for (int i = 0; i < PRIME_LENSES.length; i++) {
+            float lens = PRIME_LENSES[direction > 0 ? i : PRIME_LENSES.length - 1 - i];
+            if (direction > 0 ? lens > now + 0.5f : lens < now - 0.5f) {
+                next = lens;
+                break;
+            }
+        }
+        camera.setFocalLength(next);
+        inspector.refresh();
+        status(String.format(Locale.ROOT, "Lens: %.0f mm", camera.getFocalLength()));
+    }
+
+    /** One third stop; +1 closes down (higher f-number, less blur). */
+    void stepAperture(int direction) {
+        float[] stops = StudioCamera.APERTURES;
+        int nearest = 0;
+        for (int i = 1; i < stops.length; i++) {
+            if (Math.abs(stops[i] - camera.getAperture()) < Math.abs(stops[nearest] - camera.getAperture())) {
+                nearest = i;
+            }
+        }
+        camera.setAperture(stops[Math.max(0, Math.min(stops.length - 1, nearest + direction))]);
+        inspector.refresh();
+        status("Aperture: " + StudioCamera.apertureName(camera.getAperture()));
+    }
+
+    void toggleLockSelected() {
+        if (selected instanceof Prop prop) {
+            setLocked(prop, !prop.isLocked());
+        } else if (selected instanceof StudioLight light) {
+            setLocked(light, !light.isLocked());
+        } else {
+            status("Select an object or light to lock it.");
+        }
+    }
+
+    /** Like Tab in Photoshop: hides both docks for a bigger view, or brings them both back. */
+    void toggleDocks() {
+        boolean show = !libraryOpen || !inspectorOpen;
+        libraryOpen = show;
+        inspectorOpen = show;
+        layout();
     }
 
     Quality quality() {

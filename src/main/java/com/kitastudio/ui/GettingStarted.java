@@ -106,7 +106,7 @@ final class GettingStarted {
         shown = false;
         remember();
         panel.removeFromParent();
-        workspace.status("Getting started is in the Help menu");
+        workspace.status("Getting started is in the menu at the top right");
     }
 
     private void remember() {
