@@ -106,7 +106,16 @@ Paths are kept relative to the model's folder. Files outside that folder (paths 
   ],
   "views": [
     {"name": "Hero", "position": [0, 2, 9], "rotation": [0, 0.9939, 0, -0.1104], "focalLength": 85, "aspect": "PORTRAIT", "aspectWidth": 4, "aspectHeight": 5}
-  ]
+  ],
+  "notes": {
+    "title": "Morning portrait",
+    "photographer": "Siti",
+    "copyright": "",
+    "description": "Window light from the left",
+    "comments": [
+      {"author": "Pak Budi", "email": "budi@example.com", "written": "2026-11-19T14:05", "text": "Lower the key light a little"}
+    ]
+  }
 }
 ```
 
@@ -162,10 +171,14 @@ The effect stack, bottom layer first. Each is an effect, a colour filter or a LU
 
 The saved views, in the order they were saved. Each has a `name` and the same camera fields as the camera block: `position`, `rotation`, `focalLength`, and the crop as `aspect`, `aspectWidth` and `aspectHeight` (same rules). A view with a broken crop opens as Free and is reported.
 
+### Notes
+
+The Notes and Comments tabs: `title`, `photographer`, `copyright` and `description` (empty when not filled in), and `comments`, oldest first, each with `author`, `email` (empty when the writer set none; missing in comments saved before it existed), `written` (local time as `2026-11-19T14:05`, kept as text, so another format is shown as it is) and `text`. A comment with no text is skipped. Missing in older scenes, which open with empty notes.
+
 ## Compatibility rules
 
 - Saved names (crop presets, equipment, effects, filters, kinds) must never change, or old scenes stop opening correctly. New crop presets got new names; the old ones kept theirs.
-- New fields are added, never renamed, and get a default when missing. `aspectWidth`, `aspectHeight` and the `views` list were added this way, so the version stayed 1 and older files without them still open.
+- New fields are added, never renamed, and get a default when missing. `aspectWidth`, `aspectHeight`, the `views` list and the `notes` block were added this way, so the version stayed 1 and older files without them still open.
 
 ## Saved looks
 

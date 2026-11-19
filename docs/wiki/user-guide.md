@@ -7,7 +7,7 @@ How to use Kita Studio, from the launch window to an exported picture. The units
 The launch window opens before the studio, laid out like the home screens of Illustrator and Inkscape. A sidebar on the left holds the main actions (new scene, open) and switches between three pages:
 
 - **Home**: picture shapes to start a new scene from, in a grid of tiles (Free, Square, Portrait, Classic, Four Thirds, Story, Widescreen, Cinema, and Custom), and your recent scenes with their thumbnails.
-- **Settings**: window size, full screen, vertical sync, quality, shadows (on or off), and autosave (on or off, and every 1, 2, 5 or 10 minutes; the same choices as the studio's Autosave button and Settings page). They are remembered once you open the studio.
+- **Settings**: your **Account** (a name and an optional email, kept on this computer only, with no sign-in; comments you write in the studio are signed with it, and an address that does not look like an email gets a warning but is kept), window size, full screen, vertical sync, quality, shadows (on or off), and autosave (on or off, and every 1, 2, 5 or 10 minutes; the same choices as the studio's Autosave button and Settings page). They are remembered once you open the studio.
 - **About**: the version, the engine and Java versions, a link to the project page, and the credits.
 
 The **Custom** tile asks for a width and a height (any units, such as 7 and 5, or 2.39 and 1). If the shape is too thin or out of range, a warning explains why and the question appears again.
@@ -51,8 +51,10 @@ From left to right:
 
 | Input | What it does |
 |---|---|
-| Left-click an object or light | Select it; a selected object or light shows the move gizmo: red, green and blue arrows |
+| Left-click an object or light | Select it; a selected object or light shows the move gizmo: red, green and blue arrows. An object also shows a grey ring round it and a grey square up-right of its middle |
 | Left-drag a gizmo arrow | Move the object or light along that axis only: red left/right (X), green up/down (Y), blue front/back (Z). The arrow turns yellow under the pointer. A light keeps facing the subject and stays at least 0.5 m from it along the floor |
+| Left-drag the ring | Turn the object around the vertical, following the pointer round its middle. The ring turns yellow under the pointer, and is hidden when the camera is level with the object's middle |
+| Left-drag the square | Make the object bigger (away from the middle) or smaller (towards it), between 0.1 m and 4 m |
 | Left-drag an object | Slide it across the floor (or at the height it is lifted to) under the pointer |
 | Shift + left-drag an object | Lift it or lower it; it follows the pointer up and down. Shift can be pressed or let go mid-drag |
 | Left-drag a light | Sideways: walk it around the subject; up/down: raise or lower it |
@@ -131,7 +133,7 @@ When a dock's page is taller than the space for it (more so in a small window), 
 
 ## Inspector (right dock)
 
-The right dock has four tabs, also on the icon rail at its edge:
+The right dock has six tabs on the icon rail at its edge; the first four are also in the switch at the top of the dock (Notes and Comments are only on the rail, as they do not fit):
 
 - **Scene**: everything in the shot (objects first, then lights), like a layers panel: the selected item is purple, dragging a row onto another moves it within its group, and a bin removes it. The padlock locks an item: a locked object or light (closed purple padlock) cannot be clicked, dragged or moved by the J L I K U O keys in the 3D view, shows no move arrows, and is not removed by the Delete key; clicks go through it to whatever is behind. Select it in this list to change it on the Properties tab. Locks are saved in the scene and undone like any change. Selecting from this list keeps the list open; the Properties tab shows the selected item's settings.
 - **Properties** of the selected item: left/right, front/back, height above the floor, turn and size for an object (text also gets its words and colour); power, colour, angle, height, distance and size for a light.
@@ -141,6 +143,10 @@ The right dock has four tabs, also on the icon rail at its edge:
   - **Tone**: Contrast, Highlights, Shadows, Whites, Blacks, as in Lightroom; see [Photography units](photography-units.md#tone-contrast-highlights-shadows-whites-blacks).
   - The tripod lock. Saved views live in the camera tabs above the 3D view.
 - **Effects**: the effect stack.
+- **Notes**: the scene's Title, Photographer, Copyright and Description. They are saved in the scene file, typing is undone like any change, and exports can carry them (see Export).
+- **Comments**: write a comment and press **Add comment**. It is signed with the name and email from the launcher's Settings page (your computer's user name and no email until you set them; on macOS, which skips the launcher, always those). Comments show newest first with the name, time and email, and the bin removes one. They are saved in the scene file, so someone you send the `.kitas` file to can read them, reply by email, and add their own; adding and removing is undone like any change. Comments are never put in exported pictures.
+
+Letters with accents and © show on screen in both; other scripts are saved and exported but not drawn.
 
 Selecting something in the 3D view while the Camera or Effects tab is open switches to Properties.
 
@@ -176,7 +182,7 @@ Click **Export** in the top bar (or press Ctrl+E) to open the export window. Its
   - **View** exports what is on screen inside the crop.
   - **HD**, **2K** and **4K** make the long side 1920, 2560 or 3840 pixels, in the crop's shape (HD with 9:16 gives 1080 x 1920).
   - **Custom** shows a box for the long side, from 256 to 3840 pixels. A number outside that range keeps the window open with a message.
-- **Shot details**: when included, the file carries the lens, exposure, white balance, crop and every light's power and colour as text (a PNG text entry called Description, or a JPG comment). There are no camera (EXIF) fields.
+- **Details in the file**: when included, the file carries the Title, Photographer, Copyright and Description from the Notes tab (blank ones are left out), and the lens, exposure, white balance, crop and every light's power and colour as text. In a PNG these are the standard text entries Title, Author, Copyright and Description (stored as UTF-8 `iTXt`), with the shot's settings under Comment; a JPG gets one comment holding all of it. Comments from the Notes tab are never exported. There are no camera (EXIF) fields.
 
 Then pick what to do with the picture, from the buttons at the bottom (the × at the top closes the window without exporting):
 

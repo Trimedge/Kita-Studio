@@ -76,10 +76,11 @@ final class ExportDialog {
             dialog.addChild(sizeSlot);
             showSize(sizeSlot, indexOfSize(workspace.exportSize()));
 
-            heading(dialog, "Shot details", 14f);
+            heading(dialog, "Details in the file", 14f);
             Widgets.options(Widgets.optionsTrack(dialog), DETAIL_NAMES, workspace.isShotDetailsOn() ? 1 : 0,
                     index -> workspace.setShotDetails(index == 1));
-            hint(dialog, "Lens, exposure and lights, stored inside the file as text.");
+            hint(dialog, "Adds the title, photographer, copyright and description from Notes, and the lens, "
+                    + "exposure and light settings.");
 
             Button copy = Widgets.button(Icon.COPY, "Copy", StudioStyle.CHOICE);
             copy.addClickCommands(source -> run(dialog, workspace::copyPicture));
@@ -114,9 +115,9 @@ final class ExportDialog {
         customSize = null;
         customProblem = null;
         if (index == 0) {
-            hint(slot, "As big as the picture on screen, inside the crop.");
+            hint(slot, "The same size as the picture on screen, inside the crop.");
         } else if (index < CUSTOM) {
-            hint(slot, SIZES[index] + " px on the long side; the short side follows the crop shape.");
+            hint(slot, SIZES[index] + " px on the long side. The short side follows the crop shape.");
         } else {
             int current = workspace.exportSize();
             Container row = slot.addChild(Widgets.row());
@@ -124,7 +125,7 @@ final class ExportDialog {
                     ? Integer.toString(current) : DEFAULT_CUSTOM_SIZE));
             Label unit = row.addChild(new Label("px on the long side", StudioStyle.HINT));
             unit.setInsets(new Insets3f(0, 10, 8, 0));
-            hint(slot, "From " + MIN_CUSTOM_SIZE + " to " + MAX_SIZE + " px; the short side follows the crop shape.");
+            hint(slot, "From " + MIN_CUSTOM_SIZE + " to " + MAX_SIZE + " px. The short side follows the crop shape.");
             GuiGlobals.getInstance().requestFocus(customSize);
         }
     }

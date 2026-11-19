@@ -120,7 +120,24 @@ public final class SceneJson {
                     .append(", \"aspectWidth\": ").append(number(view.aspectWidth))
                     .append(", \"aspectHeight\": ").append(number(view.aspectHeight)).append("}");
         }
-        json.append(scene.views.isEmpty() ? "]\n" : "\n  ]\n");
+        json.append(scene.views.isEmpty() ? "],\n" : "\n  ],\n");
+
+        json.append("  \"notes\": {\n");
+        json.append("    \"title\": ").append(text(scene.title)).append(",\n");
+        json.append("    \"photographer\": ").append(text(scene.photographer)).append(",\n");
+        json.append("    \"copyright\": ").append(text(scene.copyright)).append(",\n");
+        json.append("    \"description\": ").append(text(scene.description)).append(",\n");
+        json.append("    \"comments\": [");
+        for (int i = 0; i < scene.comments.size(); i++) {
+            SceneData.CommentItem comment = scene.comments.get(i);
+            json.append(i == 0 ? "\n" : ",\n").append("      {")
+                    .append("\"author\": ").append(text(comment.author))
+                    .append(", \"email\": ").append(text(comment.email))
+                    .append(", \"written\": ").append(text(comment.written))
+                    .append(", \"text\": ").append(text(comment.text)).append("}");
+        }
+        json.append(scene.comments.isEmpty() ? "]\n" : "\n    ]\n");
+        json.append("  }\n");
         json.append("}\n");
 
         return json.toString();
@@ -221,6 +238,23 @@ public final class SceneJson {
             view.aspectWidth = number(object, "aspectWidth", 0);
             view.aspectHeight = number(object, "aspectHeight", 0);
             scene.views.add(view);
+        }
+        JsonObject notes = root.getAsJsonObject("notes");
+        if (notes != null) {
+            scene.title = text(notes, "title", null);
+            scene.photographer = text(notes, "photographer", null);
+            scene.copyright = text(notes, "copyright", null);
+            scene.description = text(notes, "description", null);
+            for (JsonObject object : objects(notes, "comments")) {
+                SceneData.CommentItem comment = new SceneData.CommentItem();
+                comment.author = text(object, "author", null);
+                comment.email = text(object, "email", null);
+                comment.written = text(object, "written", null);
+                comment.text = text(object, "text", null);
+                if (comment.text != null) {
+                    scene.comments.add(comment);
+                }
+            }
         }
         return scene;
     }

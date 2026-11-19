@@ -48,6 +48,18 @@ final class ViewDragging extends DefaultRawInputListener {
     private int dragAxis = -1;
     // Where along that axis the pointer was when the drag started, in metres from axisOrigin.
     private float axisStart;
+    // The handle an object is being turned or sized by (TurnSizeHandles.TURN or SIZE), or -1.
+    private int dragHandle = -1;
+    // Kept from the press: the object's middle rises as it grows.
+    private final Vector3f handleMiddle = new Vector3f();
+    private float startTurn;
+    private float startSize;
+    private float lastAngle;
+    // Radians the pointer has gone round the middle; summed so a drag past half a turn does not jump.
+    private float turnSum;
+    // -1 seen from below, where the ring shows mirrored, so the object still turns the way the pointer goes.
+    private float turnSign;
+    private float startDistance;
     // Whether the interface took mouse clicks before a drag paused it, to put back afterwards.
     private boolean interfaceWasOn;
     // Offset from the point under the mouse, so the object does not jump when a drag starts or switches mode.
@@ -107,6 +119,7 @@ final class ViewDragging extends DefaultRawInputListener {
         draggedProp = null;
         draggedLight = null;
         dragAxis = -1;
+        dragHandle = -1;
         resumeInterface();
         // The sliders show the old position while dragging; show the new one now.
         workspace.select(finished);
@@ -150,6 +163,14 @@ final class ViewDragging extends DefaultRawInputListener {
             } else {
                 draggedLight = (StudioLight) selected;
             }
+            return;
+        }
+        int handle = workspace.handles().handleAt(event.getX(), event.getY());
+        if (handle >= 0 && selected instanceof Prop selectedProp) {
+            event.setConsumed();
+            pauseInterface();
+            draggedProp = selectedProp;
+            startHandleDrag(selectedProp, handle, event.getX(), event.getY());
             return;
         }
         Prop prop = workspace.props.pick(ray);
@@ -206,9 +227,12 @@ final class ViewDragging extends DefaultRawInputListener {
             return;
         }
         if (!isActive()) {
-            // Shows which arrow a click would grab; over a dock the arrows are hidden behind it.
+            // Shows which arrow or handle a click would grab; over a dock they are hidden behind it.
             boolean overView = workspace.isOverView(event.getX(), event.getY());
-            workspace.gizmo().highlight(overView ? workspace.gizmo().axisAt(event.getX(), event.getY()) : -1);
+            int axis = overView ? workspace.gizmo().axisAt(event.getX(), event.getY()) : -1;
+            int handle = overView && axis < 0 ? workspace.handles().handleAt(event.getX(), event.getY()) : -1;
+            workspace.gizmo().highlight(axis);
+            workspace.handles().highlight(handle);
             return;
         }
         if (looking) {
@@ -234,6 +258,10 @@ final class ViewDragging extends DefaultRawInputListener {
             return;
         }
         event.setConsumed();
+        if (dragHandle >= 0) {
+            turnOrSize(event.getX(), event.getY());
+            return;
+        }
         workspace.camera.rayThrough(event.getX(), event.getY(), ray);
         if (dragAxis >= 0) {
             moveAlongAxis();
@@ -282,6 +310,42 @@ final class ViewDragging extends DefaultRawInputListener {
         dragAxis = axis;
         axisStart = along;
         return true;
+    }
+
+    private void startHandleDrag(Prop prop, int handle, float x, float y) {
+        TurnSizeHandles handles = workspace.handles();
+        handleMiddle.set(handles.middle());
+        startTurn = prop.getTurn();
+        startSize = prop.getSize();
+        turnSum = 0f;
+        turnSign = handles.isSeenFromAbove() ? 1f : -1f;
+        float dx = x - handleMiddle.x;
+        float dy = y - handleMiddle.y;
+        lastAngle = FastMath.atan2(dy, dx);
+        startDistance = Math.max(FastMath.sqrt(dx * dx + dy * dy), 1f);
+        dragHandle = handle;
+    }
+
+    // Turning follows the pointer round the middle; sizing scales with its distance from the middle.
+    private void turnOrSize(float x, float y) {
+        Prop prop = draggedProp;
+        float dx = x - handleMiddle.x;
+        float dy = y - handleMiddle.y;
+        float distance = FastMath.sqrt(dx * dx + dy * dy);
+        if (dragHandle == TurnSizeHandles.SIZE) {
+            workspace.props.setPlacement(prop, prop.getX(), prop.getY(), prop.getZ(), prop.getTurn(),
+                    startSize * distance / startDistance);
+            return;
+        }
+        // Right on the middle the direction is undefined and would swing wildly.
+        if (distance < 4f) {
+            return;
+        }
+        float angle = FastMath.atan2(dy, dx);
+        turnSum += TurnSizeHandles.wrapRadians(angle - lastAngle);
+        lastAngle = angle;
+        float turn = TurnSizeHandles.wrapDegrees(startTurn + turnSign * turnSum * FastMath.RAD_TO_DEG);
+        workspace.props.setPlacement(prop, prop.getX(), prop.getY(), prop.getZ(), turn, prop.getSize());
     }
 
     // A light keeps facing the subject within its distance limits, so it may stop or swing round.

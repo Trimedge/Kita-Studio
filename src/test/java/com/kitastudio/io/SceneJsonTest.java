@@ -171,4 +171,35 @@ class SceneJsonTest {
         assertFalse(older.objects.get(0).locked);
         assertFalse(older.lights.get(0).locked);
     }
+
+    @Test
+    void keepsNotesAndOpensOlderScenesWithout() throws IOException {
+        SceneData scene = new SceneData();
+        scene.title = "Café \"Kita\" 東京";
+        scene.photographer = "Siti";
+        scene.description = "Two lines\nof text";
+        SceneData.CommentItem comment = new SceneData.CommentItem();
+        comment.author = "Pak Budi";
+        comment.email = "budi@example.com";
+        comment.written = "2026-11-19T14:05";
+        comment.text = "Lower the key light";
+        scene.comments.add(comment);
+
+        SceneData back = read(SceneJson.write(scene));
+        assertEquals("Café \"Kita\" 東京", back.title);
+        assertEquals("Siti", back.photographer);
+        assertNull(back.copyright);
+        assertEquals("Two lines\nof text", back.description);
+        assertEquals(1, back.comments.size());
+        assertEquals("Pak Budi", back.comments.get(0).author);
+        assertEquals("budi@example.com", back.comments.get(0).email);
+        assertEquals("2026-11-19T14:05", back.comments.get(0).written);
+        assertEquals("Lower the key light", back.comments.get(0).text);
+
+        SceneData older = read("{\"notes\": {\"comments\": [{\"author\": \"A\", \"text\": \"Hi\"}]}}");
+        assertNull(older.comments.get(0).email);
+        older = read("{\"views\": []}");
+        assertNull(older.title);
+        assertTrue(older.comments.isEmpty());
+    }
 }

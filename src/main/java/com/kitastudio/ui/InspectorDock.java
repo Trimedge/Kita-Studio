@@ -34,14 +34,16 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The right dock: Scene (what is in the shot), Properties, Camera and Effects tabs, with an icon rail at the edge. */
+/** The right dock: Scene, Properties, Camera, Effects, Notes and Comments tabs, with an icon rail at the edge. */
 final class InspectorDock {
 
     private enum Tab {
         SCENE("In the shot", "Scene", Icon.LAYERS),
         PROPERTIES("Properties", "Properties", Icon.SLIDERS),
         CAMERA("Camera", "Camera", Icon.APERTURE),
-        EFFECTS("Effects", "Effects", Icon.WAND);
+        EFFECTS("Effects", "Effects", Icon.WAND),
+        NOTES("Notes", "Notes", Icon.NOTES),
+        COMMENTS("Comments", "Comments", Icon.COMMENTS);
 
         final String title;
         final String railName;
@@ -54,6 +56,7 @@ final class InspectorDock {
         }
     }
 
+    // Notes and Comments have no segment: they do not fit the dock, so they open from the rail only.
     private static final String[] TAB_NAMES = {"Scene", "Properties", "Camera", "Effects"};
     private static final String[] SURFACE_NAMES = surfaceNames();
     private static final int SCENE_ROWS = 12;
@@ -71,6 +74,8 @@ final class InspectorDock {
     private final Container propertiesPage = new Container();
     private final Container cameraPage;
     private final Container effectsPage;
+    private final NotesPage notesPage;
+    private final CommentsPage commentsPage;
     private Tab tab = Tab.PROPERTIES;
 
     private final List<Scrubber> itemScrubbers = new ArrayList<>();
@@ -120,9 +125,11 @@ final class InspectorDock {
         sceneList = new ScrollingList(sceneCard, SCENE_ROWS);
         // Objects stay above lights, so a drop across the two is ignored.
         sceneList.setOnDrag(this::moveSceneRow);
-        Widgets.hint(sceneCard, "Click to select; drag to reorder; the padlock stops it moving in the view");
+        Widgets.hint(sceneCard, "Click an item to select it, or drag it to change the order. Locked items can't be moved in the view.");
         cameraPage = buildCamera();
         effectsPage = buildEffects();
+        notesPage = new NotesPage(workspace);
+        commentsPage = new CommentsPage(workspace);
         showTabs();
         showTab(Tab.PROPERTIES);
     }
@@ -231,6 +238,8 @@ final class InspectorDock {
             case PROPERTIES -> propertiesPage;
             case CAMERA -> cameraPage;
             case EFFECTS -> effectsPage;
+            case NOTES -> notesPage.page();
+            case COMMENTS -> commentsPage.page();
         });
         markRail();
     }
@@ -269,7 +278,7 @@ final class InspectorDock {
             itemScrubbers.add(scrubber(card, "Size", "%.1f m", Props.MIN_SIZE, Props.MAX_SIZE, defaultSize,
                     0.1, prop.getSize()));
             if (prop.getKind() != Prop.Kind.TEXT) {
-                Widgets.hint(card, "Shift + drag in the view lifts it");
+                Widgets.hint(card, "Hold Shift and drag in the view to lift it.");
             }
         } else if (selected instanceof StudioLight light) {
             Container card = Widgets.card(propertiesPage, light.getEquipment().getDisplayName());
@@ -295,12 +304,12 @@ final class InspectorDock {
                         equipment.getSizeStep(), light.getSize()));
             }
             if (reflector) {
-                Widgets.hint(card, "Brightness comes from the lights that reach it");
+                Widgets.hint(card, "It gets brighter the more light falls on it.");
             }
         } else {
             Container card = Widgets.card(propertiesPage, "Nothing selected");
-            Widgets.hint(card, "Pick an item in the list above,");
-            Widgets.hint(card, "or add one from the library on the left.");
+            Widgets.hint(card, "Pick something in the list above,");
+            Widgets.hint(card, "or add something from the library on the left.");
         }
     }
 
@@ -350,25 +359,25 @@ final class InspectorDock {
                 StudioCamera.MAX_FOCUS_DISTANCE, StudioCamera.DEFAULT_FOCUS_DISTANCE, 0.1, camera.getFocusDistance());
         Button focus = lens.addChild(Widgets.button(Icon.FOCUS, "Focus on selected", StudioStyle.CHOICE));
         focus.addClickCommands(source -> workspace.focusOnSelected());
-        Widgets.hint(lens, "Low f-numbers blur more beyond the focus");
+        Widgets.hint(lens, "Lower f-numbers blur the background more.");
 
         Container exposureCard = Widgets.card(page, "Exposure");
         exposure = new Scrubber(exposureCard, "Exposure", "%+.1f EV", -3, 3, 0, 0.1);
         whiteBalance = new Scrubber(exposureCard, "White balance", "%.0f K", 2500, 10000,
                 PostProcessing.DEFAULT_WHITE_BALANCE, 100);
-        Widgets.hint(exposureCard, "Set to the lights' Kelvin for true white");
+        Widgets.hint(exposureCard, "Match the lights' Kelvin to get true white.");
 
         Container toneCard = Widgets.card(page, "Tone");
         for (ToneControl control : TONES) {
             tone[control.ordinal()] = scrubber(toneCard, control.getDisplayName(), "%+.0f", ToneControl.MIN,
                     ToneControl.MAX, 0, 1, post.getTone(control));
         }
-        Widgets.hint(toneCard, "Finishing touches: light the shot first");
+        Widgets.hint(toneCard, "Get the lighting right first, then fine-tune here.");
 
         Container tripod = Widgets.card(page, "Tripod");
         tripodChoice = Widgets.optionsTrack(tripod);
         showTripod();
-        Widgets.hint(tripod, "Locked: keys and mouse can't move it");
+        Widgets.hint(tripod, "When locked, the keys and mouse won't move the camera.");
         return page;
     }
 
@@ -388,6 +397,8 @@ final class InspectorDock {
         }
         showTripod();
         showEffects();
+        notesPage.refresh();
+        commentsPage.refresh();
     }
 
     private Container buildEffects() {
@@ -396,7 +407,7 @@ final class InspectorDock {
         lookList = new ScrollingList(lookCard, 3);
         Button saveLook = lookCard.addChild(Widgets.button(Icon.SAVE, "Save look\u2026", StudioStyle.CHOICE));
         saveLook.addClickCommands(source -> askLookName());
-        Widgets.hint(lookCard, "Keeps the layers and tone; click one to use it");
+        Widgets.hint(lookCard, "A look saves your layers and tone. Click one to use it.");
         savedLooks = looks.list();
         showLooks();
 
@@ -422,7 +433,7 @@ final class InspectorDock {
             pickingEffect = false;
             showEffects();
         });
-        Widgets.hint(listCard, "Drag to reorder; upper layers go on top");
+        Widgets.hint(listCard, "Drag to change the order. Layers higher up go on top.");
         layerDetail = page.addChild(new Container());
         showEffects();
         return page;
@@ -566,7 +577,7 @@ final class InspectorDock {
     // A name too long for half the card gets a row of its own.
     private void showEffectPicker() {
         Container card = Widgets.card(layerDetail, "Add an effect");
-        Widgets.hint(card, "Goes on top; any effect can be added again");
+        Widgets.hint(card, "New effects go on top. You can add the same one more than once.");
         for (Effect.Group group : Effect.Group.values()) {
             Label heading = card.addChild(new Label(group.getDisplayName(), StudioStyle.SCRUBBER_NAME));
             heading.setInsets(new Insets3f(10, 0, 4, 0));
@@ -602,7 +613,7 @@ final class InspectorDock {
         own.setInsets(new Insets3f(10, 0, 4, 0));
         Button lut = card.addChild(Widgets.button(Icon.FOLDER_OPEN, "Import a LUT (.cube)\u2026", StudioStyle.CHOICE));
         lut.addClickCommands(source -> workspace.files.openLut(this::importLut));
-        Widgets.hint(card, "Colour grades exported from Photoshop, Resolve and others");
+        Widgets.hint(card, "Colour grades from Photoshop, Resolve and other programs.");
     }
 
     private void showChosenLayer() {
@@ -661,6 +672,7 @@ final class InspectorDock {
         sceneList.update();
         layerList.update();
         lookList.update();
+        notesPage.update();
         readItemScrubbers();
         // Blank text is ignored until something is typed.
         if (textEdits != null && textEdits.update() && workspace.selected() instanceof Prop prop) {

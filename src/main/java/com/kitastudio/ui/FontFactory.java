@@ -23,7 +23,7 @@ import java.io.UncheckedIOException;
 /** Draws a TrueType font into a bitmap-font atlas the engine can use, one atlas per size. */
 final class FontFactory {
 
-    private static final String EXTRA_CHARACTERS = "\u00B0\u2026\u2212\u00B7\u2192\u00AB\u00BB\u00D7";
+    private static final String EXTRA_CHARACTERS = "\u2026\u2212\u2192";
     private static final int ATLAS_WIDTH = 512;
     // Empty pixels around each letter so neighbours never bleed into each other.
     private static final int PADDING = 2;
@@ -121,9 +121,13 @@ final class FontFactory {
         return height;
     }
 
+    // ASCII and Latin-1 (accented letters, ©, °, ×, typed in names and notes), then a few symbols the interface uses.
     private static String allCharacters() {
         StringBuilder characters = new StringBuilder();
         for (char c = 32; c < 127; c++) {
+            characters.append(c);
+        }
+        for (char c = 0xA1; c <= 0xFF; c++) {
             characters.append(c);
         }
         return characters.append(EXTRA_CHARACTERS).toString();

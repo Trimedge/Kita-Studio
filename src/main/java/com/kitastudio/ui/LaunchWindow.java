@@ -31,7 +31,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.regex.Pattern;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -44,8 +46,11 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
+import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /** The Swing launch window shown before the engine starts, so engine-thread rules do not apply here. */
@@ -238,7 +243,7 @@ public final class LaunchWindow {
         sides.add(new JLabel("Height"));
         sides.add(height);
         JPanel panel = new JPanel(new BorderLayout(0, 10));
-        panel.add(label("Any units, such as 7 and 5, or 2.39 and 1.", LaunchStyle.regular(12f), LaunchStyle.MUTED),
+        panel.add(label("Use any units, like 7 and 5, or 2.39 and 1.", LaunchStyle.regular(12f), LaunchStyle.MUTED),
                 BorderLayout.NORTH);
         panel.add(sides, BorderLayout.CENTER);
 
@@ -293,7 +298,7 @@ public final class LaunchWindow {
             JPanel empty = verticalPanel(LaunchStyle.CARD);
             empty.add(label("No saved scenes yet", LaunchStyle.medium(13f), LaunchStyle.INK));
             empty.add(Box.createVerticalStrut(2));
-            empty.add(label("Scenes you save in the studio show up here.", LaunchStyle.regular(12f),
+            empty.add(label("Scenes you save in the studio will appear here.", LaunchStyle.regular(12f),
                     LaunchStyle.MUTED));
             return fixedHeight(empty);
         }
@@ -328,9 +333,11 @@ public final class LaunchWindow {
         JPanel page = verticalPanel(null);
         page.add(label("Settings", LaunchStyle.medium(24f), LaunchStyle.INK));
         page.add(Box.createVerticalStrut(4));
-        page.add(label("Remembered for next time. You can also change them in the studio.",
+        page.add(label("These are remembered for next time. You can change most of them in the studio too.",
                 LaunchStyle.regular(14f), LaunchStyle.MUTED));
         page.add(Box.createVerticalStrut(28));
+        page.add(buildAccountCard());
+        page.add(Box.createVerticalStrut(16));
 
         JPanel card = verticalPanel(LaunchStyle.CARD);
         card.add(label("Window size", LaunchStyle.medium(13f), LaunchStyle.INK));
@@ -350,7 +357,7 @@ public final class LaunchWindow {
         card.add(label("Vertical sync", LaunchStyle.medium(13f), LaunchStyle.INK));
         card.add(options(new String[] {"On", "Off"}, settings.isVSync() ? 0 : 1, 2,
                 index -> settings.setVSync(index == 0)));
-        card.add(label("On stops tearing; off can feel smoother on fast screens.",
+        card.add(label("On prevents tearing. Off can feel smoother on fast screens.",
                 LaunchStyle.regular(12f), LaunchStyle.MUTED));
         card.add(Box.createVerticalStrut(14));
 
@@ -362,14 +369,14 @@ public final class LaunchWindow {
         }
         card.add(options(qualityNames, Quality.readFrom(settings).ordinal(), qualities.length,
                 index -> qualities[index].writeTo(settings)));
-        card.add(label("Shadow detail and edge smoothing. Low suits laptops; exports always use High.",
+        card.add(label("Controls shadow detail and smooth edges. Low is best for laptops. Exports always use High.",
                 LaunchStyle.regular(12f), LaunchStyle.MUTED));
         card.add(Box.createVerticalStrut(14));
 
         card.add(label("Shadows", LaunchStyle.medium(13f), LaunchStyle.INK));
         card.add(options(new String[] {"On", "Off"}, settings.getBoolean(Workspace.SHADOWS_OFF_SETTING) ? 1 : 0, 2,
                 index -> settings.putBoolean(Workspace.SHADOWS_OFF_SETTING, index == 1)));
-        card.add(label("Off is fastest on laptops; exports always have shadows.",
+        card.add(label("Off is fastest on laptops. Exports always have shadows.",
                 LaunchStyle.regular(12f), LaunchStyle.MUTED));
         card.add(Box.createVerticalStrut(14));
 
@@ -389,13 +396,71 @@ public final class LaunchWindow {
         }
         card.add(options(intervals, pickedInterval, minutes.length,
                 index -> settings.putInteger(Workspace.AUTOSAVE_MINUTES_SETTING, minutes[index])));
-        card.add(label("Saves the open scene to its own file when it has changed.",
+        card.add(label("Saves the open scene to its file whenever it has changed.",
                 LaunchStyle.regular(12f), LaunchStyle.MUTED));
-        card.add(label("A new scene is autosaved once it has been saved.", LaunchStyle.regular(12f),
+        card.add(label("New scenes are autosaved after you save them once.", LaunchStyle.regular(12f),
                 LaunchStyle.MUTED));
         card.setMaximumSize(new Dimension(560, card.getPreferredSize().height));
         page.add(card);
         return page;
+    }
+
+    // Stays on this computer, in the settings file; it signs comments in the studio. No sign-in, no server.
+    private JComponent buildAccountCard() {
+        JPanel card = verticalPanel(LaunchStyle.CARD);
+        card.add(label("Account", LaunchStyle.medium(13f), LaunchStyle.INK));
+        card.add(label("Your name goes on the comments you write. It stays on this computer.",
+                LaunchStyle.regular(12f), LaunchStyle.MUTED));
+        card.add(Box.createVerticalStrut(10));
+
+        card.add(label("Name", LaunchStyle.regular(12f), LaunchStyle.MUTED));
+        String savedName = settings.getString(Workspace.ACCOUNT_NAME_SETTING);
+        card.add(textField(savedName == null ? System.getProperty("user.name", "") : savedName,
+                text -> settings.putString(Workspace.ACCOUNT_NAME_SETTING, text.strip())));
+        card.add(Box.createVerticalStrut(10));
+
+        card.add(label("Email", LaunchStyle.regular(12f), LaunchStyle.MUTED));
+        JLabel emailProblem = label(" ", LaunchStyle.regular(12f), LaunchStyle.MUTED);
+        String savedEmail = settings.getString(Workspace.ACCOUNT_EMAIL_SETTING);
+        card.add(textField(savedEmail == null ? "" : savedEmail, text -> {
+            settings.putString(Workspace.ACCOUNT_EMAIL_SETTING, text.strip());
+            // Kept even if odd: it is only shown to people who read the comments.
+            emailProblem.setText(text.isBlank() || EMAIL.matcher(text.strip()).matches() ? " "
+                    : "This doesn't look like an email address.");
+        }));
+        card.add(emailProblem);
+        card.add(label("Optional. People who read your comments can use it to reply.", LaunchStyle.regular(12f),
+                LaunchStyle.MUTED));
+        card.setMaximumSize(new Dimension(560, card.getPreferredSize().height));
+        return card;
+    }
+
+    private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
+
+    // Tells onChange the whole text after every edit, and once at the start.
+    private static JTextField textField(String start, Consumer<String> onChange) {
+        JTextField field = new JTextField(start);
+        field.setFont(LaunchStyle.regular(13f));
+        field.setAlignmentX(Component.LEFT_ALIGNMENT);
+        fixedHeight(field);
+        field.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent event) {
+                onChange.accept(field.getText());
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent event) {
+                onChange.accept(field.getText());
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent event) {
+                onChange.accept(field.getText());
+            }
+        });
+        onChange.accept(start);
+        return field;
     }
 
     private JComponent buildAboutPage() {

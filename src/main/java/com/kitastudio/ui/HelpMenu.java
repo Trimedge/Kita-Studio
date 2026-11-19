@@ -100,6 +100,8 @@ final class HelpMenu {
             heading(dialog, "Mouse and keys");
             control(dialog, "Drag an object", "Slide it across the floor");
             control(dialog, "Drag a gizmo arrow", "Move along that axis only");
+            control(dialog, "Drag the ring", "Turn the object");
+            control(dialog, "Drag the square", "Make it bigger or smaller");
             control(dialog, "Shift + drag an object", "Lift or lower it");
             control(dialog, "Drag a light", "Sideways: around; up/down: height");
             control(dialog, "Right-drag, arrow keys", "Look around (or orbit: Settings)");

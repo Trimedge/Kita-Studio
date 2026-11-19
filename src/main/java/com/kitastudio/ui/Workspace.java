@@ -20,6 +20,7 @@ import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.io.CubeFile;
 import com.kitastudio.io.ExportOptions;
 import com.kitastudio.io.PhotoExporter;
+import com.kitastudio.io.PictureDetails;
 import com.kitastudio.io.PictureFormat;
 import com.kitastudio.io.SceneData;
 import com.kitastudio.io.SceneJson;
@@ -32,6 +33,7 @@ import com.kitastudio.scene.Floor;
 import com.kitastudio.scene.StageSet;
 import com.kitastudio.scene.Prop;
 import com.kitastudio.scene.Props;
+import com.kitastudio.scene.SceneNotes;
 import com.simsilica.lemur.Axis;
 import com.jme3.math.Vector2f;
 import com.jme3.texture.Texture2D;
@@ -87,6 +89,9 @@ public class Workspace extends BaseAppState {
     private static final float GRIP_DEPTH = 11f;
     private static final float[] WHOLE_PICTURE = {0, 0, 1, 1};
     private static final String ORBIT_SETTING = "KitaOrbitSelected";
+    // The local account, set on the launcher's Settings page; it signs comments.
+    static final String ACCOUNT_NAME_SETTING = "KitaAccountName";
+    static final String ACCOUNT_EMAIL_SETTING = "KitaAccountEmail";
     // The launcher sets these too.
     static final String AUTOSAVE_SETTING = "KitaAutosave";
     static final String AUTOSAVE_MINUTES_SETTING = "KitaAutosaveMinutes";
@@ -113,6 +118,7 @@ public class Workspace extends BaseAppState {
     final Floor floor;
     final StageSet stageSet;
     final SavedViews views = new SavedViews();
+    final SceneNotes notes = new SceneNotes();
     private final PhotoExporter exporter;
     private final AppSettings settings;
     private Quality quality;
@@ -131,6 +137,7 @@ public class Workspace extends BaseAppState {
     private float countedTime;
     private FramingOverlay framing;
     private MoveGizmo gizmo;
+    private TurnSizeHandles handles;
     // mainCamera: where Main stood when another tab was opened.
     private CameraTabs cameraTabs;
     private SavedView openCamera;
@@ -247,6 +254,7 @@ public class Workspace extends BaseAppState {
 
         framing = new FramingOverlay(gui);
         gizmo = new MoveGizmo(gui, app.getAssetManager(), camera);
+        handles = new TurnSizeHandles(gui, app.getAssetManager(), camera);
         buildTopBar();
         buildStatusBar();
         cameraTabs = new CameraTabs(this);
@@ -595,7 +603,7 @@ public class Workspace extends BaseAppState {
             }
             takingPicture = true;
             status("Exporting\u2026");
-            takePicture((crop, onCaptured) -> exporter.export(file, exportOptions, shotDetailsText(), crop,
+            takePicture((crop, onCaptured) -> exporter.export(file, exportOptions, pictureDetails(), crop,
                             onCaptured, outcome -> getApplication().enqueue(() -> pictureTaken(outcome))),
                     () -> takingPicture = false);
         });
@@ -677,7 +685,7 @@ public class Workspace extends BaseAppState {
         setAspect(view.getAspect());
         status("Exporting view " + (index + 1) + " of " + all.size() + "\u2026");
         File file = exportOptions.format().fileForView(base, view.getName(), taken);
-        takePicture((crop, onCaptured) -> exporter.export(file, exportOptions, shotDetailsText(), crop, onCaptured,
+        takePicture((crop, onCaptured) -> exporter.export(file, exportOptions, pictureDetails(), crop, onCaptured,
                         outcome -> getApplication().enqueue(() -> tally.accept(outcome))),
                 () -> exportView(all, index + 1, base, start, taken, tally));
     }
@@ -690,8 +698,9 @@ public class Workspace extends BaseAppState {
         return takingPicture;
     }
 
-    private String shotDetailsText() {
-        return includeShotDetails ? ShotDetails.describe(camera, post, lights.getAll(), aspect()) : null;
+    private PictureDetails pictureDetails() {
+        return includeShotDetails ? new PictureDetails(notes.getTitle(), notes.getPhotographer(), notes.getCopyright(),
+                notes.getDescription(), ShotDetails.describe(camera, post, lights.getAll(), aspect())) : null;
     }
 
     // Engine thread.
@@ -1151,6 +1160,18 @@ public class Workspace extends BaseAppState {
         SettingsStore.save(settings);
     }
 
+    /** The account name comments are signed with; the computer's user name until one is set in the launcher. */
+    String accountName() {
+        String saved = settings.getString(ACCOUNT_NAME_SETTING);
+        return saved == null || saved.isBlank() ? System.getProperty("user.name", "") : saved.strip();
+    }
+
+    /** Empty when none is set. */
+    String accountEmail() {
+        String saved = settings.getString(ACCOUNT_EMAIL_SETTING);
+        return saved == null ? "" : saved.strip();
+    }
+
     boolean areRailLabelsShown() {
         return settings.getBoolean(RAIL_LABELS_SETTING);
     }
@@ -1184,6 +1205,10 @@ public class Workspace extends BaseAppState {
 
     MoveGizmo gizmo() {
         return gizmo;
+    }
+
+    TurnSizeHandles handles() {
+        return handles;
     }
 
     void applyDisplay() {
@@ -1309,12 +1334,16 @@ public class Workspace extends BaseAppState {
             layout();
         }
         Vector3f gizmoAt = null;
+        // Lights only move: their turn follows the subject and they have no size.
+        boolean propHandles = false;
         if (selected instanceof Prop prop && !prop.isLocked()) {
             gizmoAt = props.centreOf(prop, gizmoCentre);
+            propHandles = true;
         } else if (selected instanceof StudioLight light && !light.isLocked()) {
             gizmoAt = lights.positionOf(light, gizmoCentre);
         }
         gizmo.update(gizmoAt);
+        handles.update(propHandles ? gizmoAt : null);
         inspector.update(tpf);
         library.update(tpf);
         if (frameRateShown) {

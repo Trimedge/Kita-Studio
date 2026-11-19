@@ -1,10 +1,13 @@
 package com.kitastudio.io;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Random;
@@ -19,7 +22,10 @@ import org.w3c.dom.NodeList;
 
 class PhotoExporterTest {
 
-    private static final String DETAILS = "Focal length: 85 mm";
+    private static final String SHOT = "Focal length: 85 mm";
+    // Non-Latin text, which plain PNG text and the JPG comment attribute would mangle.
+    private static final PictureDetails DETAILS = new PictureDetails("Café 東京", "Siti Nurhaliza",
+            "© 2026 Siti", "Morning light on the bust", SHOT);
 
     @TempDir
     Path folder;
@@ -46,21 +52,40 @@ class PhotoExporterTest {
         }
     }
 
+    private static String pngText(File file, String chunk, String keyword) throws IOException {
+        NodeList entries = nodes(file, "javax_imageio_png_1.0", chunk + "Entry");
+        for (int i = 0; i < entries.getLength(); i++) {
+            Element entry = (Element) entries.item(i);
+            if (keyword.equals(entry.getAttribute("keyword"))) {
+                return entry.getAttribute(chunk.equals("iTXt") ? "text" : "value");
+            }
+        }
+        return null;
+    }
+
     @Test
-    void storesDetailsAsPngText() throws IOException {
+    void storesNotesAndShotSettingsAsPngText() throws IOException {
         File file = folder.resolve("shot.png").toFile();
         PhotoExporter.Outcome outcome = PhotoExporter.write(noise(), file,
                 new ExportOptions(PictureFormat.PNG, 0.9f), DETAILS);
 
         assertTrue(outcome.done());
         assertTrue(outcome.message().startsWith("Saved"), outcome.message());
-        boolean found = false;
-        NodeList entries = nodes(file, "javax_imageio_png_1.0", "tEXtEntry");
-        for (int i = 0; i < entries.getLength(); i++) {
-            Element entry = (Element) entries.item(i);
-            found |= "Description".equals(entry.getAttribute("keyword")) && DETAILS.equals(entry.getAttribute("value"));
-        }
-        assertTrue(found);
+        assertFalse(outcome.message().contains("without"), outcome.message());
+        assertEquals("Café 東京", pngText(file, "iTXt", "Title"));
+        assertEquals("Siti Nurhaliza", pngText(file, "iTXt", "Author"));
+        assertEquals("© 2026 Siti", pngText(file, "iTXt", "Copyright"));
+        assertEquals("Morning light on the bust", pngText(file, "iTXt", "Description"));
+        assertEquals(SHOT, pngText(file, "tEXt", "Comment"));
+    }
+
+    @Test
+    void leavesBlankNotesOut() throws IOException {
+        File file = folder.resolve("plain.png").toFile();
+        assertTrue(PhotoExporter.write(noise(), file, new ExportOptions(PictureFormat.PNG, 0.9f),
+                new PictureDetails("", null, " ", "", SHOT)).done());
+        assertEquals(0, nodes(file, "javax_imageio_png_1.0", "iTXtEntry").getLength());
+        assertEquals(SHOT, pngText(file, "tEXt", "Comment"));
     }
 
     @Test
@@ -71,8 +96,11 @@ class PhotoExporterTest {
         assertTrue(PhotoExporter.write(noise(), high, new ExportOptions(PictureFormat.JPG, 1f), DETAILS).done());
 
         assertTrue(high.length() > low.length(), low.length() + " vs " + high.length());
-        Node comment = nodes(high, "javax_imageio_jpeg_image_1.0", "com").item(0);
-        assertTrue(((Element) comment).getAttribute("comment").contains(DETAILS));
+        // Read as raw bytes: the reader's own comment text decodes them as Latin-1.
+        String fileText = new String(Files.readAllBytes(high.toPath()), StandardCharsets.UTF_8);
+        assertTrue(fileText.contains("Title: Café 東京\nPhotographer: Siti Nurhaliza\nCopyright: © 2026 Siti\n"
+                + "Morning light on the bust\n"), "comment missing");
+        assertTrue(fileText.contains(SHOT));
     }
 
     @Test

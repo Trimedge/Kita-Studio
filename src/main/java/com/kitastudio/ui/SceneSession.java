@@ -21,6 +21,7 @@ import com.kitastudio.scene.BuiltInModel;
 import com.kitastudio.scene.BuiltInSet;
 import com.kitastudio.scene.PremadeBackdrop;
 import com.kitastudio.scene.Prop;
+import com.kitastudio.scene.SceneNotes;
 import com.kitastudio.scene.StageSet;
 import java.io.File;
 import java.io.IOException;
@@ -142,6 +143,19 @@ final class SceneSession {
             item.aspectHeight = view.getAspect().getHeight();
             scene.views.add(item);
         }
+        SceneNotes notes = workspace.notes;
+        scene.title = notes.getTitle();
+        scene.photographer = notes.getPhotographer();
+        scene.copyright = notes.getCopyright();
+        scene.description = notes.getDescription();
+        for (SceneNotes.Comment comment : notes.getComments()) {
+            SceneData.CommentItem item = new SceneData.CommentItem();
+            item.author = comment.author();
+            item.email = comment.email();
+            item.written = comment.written();
+            item.text = comment.text();
+            scene.comments.add(item);
+        }
         return scene;
     }
 
@@ -261,6 +275,7 @@ final class SceneSession {
                 new Vector3f(scene.position[0], scene.position[1], scene.position[2]),
                 new Quaternion(scene.rotation[0], scene.rotation[1], scene.rotation[2], scene.rotation[3]));
         applySettings(workspace, scene, problems);
+        applyNotes(workspace, scene);
         return problems;
     }
 
@@ -314,7 +329,22 @@ final class SceneSession {
         }
 
         applySettings(workspace, scene, problems);
+        applyNotes(workspace, scene);
         return problems;
+    }
+
+    private static void applyNotes(Workspace workspace, SceneData scene) {
+        SceneNotes notes = workspace.notes;
+        notes.setTitle(scene.title);
+        notes.setPhotographer(scene.photographer);
+        notes.setCopyright(scene.copyright);
+        notes.setDescription(scene.description);
+        List<SceneNotes.Comment> comments = new ArrayList<>();
+        for (SceneData.CommentItem item : scene.comments) {
+            comments.add(new SceneNotes.Comment(item.author == null ? "" : item.author,
+                    item.email == null ? "" : item.email, item.written == null ? "" : item.written, item.text));
+        }
+        notes.setComments(comments);
     }
 
     // Snapshots keep four decimals, so compare colours with a little room.

@@ -60,7 +60,10 @@ enum Icon {
     PALETTE("palette"),
     CHECK("check"),
     UNDO("undo-2"),
-    REDO("redo-2");
+    REDO("redo-2"),
+    NOTES("notebook-pen"),
+    COMMENTS("message-square-text"),
+    SEND("send");
 
     private final String lucideName;
 

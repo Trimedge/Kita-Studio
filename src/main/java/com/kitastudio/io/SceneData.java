@@ -72,6 +72,15 @@ public class SceneData {
         public float aspectHeight;
     }
 
+    /** A comment on the Comments tab; {@code written} is local time such as "2026-11-19T14:05". */
+    public static class CommentItem {
+        public String author;
+        /** Missing (null) in comments written before accounts had one. */
+        public String email;
+        public String written;
+        public String text;
+    }
+
     public float[] position = {0, 2, 9};
     public float[] rotation = {0, 0, 0, 1};
     public float focalLength = 50;
@@ -103,6 +112,13 @@ public class SceneData {
     public float setZ;
     public float setTurn;
     public float setScale = 1f;
+
+    // Notes tab; missing (null) in older scenes.
+    public String title;
+    public String photographer;
+    public String copyright;
+    public String description;
+    public final List<CommentItem> comments = new ArrayList<>();
 
     public final List<Item> objects = new ArrayList<>();
     public final List<LightItem> lights = new ArrayList<>();

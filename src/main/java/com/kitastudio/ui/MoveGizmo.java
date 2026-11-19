@@ -22,16 +22,16 @@ final class MoveGizmo {
     private static final Vector3f[] AXES = {Vector3f.UNIT_X, Vector3f.UNIT_Y, Vector3f.UNIT_Z};
     private static final ColorRGBA[] COLOURS = {
         StudioStyle.rgb(0xF0455A), StudioStyle.rgb(0x8BD12F), StudioStyle.rgb(0x3D86F5)};
-    private static final ColorRGBA HIGHLIGHT = StudioStyle.rgb(0xFFD23F);
+    static final ColorRGBA HIGHLIGHT = StudioStyle.rgb(0xFFD23F);
     private static final float ARROW_PIXELS = 90f;
-    private static final float THICKNESS = 3f;
+    static final float THICKNESS = 3f;
     private static final float HEAD_PIXELS = 12f;
     private static final float HEAD_ANGLE = 0.45f;
     // Arrows shorter than this on screen point almost at the viewer and are hidden: too short to grab.
     private static final float MIN_ARROW_PIXELS = 14f;
-    private static final float GRAB_PIXELS = 9f;
+    static final float GRAB_PIXELS = 9f;
     // In front of the framing aids, behind the docks (which sit at 10).
-    private static final float DEPTH = 5f;
+    static final float DEPTH = 5f;
 
     private final StudioCamera camera;
     private final Node node = new Node("Move gizmo");
@@ -97,15 +97,18 @@ final class MoveGizmo {
 
     private void drawArrow(int axis, float dx, float dy) {
         float angle = FastMath.atan2(dy, dx);
-        stroke(strokes[axis][0], middle.x, middle.y, FastMath.sqrt(dx * dx + dy * dy), angle);
-        stroke(strokes[axis][1], tips[axis].x, tips[axis].y, HEAD_PIXELS, angle + FastMath.PI - HEAD_ANGLE);
-        stroke(strokes[axis][2], tips[axis].x, tips[axis].y, HEAD_PIXELS, angle + FastMath.PI + HEAD_ANGLE);
+        placeStroke(strokes[axis][0], middle.x, middle.y, FastMath.sqrt(dx * dx + dy * dy), angle, turn);
+        placeStroke(strokes[axis][1], tips[axis].x, tips[axis].y, HEAD_PIXELS,
+                angle + FastMath.PI - HEAD_ANGLE, turn);
+        placeStroke(strokes[axis][2], tips[axis].x, tips[axis].y, HEAD_PIXELS,
+                angle + FastMath.PI + HEAD_ANGLE, turn);
     }
 
-    private void stroke(Geometry stroke, float x, float y, float length, float angle) {
+    /** Lays a unit quad as a line from (x, y) at the angle, in screen pixels. */
+    static void placeStroke(Geometry stroke, float x, float y, float length, float angle, Quaternion scratch) {
         float half = THICKNESS / 2f;
         stroke.setLocalScale(length, THICKNESS, 1f);
-        stroke.setLocalRotation(turn.fromAngles(0f, 0f, angle));
+        stroke.setLocalRotation(scratch.fromAngles(0f, 0f, angle));
         stroke.setLocalTranslation(x + half * FastMath.sin(angle), y - half * FastMath.cos(angle), DEPTH);
     }
 
@@ -129,11 +132,18 @@ final class MoveGizmo {
     }
 
     private float distanceToArrow(int axis, float x, float y) {
-        float ax = tips[axis].x - middle.x;
-        float ay = tips[axis].y - middle.y;
-        float share = FastMath.clamp(((x - middle.x) * ax + (y - middle.y) * ay) / (ax * ax + ay * ay), 0f, 1f);
-        float px = middle.x + ax * share - x;
-        float py = middle.y + ay * share - y;
+        return distanceToSegment(middle.x, middle.y, tips[axis].x, tips[axis].y, x, y);
+    }
+
+    /** Screen distance from (x, y) to the segment a→b. */
+    static float distanceToSegment(float ax, float ay, float bx, float by, float x, float y) {
+        float dx = bx - ax;
+        float dy = by - ay;
+        float lengthSquared = dx * dx + dy * dy;
+        float share = lengthSquared == 0f ? 0f
+                : FastMath.clamp(((x - ax) * dx + (y - ay) * dy) / lengthSquared, 0f, 1f);
+        float px = ax + dx * share - x;
+        float py = ay + dy * share - y;
         return FastMath.sqrt(px * px + py * py);
     }
 

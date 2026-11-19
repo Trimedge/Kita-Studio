@@ -24,6 +24,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.function.Consumer;
 import javax.imageio.IIOImage;
@@ -67,7 +68,7 @@ public class PhotoExporter implements SceneProcessor {
     }
 
     /** Engine thread. {@code crop} is {x, y, w, h} as 0-1 shares, y from the top; {@code onDone} runs off-thread. */
-    public void export(File file, ExportOptions options, String details, float[] crop, Runnable onCaptured,
+    public void export(File file, ExportOptions options, PictureDetails details, float[] crop, Runnable onCaptured,
                        Consumer<Outcome> onDone) {
         // JPG has no transparency.
         pending = new Request(crop.clone(), options.format() == PictureFormat.JPG, onCaptured,
@@ -147,7 +148,7 @@ public class PhotoExporter implements SceneProcessor {
         writer.start();
     }
 
-    static Outcome write(BufferedImage picture, File file, ExportOptions options, String details) {
+    static Outcome write(BufferedImage picture, File file, ExportOptions options, PictureDetails details) {
         ImageWriter writer = ImageIO.getImageWritersByFormatName(options.format().getExtension()).next();
         ImageWriteParam param = writer.getDefaultWriteParam();
         if (options.format() == PictureFormat.JPG) {
@@ -166,28 +167,40 @@ public class PhotoExporter implements SceneProcessor {
             writer.dispose();
         }
         String saved = "Saved " + file.getName() + " (" + picture.getWidth() + " \u00D7 " + picture.getHeight() + ")";
-        return new Outcome(true, details != null && metadata == null ? saved + ", without shot details" : saved);
+        return new Outcome(true, details != null && metadata == null ? saved + ", without details" : saved);
     }
 
     // Plain ImageIO cannot write EXIF. Null when the writer refuses the details, so the picture is still saved.
     private static IIOMetadata metadata(ImageWriter writer, BufferedImage picture, ImageWriteParam param,
-                                        PictureFormat format, String details) {
+                                        PictureFormat format, PictureDetails details) {
         IIOMetadata metadata = writer.getDefaultImageMetadata(
                 ImageTypeSpecifier.createFromRenderedImage(picture), param);
         String software = AppInfo.NAME + " " + AppInfo.VERSION;
         try {
             if (format == PictureFormat.PNG) {
+                IIOMetadataNode root = new IIOMetadataNode(PNG_TREE);
                 IIOMetadataNode text = new IIOMetadataNode("tEXt");
                 text.appendChild(textEntry("Software", software));
-                text.appendChild(textEntry("Description", details));
-                IIOMetadataNode root = new IIOMetadataNode(PNG_TREE);
+                if (!isBlank(details.shot())) {
+                    text.appendChild(textEntry("Comment", details.shot()));
+                }
                 root.appendChild(text);
+                // iTXt is UTF-8, so names and titles in any language survive; tEXt is Latin-1 only.
+                IIOMetadataNode international = new IIOMetadataNode("iTXt");
+                addInternational(international, "Title", details.title());
+                addInternational(international, "Author", details.author());
+                addInternational(international, "Copyright", details.copyright());
+                addInternational(international, "Description", details.description());
+                if (international.hasChildNodes()) {
+                    root.appendChild(international);
+                }
                 metadata.mergeTree(PNG_TREE, root);
             } else {
                 Node root = metadata.getAsTree(JPG_TREE);
                 Node markers = child(root, "markerSequence");
                 IIOMetadataNode comment = new IIOMetadataNode("com");
-                comment.setAttribute("comment", software + "\n" + details);
+                // UTF-8 bytes: the plain "comment" attribute would be cut down to Latin-1.
+                comment.setUserObject(jpgComment(software, details).getBytes(StandardCharsets.UTF_8));
                 // Before the frame and scan markers, where a JPG comment belongs.
                 markers.insertBefore(comment, markers.getFirstChild());
                 metadata.setFromTree(JPG_TREE, root);
@@ -196,6 +209,49 @@ public class PhotoExporter implements SceneProcessor {
         } catch (IIOInvalidTreeException e) {
             return null;
         }
+    }
+
+    /** JPG has one comment, so everything goes in it: the scene's details, then the software and shot settings. */
+    private static String jpgComment(String software, PictureDetails details) {
+        StringBuilder text = new StringBuilder();
+        appendLine(text, "Title: ", details.title());
+        appendLine(text, "Photographer: ", details.author());
+        appendLine(text, "Copyright: ", details.copyright());
+        if (!isBlank(details.description())) {
+            text.append(details.description().strip()).append('\n');
+        }
+        if (!text.isEmpty()) {
+            text.append('\n');
+        }
+        text.append(software);
+        if (!isBlank(details.shot())) {
+            text.append('\n').append(details.shot());
+        }
+        return text.toString();
+    }
+
+    private static void appendLine(StringBuilder text, String name, String value) {
+        if (!isBlank(value)) {
+            text.append(name).append(value.strip()).append('\n');
+        }
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private static void addInternational(IIOMetadataNode parent, String keyword, String value) {
+        if (isBlank(value)) {
+            return;
+        }
+        IIOMetadataNode entry = new IIOMetadataNode("iTXtEntry");
+        entry.setAttribute("keyword", keyword);
+        entry.setAttribute("compressionFlag", "FALSE");
+        entry.setAttribute("compressionMethod", "0");
+        entry.setAttribute("languageTag", "");
+        entry.setAttribute("translatedKeyword", "");
+        entry.setAttribute("text", value.strip());
+        parent.appendChild(entry);
     }
 
     private static IIOMetadataNode textEntry(String keyword, String value) {

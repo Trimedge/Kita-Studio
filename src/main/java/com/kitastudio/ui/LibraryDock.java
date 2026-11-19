@@ -162,7 +162,7 @@ final class LibraryDock {
     private Container buildObjects() {
         Container objects = new Container();
         Container builtIn = Widgets.card(objects, "Built-in models");
-        Widgets.hint(builtIn, "Click to add; add as many as you like");
+        Widgets.hint(builtIn, "Click to add one. You can add as many as you like.");
         Container grid = builtIn.addChild(grid());
         for (BuiltInModel model : BuiltInModel.values()) {
             int index = model.ordinal();
@@ -175,8 +175,8 @@ final class LibraryDock {
         Container yours = Widgets.card(objects, "Your models");
         Button importModel = yours.addChild(Widgets.button(Icon.UPLOAD, "Import 3D model\u2026", StudioStyle.BUTTON));
         importModel.addClickCommands(source -> workspace.files.openModel(this::importModel));
-        Widgets.hint(yours, "glTF, GLB or OBJ files");
-        Widgets.hint(yours, "Textures beside the file load too");
+        Widgets.hint(yours, "glTF, GLB or OBJ files.");
+        Widgets.hint(yours, "Textures in the same folder load too.");
 
         Container extras = Widgets.card(objects, "Text and cutouts");
         Container row = extras.addChild(Widgets.evenRow());
@@ -186,8 +186,8 @@ final class LibraryDock {
         Button cutout = row.addChild(Widgets.button(Icon.SCISSORS, "Cutout\u2026", StudioStyle.BUTTON));
         Widgets.wrap(cutout, Widgets.HALF_CARD_WIDTH);
         cutout.addClickCommands(source -> workspace.files.openImage(this::importCutout));
-        Widgets.hint(extras, "Edit the words in Properties on the right");
-        Widgets.hint(extras, "Cutouts: PNGs with see-through backgrounds");
+        Widgets.hint(extras, "Change the words in Properties on the right.");
+        Widgets.hint(extras, "Cutouts are PNGs with a see-through background.");
         return objects;
     }
 
@@ -434,7 +434,7 @@ final class LibraryDock {
         }
 
         Container setups = Widgets.card(lighting, "Classic setups");
-        Widgets.hint(setups, "Replaces the lights in the scene");
+        Widgets.hint(setups, "This replaces the lights already in the scene.");
         for (LightingSetup setup : LightingSetup.values()) {
             Button apply = setups.addChild(Widgets.button(Icon.WAND, setup.getDisplayName(), StudioStyle.CHOICE));
             apply.addClickCommands(source -> {
@@ -460,8 +460,8 @@ final class LibraryDock {
                 index -> workspace.setQuality(qualities[index]));
         Widgets.options(Widgets.optionsTrack(quality), new String[] {"Shadows on", "Shadows off"},
                 workspace.areShadowsOn() ? 0 : 1, index -> workspace.setShadowsOn(index == 0));
-        Widgets.hint(quality, "Shadow detail and edge smoothing.");
-        Widgets.hint(quality, "Shadows off is fastest on laptops.");
+        Widgets.hint(quality, "Controls shadow detail and smooth edges.");
+        Widgets.hint(quality, "Turning shadows off is fastest on laptops.");
         Widgets.hint(quality, "Exports always use High, with shadows.");
 
         Container window = Widgets.card(settingsPage, "Window");
@@ -480,13 +480,13 @@ final class LibraryDock {
         Container mouse = Widgets.card(settingsPage, "Right-drag in the view");
         Widgets.options(Widgets.optionsTrack(mouse), new String[] {"Look around", "Orbit selected"},
                 workspace.isOrbitOn() ? 1 : 0, index -> workspace.setOrbitOn(index == 1));
-        Widgets.hint(mouse, "Orbit circles the selected object;");
-        Widgets.hint(mouse, "the wheel then moves closer or farther.");
+        Widgets.hint(mouse, "With Orbit on, right-drag circles the selected");
+        Widgets.hint(mouse, "object and the wheel moves you closer or farther.");
 
         Container sidebar = Widgets.card(settingsPage, "Sidebar icons");
         Widgets.options(Widgets.optionsTrack(sidebar), new String[] {"Icons only", "With names"},
                 workspace.areRailLabelsShown() ? 1 : 0, index -> workspace.setRailLabelsShown(index == 1));
-        Widgets.hint(sidebar, "Names under the icons on both sides.");
+        Widgets.hint(sidebar, "Show names under the icons on both sides.");
 
         Container autosave = Widgets.card(settingsPage, "Autosave every");
         int[] minutes = Workspace.AUTOSAVE_MINUTES;
@@ -500,13 +500,13 @@ final class LibraryDock {
         }
         Widgets.options(Widgets.optionsTrack(autosave), intervals, pickedInterval,
                 index -> workspace.setAutosaveMinutes(minutes[index]));
-        Widgets.hint(autosave, "Turn it on with Autosave in the top bar.");
-        Widgets.hint(autosave, "A new scene is autosaved once it has been saved.");
+        Widgets.hint(autosave, "Turn it on with the Autosave button in the top bar.");
+        Widgets.hint(autosave, "New scenes are autosaved after you save them once.");
 
         Container extras = Widgets.card(settingsPage, "Frame rate counter");
         Widgets.options(Widgets.optionsTrack(extras), new String[] {"Hidden", "Shown"},
                 workspace.isFrameRateShown() ? 1 : 0, index -> workspace.setFrameRateShown(index == 1));
-        Widgets.hint(extras, "Shown at the right of the status bar.");
+        Widgets.hint(extras, "Appears at the right end of the status bar.");
         return settingsPage;
     }
 
