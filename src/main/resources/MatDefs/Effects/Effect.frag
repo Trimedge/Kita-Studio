@@ -17,10 +17,19 @@ float luma(vec3 c) {
     return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
+// The picture is linear light, but the eye judges steps in gamma 2.2; effects that set how dark
+// or how speckled things look work there, or they vanish in the highlights and crush the shadows.
+vec3 toGamma(vec3 c) {
+    return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
+}
+vec3 toLinear(vec3 p) {
+    return pow(max(p, vec3(0.0)), vec3(2.2));
+}
+
 #if MODE == 0
-// t = contrast, highlights, shadows, whites (-1 to 1); works in gamma 2.2 because the input is linear.
+// t = contrast, highlights, shadows, whites (-1 to 1).
 vec3 tone(vec3 c, vec4 t, float blacks) {
-    vec3 p = pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
+    vec3 p = toGamma(c);
     float start = clamp(luma(p), 0.0, 1.0);
     float white = 1.0 - 0.25 * t.w;
     float black = -0.15 * blacks;
@@ -37,7 +46,7 @@ vec3 tone(vec3 c, vec4 t, float blacks) {
     vec3 scaled = p * (l / max(start, 0.0001));
     vec3 added = p + (l - start);
     p = max(mix(added, scaled, smoothstep(0.0, 0.1, start)), vec3(0.0));
-    return pow(p, vec3(2.2));
+    return toLinear(p);
 }
 #endif
 
@@ -74,17 +83,18 @@ void main() {
     // Param = dot size in pixels.
     float levels = floor(mix(8.0, 2.0, s));
     float threshold = bayer8(pixel / m_Param) - 0.5;
-    c = clamp(floor(c * (levels - 1.0) + threshold + 0.5) / (levels - 1.0), 0.0, 1.0);
+    vec3 p = clamp(floor(toGamma(c) * (levels - 1.0) + threshold + 0.5) / (levels - 1.0), 0.0, 1.0);
+    c = toLinear(p);
 
 #elif MODE == 2
     // Param = grain size in pixels.
     float noise = hash(floor(pixel / m_Param) + fract(g_Time) * 100.0) - 0.5;
-    c += noise * 0.3 * s;
+    c = toLinear(toGamma(c) + noise * 0.3 * s);
 
 #elif MODE == 3
     // Param = clear share of the way to a corner (0 to 1).
     float edge = distance(texCoord, vec2(0.5)) * 1.414;
-    c *= mix(1.0, 1.0 - smoothstep(m_Param, 1.0, edge), s);
+    c *= pow(mix(1.0, 1.0 - smoothstep(m_Param, 1.0, edge), s), 2.2);
 
 #elif MODE == 4
     // Param -1 to 1: towards 1 a red filter, towards -1 a blue one; 0 is plain luminance.
@@ -105,7 +115,7 @@ void main() {
     // Chromatic aberration; Param = falloff exponent: 1 even, higher keeps it to the edges.
     vec2 fromMiddle = texCoord - vec2(0.5);
     float reach = max(length(fromMiddle) * 1.414, 0.0001);
-    vec2 shift = fromMiddle * 0.015 * s * pow(reach, m_Param - 1.0);
+    vec2 shift = fromMiddle * 0.03 * s * pow(reach, m_Param - 1.0);
     c.r = getColor(m_Texture, texCoord + shift).r;
     c.b = getColor(m_Texture, texCoord - shift).b;
 
@@ -121,15 +131,15 @@ void main() {
     mat2 back = mat2(cos(m_Param), -sin(m_Param), sin(m_Param), cos(m_Param));
     vec2 turned = turn * pixel;
     vec2 spot = (floor(turned / cell) + 0.5) * cell;
-    float brightness = luma(getColor(m_Texture, (back * spot) / m_Resolution).rgb);
+    float brightness = luma(toGamma(getColor(m_Texture, (back * spot) / m_Resolution).rgb));
     float radius = cell * 0.62 * sqrt(1.0 - clamp(brightness, 0.0, 1.0));
     float ink = 1.0 - smoothstep(radius - 0.8, radius + 0.8, distance(turned, spot));
-    c = mix(vec3(0.97, 0.96, 0.93), vec3(0.08), ink);
+    c = toLinear(mix(vec3(0.97, 0.96, 0.93), vec3(0.08), ink));
 
 #elif MODE == 9
     // Param = line spacing in pixels.
     float line = 0.5 + 0.5 * sin(pixel.y * 6.28318 / m_Param);
-    c *= mix(1.0, 0.55 + 0.45 * line, s);
+    c *= pow(mix(1.0, 0.55 + 0.45 * line, s), 2.2);
 
 #elif MODE == 10
     // ColorScale is pre-brightened so overall brightness is kept.

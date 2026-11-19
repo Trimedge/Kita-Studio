@@ -111,7 +111,7 @@ The headings only sort the menu; each effect still goes where it works best. Con
 
 ### Effect settings
 
-Besides Strength, most effects have their own sliders. Each starts where the effect was before it had any, so older scenes look the same.
+Besides Strength, most effects have their own sliders. Each starts where the effect was before it had any, so scenes saved before then open with the same settings.
 
 | Effect | Setting | What it does |
 |---|---|---|
@@ -133,6 +133,8 @@ Besides Strength, most effects have their own sliders. Each starts where the eff
 | Scanlines | Line spacing (2 to 8 px) | How far apart the lines are |
 
 Pixelate has only Strength, which already sets the block size. Settings are stored with the layer in the units shown and saved in scenes (see [Scene files](scene-files.md#layers)); `PostProcessing.applySettings` turns them into engine values, and the shader effects get theirs through one `Param` uniform in `Effect.frag`.
+
+The picture reaches the effects as linear light, but the eye judges brightness on a gamma 2.2 scale. Vignette, film grain, scanlines, dither and halftone therefore work on that scale (`toGamma` and `toLinear` in `Effect.frag`): a 50 % vignette makes the corners look half as bright, and grain shows as much in the highlights as in the shadows. Worked on linear light they looked faint in bright areas and crushed the dark ones. Halftone also judges each dot's size by the brightness the eye sees and prints near-black ink.
 
 ### Lens flare
 
