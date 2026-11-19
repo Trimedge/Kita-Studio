@@ -14,6 +14,7 @@ Like a Word `.docx`, a `.kitas` file is really a zip archive with a fixed layout
 | `assets/models/N/...` | A copy of each imported model (and every file it uses) or cutout picture; N is the object's position in the object list. |
 | `assets/backdrops/0/...` | A copy of the imported backdrop picture that is showing. |
 | `assets/set/...` | A copy of an imported 3D environment and the files it uses. |
+| `assets/luts/N/...` | A copy of each LUT a layer uses, once per file however many layers use it. |
 
 Because imported files travel inside the scene, a scene opens on another computer too. Inside `scene.json`, paths of packed files are relative paths inside the archive (for example `assets/models/0/chair.gltf`).
 
@@ -29,7 +30,7 @@ Because imported files travel inside the scene, a scene opens on another compute
 - It is unpacked into a temporary folder (named `kitas-...`), and the paths of packed files become full paths inside that folder.
 - Every entry name is checked so a damaged or tampered archive cannot write outside that folder (for example with `../../something`).
 - A scene may come from anyone, so opening one is also limited in what it can make the studio do:
-  - Paths in `scene.json` (`file`, `backdropFile`, `setFile`) must name a file inside the package. An absolute path, `../..`, a network path or a link is dropped, so a shared scene cannot load the user's own pictures or models, nor have a later save copy them into a package the user passes on.
+  - Paths in `scene.json` (`file`, `backdropFile`, `setFile`, a layer's `lut`) must name a file inside the package. An absolute path, `../..`, a network path or a link is dropped, so a shared scene cannot load the user's own pictures or models, nor have a later save copy them into a package the user passes on. A dropped LUT is reported when the scene opens.
   - It may unpack at most 2 GB in at most 10,000 files, counted as it unpacks (an archive can lie about its sizes). A refused or broken package is deleted from the temporary folder straight away.
   - Pictures, including the thumbnail the launch window shows for recent scenes, are refused above 64 million pixels before they are decoded, since a tiny file can claim to be huge.
   - A `scene.json` with values of the wrong kind (a word where a number belongs) is reported as unreadable instead of stopping the studio.
@@ -155,7 +156,7 @@ Photography terms: `equipment` (`SOFTBOX`, `SPOTLIGHT`, `BARE_BULB`, `SUN`, `REF
 
 ### Layers
 
-The effect stack, bottom layer first. Each is either an effect or a colour filter (the other name is empty). `colour` (red, green, blue) is only used for a `CUSTOM` colour filter. `strength` is 0 to 1. `settings` holds an effect's other sliders in the order and units they are shown in (for example `[100, 250]` for a lens flare's Ghosts and Streak); it is empty for colour filters. Each effect's list of settings is only ever added to at the end, so a list from an older scene that is shorter (or missing) fills the rest with the starting values.
+The effect stack, bottom layer first. Each is an effect, a colour filter or a LUT: `effect` or `colourFilter` names it (the other is empty), or `lut` holds the packed `.cube` file's path (empty or missing otherwise; scenes from before LUTs have none). `colour` (red, green, blue) is only used for a `CUSTOM` colour filter. `strength` is 0 to 1. `settings` holds an effect's other sliders in the order and units they are shown in (for example `[100, 250]` for a lens flare's Ghosts and Streak); it is empty for colour filters and LUTs. Each effect's list of settings is only ever added to at the end, so a list from an older scene that is shorter (or missing) fills the rest with the starting values.
 
 ### Views
 
@@ -165,6 +166,14 @@ The saved views, in the order they were saved. Each has a `name` and the same ca
 
 - Saved names (crop presets, equipment, effects, filters, kinds) must never change, or old scenes stop opening correctly. New crop presets got new names; the old ones kept theirs.
 - New fields are added, never renamed, and get a default when missing. `aspectWidth`, `aspectHeight` and the `views` list were added this way, so the version stayed 1 and older files without them still open.
+
+## Saved looks
+
+`LookLibrary` keeps the user's looks in a `looks` folder in the per-user data folder: `%APPDATA%\Kita Studio` on Windows, `~/Library/Application Support/Kita Studio` on macOS, otherwise `$XDG_DATA_HOME/kita-studio` (usually `~/.local/share/kita-studio`).
+
+- Each look is one `<name>.kitalook` file: plain JSON with `version`, `app`, `name`, a `tone` block (`contrast`, `highlights`, `shadows`, `whites`, `blacks`) and a `layers` list written exactly like a scene's (`SceneJson.writeLook`). The file name is the look's name in lower case with unusual characters replaced, so two names that differ only in case are the same look.
+- LUTs are copied into `looks/luts/`, named by the start of their SHA-256 hash and their file name, so the look keeps working after the original file is moved, and a LUT shared by several looks is stored once. A copy no look uses any more is deleted when a look is saved or deleted.
+- A look's `lut` paths are relative (`luts/…`) and must stay inside `looks/luts/`; anything else is treated as missing and reported when the look is used. An unreadable look file is skipped, so it cannot hide the others.
 
 ## Settings and recent scenes
 

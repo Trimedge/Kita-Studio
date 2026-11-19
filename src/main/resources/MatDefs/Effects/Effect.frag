@@ -10,6 +10,12 @@ uniform vec3 m_ColorScale;
 uniform vec4 m_Tone;
 uniform float m_Blacks;
 uniform float g_Time;
+#if MODE == 11
+uniform sampler3D m_Lut;
+uniform float m_LutSize;
+uniform vec3 m_LutMin;
+uniform vec3 m_LutMax;
+#endif
 varying vec2 texCoord;
 
 // Rec. 709 luminance.
@@ -144,6 +150,13 @@ void main() {
 #elif MODE == 10
     // ColorScale is pre-brightened so overall brightness is kept.
     c = mix(c, c * m_ColorScale, s);
+
+#elif MODE == 11
+    // .cube looks are made for gamma-encoded pictures; the half-step inset hits the table's
+    // corner values exactly, and the texture's filtering blends between steps.
+    vec3 inRange = clamp((toGamma(c) - m_LutMin) / (m_LutMax - m_LutMin), 0.0, 1.0);
+    vec3 cell = (inRange * (m_LutSize - 1.0) + 0.5) / m_LutSize;
+    c = mix(c, toLinear(texture3D(m_Lut, cell).rgb), s);
 #endif
 
     gl_FragColor = vec4(c, original.a);

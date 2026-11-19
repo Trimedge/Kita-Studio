@@ -11,7 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Locale;
 
-/** Writes and reads scene.json by hand; reading uses the JSON reader that ships with the engine. */
+/** Writes and reads scene.json and saved looks by hand; reading uses the JSON reader that ships with the engine. */
 public final class SceneJson {
 
     private static final int VERSION = 1;
@@ -105,18 +105,8 @@ public final class SceneJson {
         }
         json.append(scene.lights.isEmpty() ? "],\n" : "\n  ],\n");
 
-        json.append("  \"layers\": [");
-        for (int i = 0; i < scene.layers.size(); i++) {
-            SceneData.LayerItem layer = scene.layers.get(i);
-            json.append(i == 0 ? "\n" : ",\n").append("    {")
-                    .append("\"effect\": ").append(text(layer.effect))
-                    .append(", \"colourFilter\": ").append(text(layer.colourFilter))
-                    .append(", \"visible\": ").append(layer.visible)
-                    .append(", \"colour\": ").append(numbers(layer.colour))
-                    .append(", \"strength\": ").append(number(layer.strength))
-                    .append(", \"settings\": ").append(numbers(layer.settings)).append("}");
-        }
-        json.append(scene.layers.isEmpty() ? "],\n" : "\n  ],\n");
+        appendLayers(json, scene.layers);
+        json.append(",\n");
 
         json.append("  \"views\": [");
         for (int i = 0; i < scene.views.size(); i++) {
@@ -220,16 +210,7 @@ public final class SceneJson {
             light.locked = flag(object, "locked", false);
             scene.lights.add(light);
         }
-        for (JsonObject object : objects(root, "layers")) {
-            SceneData.LayerItem layer = new SceneData.LayerItem();
-            layer.effect = text(object, "effect", "");
-            layer.colourFilter = text(object, "colourFilter", "");
-            layer.visible = flag(object, "visible", true);
-            layer.strength = number(object, "strength", 0.5f);
-            layer.colour = floats(object.has("colour") ? object.getAsJsonArray("colour") : null, layer.colour);
-            layer.settings = allFloats(object.has("settings") ? object.getAsJsonArray("settings") : null);
-            scene.layers.add(layer);
-        }
+        scene.layers.addAll(readLayers(root));
         for (JsonObject object : objects(root, "views")) {
             SceneData.ViewItem view = new SceneData.ViewItem();
             view.name = text(object, "name", null);
@@ -242,6 +223,77 @@ public final class SceneJson {
             scene.views.add(view);
         }
         return scene;
+    }
+
+    static String writeLook(LookData look) {
+        StringBuilder json = new StringBuilder();
+        json.append("{\n");
+        json.append("  \"version\": ").append(VERSION).append(",\n");
+        json.append("  \"app\": \"Kita Studio\",\n");
+        json.append("  \"name\": ").append(text(look.name)).append(",\n");
+        json.append("  \"tone\": {")
+                .append("\"contrast\": ").append(number(look.contrast))
+                .append(", \"highlights\": ").append(number(look.highlights))
+                .append(", \"shadows\": ").append(number(look.shadows))
+                .append(", \"whites\": ").append(number(look.whites))
+                .append(", \"blacks\": ").append(number(look.blacks)).append("},\n");
+        appendLayers(json, look.layers);
+        json.append("\n}\n");
+        return json.toString();
+    }
+
+    static LookData readLook(InputStream in, String fallbackName) throws IOException {
+        try {
+            JsonObject root = Json.create().parse(in);
+            LookData look = new LookData();
+            look.name = text(root, "name", fallbackName);
+            JsonObject tone = root.getAsJsonObject("tone");
+            if (tone != null) {
+                look.contrast = number(tone, "contrast", 0);
+                look.highlights = number(tone, "highlights", 0);
+                look.shadows = number(tone, "shadows", 0);
+                look.whites = number(tone, "whites", 0);
+                look.blacks = number(tone, "blacks", 0);
+            }
+            look.layers.addAll(readLayers(root));
+            return look;
+        } catch (RuntimeException e) {
+            throw new IOException(fallbackName + " is not a readable look", e);
+        }
+    }
+
+    // Without a line break after the closing bracket.
+    private static void appendLayers(StringBuilder json, java.util.List<SceneData.LayerItem> layers) {
+        json.append("  \"layers\": [");
+        for (int i = 0; i < layers.size(); i++) {
+            SceneData.LayerItem layer = layers.get(i);
+            json.append(i == 0 ? "\n" : ",\n").append("    {")
+                    .append("\"effect\": ").append(text(layer.effect))
+                    .append(", \"colourFilter\": ").append(text(layer.colourFilter))
+                    .append(", \"lut\": ").append(text(layer.lut))
+                    .append(", \"visible\": ").append(layer.visible)
+                    .append(", \"colour\": ").append(numbers(layer.colour))
+                    .append(", \"strength\": ").append(number(layer.strength))
+                    .append(", \"settings\": ").append(numbers(layer.settings)).append("}");
+        }
+        json.append(layers.isEmpty() ? "]" : "\n  ]");
+    }
+
+    private static java.util.List<SceneData.LayerItem> readLayers(JsonObject root) {
+        java.util.List<SceneData.LayerItem> layers = new java.util.ArrayList<>();
+        for (JsonObject object : objects(root, "layers")) {
+            SceneData.LayerItem layer = new SceneData.LayerItem();
+            layer.effect = text(object, "effect", "");
+            layer.colourFilter = text(object, "colourFilter", "");
+            // Missing in scenes from before LUTs.
+            layer.lut = text(object, "lut", null);
+            layer.visible = flag(object, "visible", true);
+            layer.strength = number(object, "strength", 0.5f);
+            layer.colour = floats(object.has("colour") ? object.getAsJsonArray("colour") : null, layer.colour);
+            layer.settings = allFloats(object.has("settings") ? object.getAsJsonArray("settings") : null);
+            layers.add(layer);
+        }
+        return layers;
     }
 
     private static String number(float value) {

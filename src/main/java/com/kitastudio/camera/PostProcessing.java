@@ -31,6 +31,7 @@ public class PostProcessing implements ShadowHost {
     public static final float DEFAULT_STRENGTH = 0.5f;
     // Matches the mode in MatDefs/Effects/Effect.frag.
     private static final int COLOUR_FILTER_MODE = 10;
+    private static final int LUT_MODE = 11;
 
     private final AssetManager assetManager;
     // Replaced on every view change (see changeView).
@@ -118,12 +119,19 @@ public class PostProcessing implements ShadowHost {
         Filter filter = effect.getShaderMode() >= 0
                 ? new ShaderEffectFilter(effect.getDisplayName(), effect.getShaderMode())
                 : createEngineFilter(effect);
-        return addLayer(new EffectLayer(effect, null, DEFAULT_STRENGTH, filter));
+        return addLayer(new EffectLayer(effect, null, null, DEFAULT_STRENGTH, filter));
     }
 
     public EffectLayer addColourFilter(ColourFilter colourFilter) {
         Filter filter = new ShaderEffectFilter("Colour filter", COLOUR_FILTER_MODE);
-        return addLayer(new EffectLayer(null, colourFilter, DEFAULT_STRENGTH, filter));
+        return addLayer(new EffectLayer(null, colourFilter, null, DEFAULT_STRENGTH, filter));
+    }
+
+    /** Starts at full strength: a LUT is made to be used as it is. */
+    public EffectLayer addLut(LookUpTable lut) {
+        ShaderEffectFilter filter = new ShaderEffectFilter("LUT", LUT_MODE);
+        filter.setLut(lut);
+        return addLayer(new EffectLayer(null, null, lut, 1f, filter));
     }
 
     public void removeLayer(EffectLayer layer) {
@@ -287,7 +295,7 @@ public class PostProcessing implements ShadowHost {
             shaderEffect.setStrength(s);
             if (layer.isColourFilter()) {
                 applyColour(layer.getFilterColour(), shaderEffect);
-            } else {
+            } else if (!layer.isLut()) {
                 shaderEffect.setParam(shaderParam(layer));
             }
             return;

@@ -9,6 +9,8 @@ import com.kitastudio.camera.EffectSetting;
 import com.kitastudio.camera.PostProcessing;
 import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.camera.ToneControl;
+import com.kitastudio.io.LookData;
+import com.kitastudio.io.LookLibrary;
 import com.kitastudio.lights.Equipment;
 import com.kitastudio.lights.Lights;
 import com.kitastudio.lights.ReflectorSurface;
@@ -16,6 +18,7 @@ import com.kitastudio.lights.StudioLight;
 import com.kitastudio.scene.Prop;
 import com.kitastudio.scene.Props;
 import com.simsilica.lemur.Axis;
+import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
 import com.simsilica.lemur.FillMode;
@@ -26,6 +29,8 @@ import com.simsilica.lemur.TextField;
 import com.simsilica.lemur.component.SpringGridLayout;
 import com.simsilica.lemur.core.VersionedReference;
 import com.simsilica.lemur.text.DocumentModel;
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -95,6 +100,10 @@ final class InspectorDock {
     private Scrubber layerStrength;
     // The chosen effect layer's other settings, in the order of Effect.getSettings(); empty for colour filters.
     private final List<Scrubber> layerSettings = new ArrayList<>();
+    private ScrollingList lookList;
+    private final LookLibrary looks = LookLibrary.forUser();
+    // Read from disk when the library changes, not every time the page is shown.
+    private List<LookData> savedLooks = List.of();
 
     InspectorDock(Workspace workspace) {
         this.workspace = workspace;
@@ -383,6 +392,14 @@ final class InspectorDock {
 
     private Container buildEffects() {
         Container page = new Container();
+        Container lookCard = Widgets.card(page, "Looks");
+        lookList = new ScrollingList(lookCard, 3);
+        Button saveLook = lookCard.addChild(Widgets.button(Icon.SAVE, "Save look\u2026", StudioStyle.CHOICE));
+        saveLook.addClickCommands(source -> askLookName());
+        Widgets.hint(lookCard, "Keeps the layers and tone; click one to use it");
+        savedLooks = looks.list();
+        showLooks();
+
         Container listCard = Widgets.card(page, "Layers");
         layerList = new ScrollingList(listCard, 5);
         layerList.setOnDrag((from, to) -> {
@@ -440,7 +457,7 @@ final class InspectorDock {
     private Panel layerRow(EffectLayer layer) {
         PostProcessing post = workspace.post;
         Container row = Widgets.row();
-        Button name = row.addChild(Widgets.button(layer.isColourFilter() ? Icon.PALETTE : Icon.SPARKLES,
+        Button name = row.addChild(Widgets.button(iconFor(layer),
                 layer.getName(), layer == chosenLayer ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
         name.addClickCommands(source -> {
             chosenLayer = layer;
@@ -458,6 +475,89 @@ final class InspectorDock {
             showEffects();
         });
         return row;
+    }
+
+    private static Icon iconFor(EffectLayer layer) {
+        if (layer.isLut()) {
+            return Icon.SLIDERS;
+        }
+        return layer.isColourFilter() ? Icon.PALETTE : Icon.SPARKLES;
+    }
+
+    private void showLooks() {
+        if (savedLooks.isEmpty()) {
+            lookList.show(1, row -> new Label("No saved looks yet", StudioStyle.HINT));
+            return;
+        }
+        lookList.show(savedLooks.size(), row -> {
+            LookData look = savedLooks.get(row);
+            return Widgets.listRow(Icon.WAND, look.name, false, () -> useLook(look), () -> deleteLook(look));
+        });
+    }
+
+    private void askLookName() {
+        Widgets.showDialog("Save look", 320f, dialog -> {
+            Widgets.hint(dialog, "Name (an existing look with this name is replaced)");
+            TextField name = dialog.addChild(new TextField("My look"));
+            Container buttons = dialog.addChild(Widgets.evenRow());
+            buttons.setInsets(new Insets3f(14, 0, 0, 0));
+            Button cancel = buttons.addChild(Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE));
+            cancel.addClickCommands(source -> GuiGlobals.getInstance().getPopupState().closePopup(dialog));
+            Button save = buttons.addChild(Widgets.button(Icon.CHECK, "Save", StudioStyle.PRIMARY));
+            save.addClickCommands(source -> {
+                GuiGlobals.getInstance().getPopupState().closePopup(dialog);
+                saveLook(name.getText().strip());
+            });
+            GuiGlobals.getInstance().requestFocus(name);
+        });
+    }
+
+    private void saveLook(String name) {
+        if (name.isEmpty()) {
+            workspace.status("A look needs a name");
+            return;
+        }
+        boolean replacing = looks.exists(name);
+        try {
+            looks.save(SceneSession.captureLook(workspace, name));
+            savedLooks = looks.list();
+            showLooks();
+            workspace.status((replacing ? "Replaced look " : "Saved look ") + name);
+        } catch (IOException e) {
+            workspace.status("Could not save the look: " + e.getMessage());
+        }
+    }
+
+    private void useLook(LookData look) {
+        List<String> problems = SceneSession.applyLook(workspace, look);
+        chosenLayer = null;
+        pickingEffect = false;
+        refresh();
+        workspace.status(problems.isEmpty() ? "Look: " + look.name
+                : "Look: " + look.name + "; could not restore: " + String.join(", ", problems));
+    }
+
+    private void deleteLook(LookData look) {
+        try {
+            looks.delete(look.name);
+            savedLooks = looks.list();
+            showLooks();
+            workspace.status("Deleted look " + look.name);
+        } catch (IOException e) {
+            workspace.status("Could not delete the look: " + e.getMessage());
+        }
+    }
+
+    // Runs on the engine thread (FileDialogs hands the file back with enqueue).
+    private void importLut(File file) {
+        try {
+            chosenLayer = workspace.post.addLut(workspace.loadLut(file));
+            pickingEffect = false;
+            showEffects();
+            workspace.status("LUT: " + file.getName());
+        } catch (IOException e) {
+            workspace.status("Could not open: " + e.getMessage());
+        }
     }
 
     // A name too long for half the card gets a row of its own.
@@ -495,6 +595,11 @@ final class InspectorDock {
                 card.addChild(button);
             }
         }
+        Label own = card.addChild(new Label("Your own", StudioStyle.SCRUBBER_NAME));
+        own.setInsets(new Insets3f(10, 0, 4, 0));
+        Button lut = card.addChild(Widgets.button(Icon.FOLDER_OPEN, "Import a LUT (.cube)\u2026", StudioStyle.CHOICE));
+        lut.addClickCommands(source -> workspace.files.openLut(this::importLut));
+        Widgets.hint(card, "Colour grades exported from Photoshop, Resolve and others");
     }
 
     private void showChosenLayer() {
@@ -520,9 +625,11 @@ final class InspectorDock {
                 }
             });
         }
-        layerStrength = new Scrubber(card, "Strength", "%.0f%%", 0, 100, PostProcessing.DEFAULT_STRENGTH * 100, 5);
+        // A LUT starts at full strength, so double-clicking puts it back there.
+        float startStrength = layer.isLut() ? 100 : PostProcessing.DEFAULT_STRENGTH * 100;
+        layerStrength = new Scrubber(card, "Strength", "%.0f%%", 0, 100, startStrength, 5);
         layerStrength.show(layer.getStrength() * 100);
-        if (!layer.isColourFilter()) {
+        if (layer.getEffect() != null) {
             List<EffectSetting> settings = layer.getEffect().getSettings();
             for (int i = 0; i < settings.size(); i++) {
                 EffectSetting setting = settings.get(i);
@@ -550,6 +657,7 @@ final class InspectorDock {
         }
         sceneList.update();
         layerList.update();
+        lookList.update();
         readItemScrubbers();
         // Blank text is ignored until something is typed.
         if (textEdits != null && textEdits.update() && workspace.selected() instanceof Prop prop) {

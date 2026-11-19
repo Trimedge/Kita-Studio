@@ -40,12 +40,26 @@ public class SceneData {
     public static class LayerItem {
         public String effect;
         public String colourFilter;
+        /** Path of the .cube file for a LUT layer, else null; empty when a scene file's LUT was unusable. */
+        public String lut;
         public boolean visible;
         public float strength;
         /** Only used for a CUSTOM colour filter. */
         public float[] colour = {1, 1, 1};
         /** In the order and units of Effect.getSettings(); may be shorter. */
         public float[] settings = {};
+
+        public LayerItem copy() {
+            LayerItem copy = new LayerItem();
+            copy.effect = effect;
+            copy.colourFilter = colourFilter;
+            copy.lut = lut;
+            copy.visible = visible;
+            copy.strength = strength;
+            copy.colour = colour.clone();
+            copy.settings = settings.clone();
+            return copy;
+        }
     }
 
     public static class ViewItem {

@@ -20,6 +20,8 @@ class ShaderEffectFilter extends Filter {
     // Colour grade only: contrast, highlights, shadows, whites (x, y, z, w), each -1 to 1.
     private final Vector4f tone = new Vector4f();
     private float blacks;
+    // LUT mode (11) only.
+    private LookUpTable lut;
     private Material material;
 
     ShaderEffectFilter(String name, int mode) {
@@ -59,6 +61,11 @@ class ShaderEffectFilter extends Filter {
         }
     }
 
+    /** LUT mode only; set before the filter starts. */
+    void setLut(LookUpTable lut) {
+        this.lut = lut;
+    }
+
     @Override
     protected void initFilter(AssetManager assetManager, RenderManager renderManager, ViewPort viewPort,
                               int width, int height) {
@@ -69,6 +76,12 @@ class ShaderEffectFilter extends Filter {
         material.setFloat("Param", param);
         material.setVector4("Tone", tone);
         material.setFloat("Blacks", blacks);
+        if (lut != null) {
+            material.setTexture("Lut", lut.getTexture());
+            material.setFloat("LutSize", lut.getSize());
+            material.setVector3("LutMin", lut.getDomainMin());
+            material.setVector3("LutMax", lut.getDomainMax());
+        }
         material.setVector2("Resolution", new Vector2f(width, height));
     }
 

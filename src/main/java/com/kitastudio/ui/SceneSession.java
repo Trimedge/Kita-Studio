@@ -11,6 +11,7 @@ import com.kitastudio.camera.EffectLayer;
 import com.kitastudio.camera.SavedView;
 import com.kitastudio.camera.ToneControl;
 import com.kitastudio.io.ImageImporter;
+import com.kitastudio.io.LookData;
 import com.kitastudio.io.SceneData;
 import com.kitastudio.lights.Equipment;
 import com.kitastudio.lights.ReflectorSurface;
@@ -127,23 +128,7 @@ final class SceneSession {
             item.locked = light.isLocked();
             scene.lights.add(item);
         }
-        // Bottom layer first, the order they are applied in.
-        for (EffectLayer layer : workspace.post.getLayers()) {
-            SceneData.LayerItem item = new SceneData.LayerItem();
-            item.effect = layer.isColourFilter() ? "" : layer.getEffect().name();
-            item.colourFilter = layer.isColourFilter() ? layer.getColourFilter().name() : "";
-            item.visible = layer.isVisible();
-            item.strength = layer.getStrength();
-            item.settings = new float[layer.getSettingCount()];
-            for (int i = 0; i < item.settings.length; i++) {
-                item.settings[i] = layer.getSetting(i);
-            }
-            if (layer.isColourFilter()) {
-                ColorRGBA colour = layer.getFilterColour();
-                item.colour = new float[] {colour.r, colour.g, colour.b};
-            }
-            scene.layers.add(item);
-        }
+        scene.layers.addAll(captureLayers(workspace));
         for (SavedView view : workspace.views.getAll()) {
             SceneData.ViewItem item = new SceneData.ViewItem();
             item.name = view.getName();
@@ -158,6 +143,95 @@ final class SceneSession {
             scene.views.add(item);
         }
         return scene;
+    }
+
+    static LookData captureLook(Workspace workspace, String name) {
+        LookData look = new LookData();
+        look.name = name;
+        look.contrast = workspace.post.getTone(ToneControl.CONTRAST);
+        look.highlights = workspace.post.getTone(ToneControl.HIGHLIGHTS);
+        look.shadows = workspace.post.getTone(ToneControl.SHADOWS);
+        look.whites = workspace.post.getTone(ToneControl.WHITES);
+        look.blacks = workspace.post.getTone(ToneControl.BLACKS);
+        look.layers.addAll(captureLayers(workspace));
+        return look;
+    }
+
+    /** Replaces the tone and every layer; returns what could not be restored. */
+    static List<String> applyLook(Workspace workspace, LookData look) {
+        List<String> problems = new ArrayList<>();
+        workspace.post.setTone(ToneControl.CONTRAST, look.contrast);
+        workspace.post.setTone(ToneControl.HIGHLIGHTS, look.highlights);
+        workspace.post.setTone(ToneControl.SHADOWS, look.shadows);
+        workspace.post.setTone(ToneControl.WHITES, look.whites);
+        workspace.post.setTone(ToneControl.BLACKS, look.blacks);
+        applyLayers(workspace, look.layers, problems);
+        return problems;
+    }
+
+    // Bottom layer first, the order they are applied in.
+    private static List<SceneData.LayerItem> captureLayers(Workspace workspace) {
+        List<SceneData.LayerItem> items = new ArrayList<>();
+        for (EffectLayer layer : workspace.post.getLayers()) {
+            SceneData.LayerItem item = new SceneData.LayerItem();
+            item.effect = layer.getEffect() == null ? "" : layer.getEffect().name();
+            item.colourFilter = layer.isColourFilter() ? layer.getColourFilter().name() : "";
+            item.lut = layer.isLut() ? layer.getLut().getFile().getAbsolutePath() : null;
+            item.visible = layer.isVisible();
+            item.strength = layer.getStrength();
+            item.settings = new float[layer.getSettingCount()];
+            for (int i = 0; i < item.settings.length; i++) {
+                item.settings[i] = layer.getSetting(i);
+            }
+            if (layer.isColourFilter()) {
+                ColorRGBA colour = layer.getFilterColour();
+                item.colour = new float[] {colour.r, colour.g, colour.b};
+            }
+            items.add(item);
+        }
+        return items;
+    }
+
+    private static void applyLayers(Workspace workspace, List<SceneData.LayerItem> items, List<String> problems) {
+        workspace.post.clearLayers();
+        for (SceneData.LayerItem item : items) {
+            EffectLayer layer = null;
+            if (item.lut != null) {
+                layer = lutLayer(workspace, item.lut, problems);
+            } else if (!item.colourFilter.isEmpty()) {
+                ColourFilter colourFilter = enumValue(ColourFilter.class, item.colourFilter, problems);
+                layer = colourFilter == null ? null : workspace.post.addColourFilter(colourFilter);
+                if (colourFilter == ColourFilter.CUSTOM) {
+                    workspace.post.setCustomColour(layer,
+                            new ColorRGBA(item.colour[0], item.colour[1], item.colour[2], 1f));
+                }
+            } else {
+                Effect effect = enumValue(Effect.class, item.effect, problems);
+                layer = effect == null ? null : workspace.post.addEffect(effect);
+            }
+            if (layer != null) {
+                workspace.post.setStrength(layer, item.strength);
+                // Older scenes have fewer settings (or none); the rest keep their defaults.
+                for (int i = 0; i < Math.min(item.settings.length, layer.getSettingCount()); i++) {
+                    workspace.post.setSetting(layer, i, item.settings[i]);
+                }
+                workspace.post.setVisible(layer, item.visible);
+            }
+        }
+    }
+
+    // Empty: the scene file's copy was missing or unsafe.
+    private static EffectLayer lutLayer(Workspace workspace, String path, List<String> problems) {
+        if (path.isEmpty()) {
+            problems.add("a LUT");
+            return null;
+        }
+        try {
+            return workspace.post.addLut(workspace.loadLut(new File(path)));
+        } catch (IOException e) {
+            problems.add("LUT " + new File(path).getName());
+            return null;
+        }
     }
 
     /** Replaces the studio's contents; anything that cannot be restored is skipped and listed in the result. */
@@ -357,29 +431,7 @@ final class SceneSession {
         workspace.post.setTone(ToneControl.SHADOWS, scene.shadows);
         workspace.post.setTone(ToneControl.WHITES, scene.whites);
         workspace.post.setTone(ToneControl.BLACKS, scene.blacks);
-        workspace.post.clearLayers();
-        for (SceneData.LayerItem item : scene.layers) {
-            EffectLayer layer = null;
-            if (!item.colourFilter.isEmpty()) {
-                ColourFilter colourFilter = enumValue(ColourFilter.class, item.colourFilter, problems);
-                layer = colourFilter == null ? null : workspace.post.addColourFilter(colourFilter);
-                if (colourFilter == ColourFilter.CUSTOM) {
-                    workspace.post.setCustomColour(layer,
-                            new ColorRGBA(item.colour[0], item.colour[1], item.colour[2], 1f));
-                }
-            } else {
-                Effect effect = enumValue(Effect.class, item.effect, problems);
-                layer = effect == null ? null : workspace.post.addEffect(effect);
-            }
-            if (layer != null) {
-                workspace.post.setStrength(layer, item.strength);
-                // Older scenes have fewer settings (or none); the rest keep their defaults.
-                for (int i = 0; i < Math.min(item.settings.length, layer.getSettingCount()); i++) {
-                    workspace.post.setSetting(layer, i, item.settings[i]);
-                }
-                workspace.post.setVisible(layer, item.visible);
-            }
-        }
+        applyLayers(workspace, scene.layers, problems);
         workspace.setFraming(aspectFrom(scene.aspect, scene.aspectWidth, scene.aspectHeight, problems),
                 CompositionGuide.fromId(scene.guide), scene.guideTurn);
 

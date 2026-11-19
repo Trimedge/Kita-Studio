@@ -10,7 +10,7 @@ MaterialDef KitaEffect {
 
         // 0 = colour grade (exposure, white balance and tone), 1 = dither, 2 = film grain, 3 = vignette,
         // 4 = black and white, 5 = sepia, 6 = chromatic aberration, 7 = pixelate, 8 = halftone, 9 = scanlines,
-        // 10 = colour filter
+        // 10 = colour filter, 11 = LUT
         Int Mode
         Float Strength : 0.5
         // In the units its mode expects (see PostProcessing.shaderParam).
@@ -21,6 +21,11 @@ MaterialDef KitaEffect {
         // Colour grade only, each -1 to 1.
         Vector4 Tone : 0.0 0.0 0.0 0.0
         Float Blacks : 0.0
+        // LUT mode only: the table, its steps a side and the input range it covers.
+        Texture3D Lut
+        Float LutSize : 2.0
+        Vector3 LutMin : 0.0 0.0 0.0
+        Vector3 LutMax : 1.0 1.0 1.0
     }
 
     Technique {

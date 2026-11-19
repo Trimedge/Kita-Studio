@@ -82,4 +82,33 @@ class SceneFileTest {
 
         assertTrue(SceneFile.load(file).objects.get(0).locked);
     }
+
+    @Test
+    void carriesLutsSoTheSceneOpensWithoutTheOriginal() throws IOException {
+        Path original = Files.writeString(folder.resolve("Film.cube"), "LUT_3D_SIZE 2\n");
+        SceneData scene = new SceneData();
+        for (int i = 0; i < 2; i++) {
+            SceneData.LayerItem layer = new SceneData.LayerItem();
+            layer.effect = "";
+            layer.colourFilter = "";
+            layer.lut = original.toString();
+            scene.layers.add(layer);
+        }
+        File file = folder.resolve("graded.kitas").toFile();
+
+        SceneFile.save(scene, null, file);
+        Files.delete(original);
+        SceneData back = SceneFile.load(file);
+
+        assertEquals(original.toString(), scene.layers.get(0).lut);
+        assertEquals(back.layers.get(0).lut, back.layers.get(1).lut);
+        assertEquals("LUT_3D_SIZE 2\n", Files.readString(Path.of(back.layers.get(0).lut)));
+    }
+
+    @Test
+    void marksALutTheSceneDoesNotCarryAsMissing() throws IOException {
+        File file = pack("{\"layers\": [{\"lut\": \"assets/luts/0/gone.cube\"}]}");
+
+        assertEquals("", SceneFile.load(file).layers.get(0).lut);
+    }
 }

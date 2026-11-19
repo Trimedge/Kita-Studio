@@ -30,6 +30,8 @@ A common pattern follows rule 1: a plain object that other parts only read (`Stu
 
 `Main` first shows the Swing launch window, which returns the chosen settings and either a saved scene or the picture shape for a new scene. Then it builds the stage (floor, backdrop, 3D set, props, with the marble bust added first as the model for portrait practice), the picture processing, the photo exporter, the camera and the lights, and hands them all to `Workspace`, which runs the studio from then on. On macOS the launch window is skipped (see [Building and releasing](building-and-releasing.md#macos-start-up)).
 
+Starting the engine and building the studio takes a few seconds (about 4 on the dev machine), and the engine's window shows nothing until its first frame. So once the launcher closes, `Main` shows `LoadingWindow`, a small always-on-top Swing window with the logo, what is happening ("Opening my-scene.kitas…", "Building the studio…") and a moving bar. Swing runs on its own thread, so the bar keeps moving while the engine thread is busy. The engine thread closes it from `simpleUpdate` on the second frame, the first moment the studio is really on screen. `destroy` and `handleError` close it too, so a failed start never leaves it up or hides the error message. It is not shown on macOS, where no Swing window may appear before the 3D window.
+
 ## Threads
 
 The engine runs on its own thread; Swing runs on another.
@@ -94,7 +96,7 @@ Undo works on snapshots, not on a list of commands, so every change is covered w
 4. Exposure, white balance and the tone sliders (one grade filter), slotted in before the first colour look or finishing effect.
 5. Edge smoothing (FXAA), slotted in before the first layer that makes its own pixel pattern. Finishing effects must come after it, or it would blur their pattern away.
 
-Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDefs/Effects/Effect.frag`, via `ShaderEffectFilter`); the others use jMonkeyEngine's ready-made filters. Every layer has its own engine filter, so an effect can be stacked twice.
+Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDefs/Effects/Effect.frag`, via `ShaderEffectFilter`); the others use jMonkeyEngine's ready-made filters. Every layer has its own engine filter, so an effect can be stacked twice. Colour filters (mode 10) and LUTs (mode 11) also use the shader; a LUT layer's filter is given the table's 3D texture (`LookUpTable`) when it is made.
 
 **Shadows.** In jMonkeyEngine shadows are a post-processing step, because they must be added before effects like bloom. `lights` creates the shadows, `camera` owns the processing; the small `ShadowHost` interface (implemented by `PostProcessing`) connects them.
 
@@ -116,6 +118,7 @@ Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDef
 
 - **AspectRatio**: crop shape presets plus custom shapes, with the limits and `fit`. Preset ids are saved in scenes and must not change.
 - **CompositionGuide**: the composition guides as straight pieces in a unit square; see [Photography units](photography-units.md#composition-guides). Ids are saved in scenes and must not change.
+- **LookUpTable**: a LUT's colours as a half-float 3D texture, with its input range. One table can back several layers; `Workspace.loadLut` keeps each file's table so undo and looks do not read it again. See [Photography units](photography-units.md#luts).
 - **ColourFilter**, **Effect**, **EffectLayer**: see [Photography units](photography-units.md#colour-filters).
 - **PostProcessing**: the picture pipeline above.
 - **LensBlurFilter**: depth of field; see [Photography units](photography-units.md#aperture-and-depth-of-field). It reads the camera's projection every frame, so an export frame (with its narrowed viewing angle and larger picture) blurs by the same share of the picture as the preview.
@@ -147,7 +150,8 @@ Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDef
 
 ### io
 
-- **SceneFile**, **SceneJson**, **SceneData**, **SceneAssets**, **SettingsStore**: see [Scene files](scene-files.md).
+- **SceneFile**, **SceneJson**, **SceneData**, **SceneAssets**, **SettingsStore**, **LookLibrary**, **LookData**: see [Scene files](scene-files.md).
+- **CubeFile**: reads `.cube` LUTs; see [Photography units](photography-units.md#luts).
 - **PhotoExporter**: see Exporting above. Writes PNG or JPG (with the chosen JPG quality) through ImageIO, replacing any old file. Shot details go into a PNG `tEXt` entry (`Description`, plus `Software`) or a JPG comment (`COM` segment); plain ImageIO cannot write EXIF, and no extra library is used.
 - **PictureFormat**, **ExportOptions**: the export format with its extensions and file naming (including batch names per saved view), and the format plus JPG quality.
 - **ImageImporter**: reads a JPG or PNG from anywhere on disk into an engine image.

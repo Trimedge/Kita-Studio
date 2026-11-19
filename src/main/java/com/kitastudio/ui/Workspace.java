@@ -11,11 +11,13 @@ import com.jme3.scene.Node;
 import com.jme3.system.AppSettings;
 import com.kitastudio.camera.AspectRatio;
 import com.kitastudio.camera.CompositionGuide;
+import com.kitastudio.camera.LookUpTable;
 import com.kitastudio.camera.PostProcessing;
 import com.kitastudio.camera.Quality;
 import com.kitastudio.camera.SavedView;
 import com.kitastudio.camera.SavedViews;
 import com.kitastudio.camera.StudioCamera;
+import com.kitastudio.io.CubeFile;
 import com.kitastudio.io.ExportOptions;
 import com.kitastudio.io.PhotoExporter;
 import com.kitastudio.io.PictureFormat;
@@ -53,9 +55,11 @@ import java.io.IOException;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -138,6 +142,8 @@ public class Workspace extends BaseAppState {
     private GuideMenu guideMenu;
     private Container guideSlot;
     private CompositionGuide lastGuide = CompositionGuide.THIRDS;
+    // Undo and looks re-add LUT layers often; a table is read once per file version.
+    private final Map<String, LookUpTable> luts = new HashMap<>();
     private Container markerSlot;
     private Container autosaveSlot;
     private boolean libraryOpen = true;
@@ -743,6 +749,19 @@ public class Workspace extends BaseAppState {
     void status(String message) {
         status.setText(message);
         noteActivity();
+    }
+
+    /** Engine thread. */
+    LookUpTable loadLut(File file) throws IOException {
+        String key = file.getAbsolutePath() + "@" + file.lastModified();
+        LookUpTable lut = luts.get(key);
+        if (lut == null) {
+            CubeFile.Table table = CubeFile.read(file);
+            lut = new LookUpTable(table.title(), file.getAbsoluteFile(), table.size(), table.domainMin(),
+                    table.domainMax(), table.values());
+            luts.put(key, lut);
+        }
+        return lut;
     }
 
     Object selected() {

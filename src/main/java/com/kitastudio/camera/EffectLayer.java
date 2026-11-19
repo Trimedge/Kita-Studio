@@ -9,6 +9,7 @@ public final class EffectLayer {
     // Exactly one of these is set.
     private final Effect effect;
     private ColourFilter colourFilter;
+    private final LookUpTable lut;
     // Pink to start with, so the first pick visibly tints.
     private final ColorRGBA customColour = new ColorRGBA(1.00f, 0.62f, 0.80f, 1f);
     private float strength;
@@ -19,9 +20,10 @@ public final class EffectLayer {
     // One per layer, so stacked copies work.
     final Filter filter;
 
-    EffectLayer(Effect effect, ColourFilter colourFilter, float strength, Filter filter) {
+    EffectLayer(Effect effect, ColourFilter colourFilter, LookUpTable lut, float strength, Filter filter) {
         this.effect = effect;
         this.colourFilter = colourFilter;
+        this.lut = lut;
         this.strength = strength;
         this.filter = filter;
         int count = effect == null ? 0 : effect.getSettings().size();
@@ -35,6 +37,16 @@ public final class EffectLayer {
         return colourFilter != null;
     }
 
+    public boolean isLut() {
+        return lut != null;
+    }
+
+    /** Null unless {@link #isLut()}. */
+    public LookUpTable getLut() {
+        return lut;
+    }
+
+    /** Null for colour filters and LUTs. */
     public Effect getEffect() {
         return effect;
     }
@@ -48,10 +60,16 @@ public final class EffectLayer {
     }
 
     public String getName() {
+        if (isLut()) {
+            return lut.getName();
+        }
         return isColourFilter() ? colourFilter.getDisplayName() : effect.getDisplayName();
     }
 
     public String getDescription() {
+        if (isLut()) {
+            return "Colour grade from " + lut.getFile().getName();
+        }
         return isColourFilter() ? colourFilter.getDescription() : effect.getDescription();
     }
 
@@ -94,11 +112,11 @@ public final class EffectLayer {
 
     // Come after exposure and white balance.
     boolean isColourLook() {
-        return isColourFilter() || effect.getShaderMode() >= 0;
+        return effect == null || effect.getShaderMode() >= 0;
     }
 
     // After edge smoothing, which would blur their pattern away.
     boolean isFinishing() {
-        return !isColourFilter() && effect.isFinishing();
+        return effect != null && effect.isFinishing();
     }
 }

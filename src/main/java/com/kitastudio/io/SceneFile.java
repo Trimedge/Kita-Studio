@@ -18,7 +18,9 @@ import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Enumeration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
@@ -72,6 +74,21 @@ public final class SceneFile {
             if (packed.setFile != null) {
                 packed.setFile = packModel(zip, new File(packed.setFile), "assets/set/");
             }
+            // One copy per file, however many layers use it.
+            Map<String, String> luts = new HashMap<>();
+            for (SceneData.LayerItem layer : packed.layers) {
+                if (layer.lut != null && !layer.lut.isEmpty()) {
+                    String source = layer.lut;
+                    String entry = luts.get(source);
+                    if (entry == null) {
+                        File table = new File(source);
+                        entry = "assets/luts/" + luts.size() + "/" + table.getName();
+                        writeFile(zip, entry, table.toPath());
+                        luts.put(source, entry);
+                    }
+                    layer.lut = entry;
+                }
+            }
             writeBytes(zip, SCENE, SceneJson.write(packed).getBytes(StandardCharsets.UTF_8));
             if (preview != null) {
                 writeBytes(zip, THUMBNAIL, png(shrink(preview)));
@@ -107,6 +124,13 @@ public final class SceneFile {
         }
         scene.backdropFile = inside(folder, scene.backdropFile);
         scene.setFile = inside(folder, scene.setFile);
+        for (SceneData.LayerItem layer : scene.layers) {
+            if (layer.lut != null) {
+                String unpacked = inside(folder, layer.lut);
+                // Empty, not null, so the layer is still reported as a LUT that could not be restored.
+                layer.lut = unpacked == null ? "" : unpacked;
+            }
+        }
         return scene;
     }
 
@@ -229,7 +253,9 @@ public final class SceneFile {
             copy.objects.add(each);
         }
         copy.lights.addAll(scene.lights);
-        copy.layers.addAll(scene.layers);
+        for (SceneData.LayerItem layer : scene.layers) {
+            copy.layers.add(layer.copy());
+        }
         copy.views.addAll(scene.views);
         return copy;
     }

@@ -33,6 +33,10 @@ class FileDialogs {
         open("Import a 3D model", "3D models (glTF, GLB, OBJ)", onChosen, "gltf", "glb", "obj");
     }
 
+    void openLut(Consumer<File> onChosen) {
+        open("Import a LUT", "3D LUTs (.cube)", onChosen, "cube");
+    }
+
     void openScene(Consumer<File> onChosen) {
         open("Open a scene", "Kita Studio scenes (.kitas)", onChosen, SCENE_TYPE);
     }

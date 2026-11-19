@@ -97,6 +97,14 @@ Colour filters copy the coloured glass filters photographers screw onto a lens a
 
 A filter lets its own colour through and holds back the rest, so a real filter also darkens the picture. Kita Studio brightens the picture back by the same amount (`PostProcessing.applyColour`), so a filter only changes the colour, not the exposure. That is also why the colour wheel has no brightness control: only hue and strength change what a filter does. Each Custom layer keeps its own colour.
 
+## LUTs
+
+A LUT (look-up table) is a colour grade stored as a table: for a grid of input colours it lists the colour each should become. Colourists build looks in DaVinci Resolve, Photoshop or Affinity Photo and export them as `.cube` files, so a LUT layer brings a grade from those programs into Kita Studio.
+
+- **The file.** A `.cube` file is text: `LUT_3D_SIZE N`, then N × N × N lines of three numbers (red, green, blue), red changing fastest, then green, then blue. `TITLE` names the table (the layer shows it; without one, the file name). `DOMAIN_MIN` / `DOMAIN_MAX`, or Resolve's `LUT_3D_INPUT_RANGE`, give the input range when it is not 0 to 1. Lines starting with `#` are comments. `CubeFile` refuses 1D LUTs (`LUT_1D_SIZE`), tables over 65 steps a side, and files with too few or too many lines, saying which line is wrong.
+- **How it is applied.** Mode 11 of `Effect.frag`, after exposure, white balance and tone like the other colour looks. The picture is turned into gamma 2.2 values first, because LUTs are made for ordinary (gamma-encoded) pictures, then looked up in a 3D texture whose filtering blends between the table's steps. Each lookup is offset by half a step so the table's first and last values are hit exactly. Strength blends the graded picture with the one underneath.
+- **Cost.** A 33-step table, the most common size, is about 200 KB on the graphics card; one lookup per pixel is cheap even on built-in graphics.
+
 ## Effects
 
 Effects are stacked as layers (see [User guide](user-guide.md#effects)), each with a Strength from 0 to 100 %. The **Add an effect** card sorts them under headings, two to a row (a name too long for half the card gets a row of its own):

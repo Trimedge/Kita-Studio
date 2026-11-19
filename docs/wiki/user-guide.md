@@ -12,6 +12,8 @@ The launch window opens before the studio, laid out like the home screens of Ill
 
 The **Custom** tile asks for a width and a height (any units, such as 7 and 5, or 2.39 and 1). If the shape is too thin or out of range, a warning explains why and the question appears again.
 
+After you start or open a scene, a small loading window shows what the studio is doing until the studio appears.
+
 Closing the studio window brings the launch window back, with the recent scenes up to date, so you can start or open another scene; **Quit** or closing the launch window ends the program. If the scene changed since it was opened or last saved (moving the camera counts, as the scene file keeps where it stands), the studio first asks **Save before closing?**: **Save** writes the scene (asking for a file name if it has none) and closes once it is written, **Don't save** closes and loses the changes, and **Cancel** keeps working.
 
 On macOS the launch window is skipped; the studio opens with the saved settings, and closing it quits (see [Building and releasing](building-and-releasing.md#macos-start-up)).
@@ -147,7 +149,11 @@ A reflector has no Power or Colour. Pick its surface (White, Silver or Gold) in 
 
 Effects stack as layers, like a photo editor: each layer is applied on top of the picture made by the layers below, and the same effect can be added more than once. The list shows the top layer first. Drag rows to reorder; each row has an eye to hide it and a bin to remove it. Each layer has a Strength slider, and most effects have one or two more sliders under it (listed in [Photography units](photography-units.md#effect-settings)); double-click one to put it back to where it started.
 
-A layer is either an effect (bloom, sepia, halftone…) or a colour filter. The Custom filter opens a colour wheel beside the dock: the angle picks the hue, the distance from the middle picks the strength (white in the centre, pure colour at the rim). Click elsewhere to close it.
+A layer is an effect (bloom, sepia, halftone…), a colour filter or a LUT. The Custom filter opens a colour wheel beside the dock: the angle picks the hue, the distance from the middle picks the strength (white in the centre, pure colour at the rim). Click elsewhere to close it.
+
+**LUTs.** At the bottom of **Add an effect**, **Import a LUT (.cube)…** adds a colour grade made in another program: Photoshop (File › Export › Color Lookup Tables), DaVinci Resolve, Affinity Photo, or one of the many free `.cube` looks online. A LUT layer starts at full strength; lower it to blend the grade with the picture underneath. Only 3D LUTs up to 65 steps a side open; 1D LUTs are refused with a message. Saved scenes carry a copy of each LUT. See [Photography units](photography-units.md#luts).
+
+**Looks.** The **Looks** card at the top of the Effects tab saves the whole layer stack and the five tone sliders under a name (**Save look…**), for any scene. Click a look to use it: it replaces the layers and tone, and Undo takes it back. Exposure and white balance are not part of a look, because they belong to the lighting of each shot. Saving under a name that already exists replaces that look; the bin deletes one. Looks are kept per user, outside any scene (see [Scene files](scene-files.md#saved-looks)).
 
 ## Export
 

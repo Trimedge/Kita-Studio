@@ -20,6 +20,7 @@ import com.kitastudio.scene.StageSet;
 import com.kitastudio.scene.Props;
 import com.kitastudio.ui.CameraKeys;
 import com.kitastudio.ui.LaunchWindow;
+import com.kitastudio.ui.LoadingWindow;
 import com.kitastudio.ui.LightKeyControls;
 import com.kitastudio.ui.Workspace;
 import com.simsilica.lemur.GuiGlobals;
@@ -37,11 +38,15 @@ public class Main extends SimpleApplication {
     // main joins it before starting another studio window.
     private volatile Thread engineThread;
     private Workspace workspace;
+    // Null on macOS (no Swing before the 3D window) and once the studio has drawn itself.
+    private volatile LoadingWindow loading;
+    // Frames drawn since start-up; the loading window closes once the first has reached the screen.
+    private int framesShown;
 
     public static void main(String[] args) throws InterruptedException {
         if (System.getProperty("os.name", "").toLowerCase().startsWith("mac")) {
             // macOS: the 3D window must own the first thread, so skip the Swing launcher; closing quits.
-            runStudio(new LaunchWindow.Launch(SettingsStore.load(), null, AspectRatio.FREE));
+            runStudio(new LaunchWindow.Launch(SettingsStore.load(), null, AspectRatio.FREE), null);
             return;
         }
         // Closing the studio goes back to the launch window; only quitting there ends the program.
@@ -50,16 +55,19 @@ public class Main extends SimpleApplication {
             if (launch == null) {
                 return;
             }
-            Main app = runStudio(launch);
+            String what = launch.scene() == null ? "Starting a new scene\u2026" : "Opening " + launch.scene().getName()
+                    + "\u2026";
+            Main app = runStudio(launch, LoadingWindow.show(what));
             app.closed.await();
             // The engine shuts its window system down after destroy(); a new window must wait for that.
             app.engineThread.join();
         }
     }
 
-    private static Main runStudio(LaunchWindow.Launch launch) {
+    private static Main runStudio(LaunchWindow.Launch launch, LoadingWindow loading) {
         Main app = new Main();
         app.launch = launch;
+        app.loading = loading;
         app.setSettings(launch.settings());
         app.setShowSettings(false);
         // From the main thread: macOS requires it for the OpenGL window.
@@ -81,10 +89,18 @@ public class Main extends SimpleApplication {
         workspace.requestClose();
     }
 
+    // Before the engine's error window, which the loading window would otherwise cover.
+    @Override
+    public void handleError(String errMsg, Throwable t) {
+        closeLoading();
+        super.handleError(errMsg, t);
+    }
+
     // Engine thread. The latch must open even if shutdown fails, or main waits forever.
     @Override
     public void destroy() {
         engineThread = Thread.currentThread();
+        closeLoading();
         try {
             super.destroy();
         } finally {
@@ -92,8 +108,27 @@ public class Main extends SimpleApplication {
         }
     }
 
+    // The second update means the first frame has been swapped onto the screen.
+    @Override
+    public void simpleUpdate(float tpf) {
+        if (loading != null && ++framesShown == 2) {
+            closeLoading();
+        }
+    }
+
+    private void closeLoading() {
+        LoadingWindow shown = loading;
+        loading = null;
+        if (shown != null) {
+            shown.close();
+        }
+    }
+
     @Override
     public void simpleInitApp() {
+        if (loading != null && launch.scene() == null) {
+            loading.setStatus("Building the studio\u2026");
+        }
         placeCamera();
         addAmbientLight();
 
