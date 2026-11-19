@@ -11,8 +11,9 @@ import com.jme3.renderer.ViewPort;
 /** Depth of field blurred as a real lens would (see MatDefs/Effects/LensBlur.frag). */
 class LensBlurFilter extends Filter {
 
-    // Capped as a share of height: cheap on samples, and previews match exports of any size.
-    private static final float MAX_RADIUS_SHARE = 0.025f;
+    // Capped as a share of height, so previews match exports of any size. 8 % covers an 85 mm f/1.4
+    // portrait's background; only long, wide-open lenses close up would blur more.
+    private static final float MAX_RADIUS_SHARE = 0.08f;
 
     private float focalLength = StudioCamera.DEFAULT_FOCAL_LENGTH;
     private float aperture = StudioCamera.DEFAULT_APERTURE;

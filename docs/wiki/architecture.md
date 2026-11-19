@@ -119,7 +119,7 @@ Effects with a shader mode number are drawn by Kita Studio's own shader (`MatDef
 
 - **AspectRatio**: crop shape presets plus custom shapes, with the limits and `fit`. Preset ids are saved in scenes and must not change.
 - **CompositionGuide**: the composition guides as straight pieces in a unit square; see [Photography units](photography-units.md#composition-guides). Ids are saved in scenes and must not change.
-- **LookUpTable**: a LUT's colours as a half-float 3D texture, with its input range. One table can back several layers; `Workspace.loadLut` keeps each file's table so undo and looks do not read it again. See [Photography units](photography-units.md#luts).
+- **LookUpTable**: a LUT's colours as a half-float 3D texture, with its input range. One table can back several layers. `Workspace.loadLut` keeps the six most recently used tables, so undo and looks do not read a file again; older ones are dropped, and once no layer holds a table the engine frees its texture. See [Photography units](photography-units.md#luts).
 - **ColourFilter**, **Effect**, **EffectLayer**: see [Photography units](photography-units.md#colour-filters).
 - **PostProcessing**: the picture pipeline above.
 - **LensBlurFilter**: depth of field; see [Photography units](photography-units.md#aperture-and-depth-of-field). It reads the camera's projection every frame, so an export frame (with its narrowed viewing angle and larger picture) blurs by the same share of the picture as the preview.

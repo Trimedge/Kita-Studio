@@ -55,8 +55,8 @@ import java.io.IOException;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -142,8 +142,15 @@ public class Workspace extends BaseAppState {
     private GuideMenu guideMenu;
     private Container guideSlot;
     private CompositionGuide lastGuide = CompositionGuide.THIRDS;
-    // Undo and looks re-add LUT layers often; a table is read once per file version.
-    private final Map<String, LookUpTable> luts = new HashMap<>();
+    // Undo and looks re-add LUT layers often, so recent tables are kept; only the last few, so tables no
+    // layer uses any more are freed (the engine deletes a texture once nothing holds it).
+    private static final int KEPT_LUTS = 6;
+    private final Map<String, LookUpTable> luts = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, LookUpTable> eldest) {
+            return size() > KEPT_LUTS;
+        }
+    };
     private Container markerSlot;
     private Container autosaveSlot;
     private boolean libraryOpen = true;
