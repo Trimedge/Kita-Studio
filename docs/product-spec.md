@@ -37,7 +37,7 @@ Goals:
 
 Non-goals for version 1:
 
-- 3D modeling or sculpting. Users bring finished models.
+- 3D modeling or sculpting. Users bring finished models. This includes painting skin weights by hand.
 - Animation or video. A still pose taken from a model's skeleton is fine; playback and video export are not.
 - Matching the render quality of Blender or KeyShot. The program competes on ease, not realism.
 - Fully automatic photo matching. Version 1.x uses a guided, semi-automatic method.
@@ -91,6 +91,7 @@ Version 1.0 covers the full core workflow. The four later releases each add one 
 | Posing | Own pose per camera tab: a tab can switch on its own pose for each model; otherwise it uses the shared pose. "Export every saved view" uses each tab's pose | Future |
 | Posing | Own lighting per camera tab: a tab can switch on its own copy of the lights; otherwise it uses the shared lights | Future |
 | Posing | Automatic rigging for humanoid models without a skeleton: the user drags about 8 markers (chin, wrists, elbows, knees, groin), the program builds a humanoid skeleton and distance-based skin weights, and joints are turned with sliders. The rig is stored in the scene package, not in the model file. Better weights ("bone heat") would need a linear-algebra library | Future |
+| Posing | Manual rigging: add, move, rename and reparent joints in the 3D view, to fix an automatic rig or rig models that are not humanoid; skin weights are still calculated automatically. Painting weights by hand is not planned | Future |
 
 ## Technical approach
 
