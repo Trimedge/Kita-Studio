@@ -47,10 +47,7 @@ public final class SavedViews {
         return updated;
     }
 
-    /**
-     * Renames {@code view}, keeping its place, camera and crop; returns the renamed view, or {@code view} unchanged
-     * if the name is blank, another view already has it, or {@code view} is no longer saved.
-     */
+    /** Returns {@code view} unchanged if the name is blank or taken, or the view is no longer saved. */
     public SavedView rename(SavedView view, String name) {
         int index = views.indexOf(view);
         String clean = limit(name);

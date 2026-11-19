@@ -1004,7 +1004,6 @@ public class Workspace extends BaseAppState {
             return;
         }
         SavedView removed = openCamera;
-        // Not synced first: the tab is going, so where its camera stands now does not matter.
         openCamera = null;
         if (mainCamera != null) {
             views.moveCamera(mainCamera, camera);
@@ -1016,7 +1015,7 @@ public class Workspace extends BaseAppState {
         status("Removed camera \u201C" + removed.getName() + "\u201D");
     }
 
-    /** Renames the open camera tab's saved view; a blank or taken name keeps the old one. */
+    /** A blank or taken name keeps the old one. */
     void renameOpenCamera(String name) {
         if (openCamera == null) {
             return;

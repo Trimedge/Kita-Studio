@@ -11,17 +11,13 @@ import com.simsilica.lemur.TextField;
 import com.simsilica.lemur.component.SpringGridLayout;
 import java.util.List;
 
-/**
- * The strip of camera tabs above the 3D view: Main, one tab per saved view, and + for a new camera. Each tab is its
- * own camera; Workspace keeps the open one up to date (see Workspace.showCamera).
- */
+/** The strip of camera tabs above the 3D view: Main, one tab per saved view, and + for a new camera. */
 final class CameraTabs {
 
     /** How tall the strip is, in pixels; the 3D view starts under it. */
     static final float HEIGHT = 40f;
-    // The widest a tab gets; with many cameras they share the strip and long names end in "…".
+    // Long names end in "…".
     private static final float MAX_TAB_WIDTH = 160f;
-    // Room kept for the + button.
     private static final float ADD_WIDTH = 48f;
 
     private final Workspace workspace;
@@ -50,7 +46,6 @@ final class CameraTabs {
         }
         Button add = strip.addChild(Widgets.iconButton(Icon.PLUS));
         add.addClickCommands(source -> workspace.newCamera());
-        // Takes the spare width, so the tabs stay on the left.
         strip.addChild(new Container());
     }
 
@@ -61,8 +56,7 @@ final class CameraTabs {
         }
     }
 
-    // A tab for {@code view} (null for Main). The open one is purple; a saved view's open tab renames it when its
-    // name is clicked, and has a cross inside the tab, after the name, to remove it.
+    // The open saved-view tab renames on a name click and removes with its cross.
     private void addTab(SavedView view, String name, boolean open, float tabWidth) {
         boolean removable = open && view != null;
         if (!removable) {
@@ -72,23 +66,21 @@ final class CameraTabs {
             Widgets.shorten(tab, tabWidth);
             return;
         }
-        // One purple card holding the name and the cross: the card's background, the parts' own taken away.
         Container card = strip.addChild(new Container(
                 new SpringGridLayout(Axis.X, Axis.Y, FillMode.First, FillMode.Even), StudioStyle.CHOSEN));
         Button tab = card.addChild(Widgets.button(Icon.CAMERA, name, StudioStyle.CHOSEN));
         tab.addClickCommands(source -> askName());
         tab.setBackground(null);
-        // The card already pads like a tab; the parts' own insets would squeeze the name below the middle.
+        // The card already pads; the parts' insets would push the name off centre.
         tab.setInsets(new Insets3f(0, 0, 0, 0));
         Button remove = card.addChild(Widgets.iconButton(Icon.CLOSE));
         remove.setBackground(null);
         remove.setInsets(new Insets3f(0, 0, 0, 0));
-        // The open camera is read on click: saving syncs it into a new SavedView without rebuilding the tabs.
+        // Read on click: saving replaces the open view without rebuilding the tabs.
         remove.addClickCommands(source -> workspace.removeOpenCamera());
         Widgets.shorten(tab, tabWidth - remove.getPreferredSize().x);
     }
 
-    // The name is typed in a popup window, because keys typed into the strip would also move the camera.
     private void askName() {
         SavedView view = workspace.openCamera();
         if (view == null) {
