@@ -63,7 +63,7 @@ Version 1.0 covers the full core workflow. The four later releases each add one 
 | --- | --- | --- |
 | Scene | Import 3D models (glTF and GLB first, OBJ second) | 1.0 |
 | Scene | Import a background image (JPG, PNG) | 1.0 |
-| Scene | Built-in model library: a starter set of free-to-use models on a shelf, including a mannequin head for portrait lighting practice, alongside the user's own imports | 1.0 |
+| Scene | Built-in model library: a starter set of free-to-use models on a shelf, including a head for portrait lighting practice (a CC0 marble bust from Poly Haven stands in for a mannequin head), alongside the user's own imports | 1.0 |
 | Scene | Built-in backdrops: white sweep, grey, black | 1.0 |
 | Scene | Move, rotate and scale objects with on-screen handles | 1.0 |
 | Scene | Floor that receives shadows | 1.0 |
@@ -89,7 +89,7 @@ Version 1.0 covers the full core workflow. The four later releases each add one 
 | Lessons | Guided lessons that change one light at a time and explain the result | 1.3 |
 | Product presets | Ready-made scenes for sellers: white studio, tabletop, dark and moody | 1.4 |
 | Posing | Pose a model that has a skeleton by choosing one of its ready-made poses (the moments in its built-in animations, held still); the chosen pose is saved in the scene. Controls say "Pose", not animation terms | Future |
-| Posing | Built-in posable mannequin body with a few ready-made poses (standing, sitting, three-quarter turn), alongside the mannequin head | Future |
+| Posing | Built-in posable mannequin body with a few ready-made poses (standing, sitting, three-quarter turn), alongside the portrait head | Future |
 | Posing | Own pose per camera tab: a tab can switch on its own pose for each model; otherwise it uses the shared pose. "Export every saved view" uses each tab's pose | Future |
 | Posing | Own lighting per camera tab: a tab can switch on its own copy of the lights; otherwise it uses the shared lights | Future |
 
@@ -174,5 +174,5 @@ Open questions:
 - [ ] What is the product's real name? Decided: Kita Studio. Check trademarks and domains only if it goes public.
 - [ ] Is this a learning project, a free tool, or something to sell? Answered: a learning project for a campus assignment first, with genuine interest in virtual photography beyond it. 1.0 needs to work well for the assignment, not be polished for sale. Due at the end of November 2026; the scope is under Release plan.
 - [ ] Where do users get 3D models? Decided: the program ships with a built-in set of models, and users can import their own.
-- [ ] Should 1.0 include a mannequin model for portrait lighting practice? Decided: yes, as part of the built-in model library.
+- [ ] Should 1.0 include a mannequin model for portrait lighting practice? Decided: yes, as part of the built-in model library. A CC0 marble bust stands in for the mannequin head.
 - [ ] Which computer is the minimum target? Decided: keep the app light, with a quality setting so it runs on everything from laptops with built-in graphics to gaming PCs.
