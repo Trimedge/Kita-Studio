@@ -30,19 +30,15 @@ final class ScrollingList {
     // Lemur sliders do not call us back; update() checks each frame whether it moved.
     private final VersionedReference<Double> scrolled;
     private final MouseListener wheel = new WheelListener();
-    // Called with (from, to) row indexes when a row is dragged onto another; null if rows cannot be dragged.
     private BiConsumer<Integer, Integer> onDrag;
-    // The row the mouse button went down on, or -1.
     private int dragFrom = -1;
 
     private int count;
     private IntFunction<Panel> rowMaker = index -> null;
-    // Index of the first row shown.
     private int first;
 
     ScrollingList(Container parent, int visibleRows) {
         this.visibleRows = visibleRows;
-        // Rows on the left take all the width; the scroll bar on the right keeps its own.
         box = parent.addChild(new Container(new SpringGridLayout(Axis.X, Axis.Y, FillMode.First, FillMode.Even)));
         rows = box.addChild(new Container());
         position = new DefaultRangedValueModel(0, 0, 0);
@@ -52,18 +48,15 @@ final class ScrollingList {
         listenForWheel(scrollBar);
     }
 
-    /** Lets the user drag a row onto another; {@code onDrag} gets both row indexes and should reorder. */
     void setOnDrag(BiConsumer<Integer, Integer> onDrag) {
         this.onDrag = onDrag;
     }
 
-    /** Shows {@code count} rows built by {@code rowMaker} as they come into view; call again when the list changes. */
     void show(int count, IntFunction<Panel> rowMaker) {
         this.count = count;
         this.rowMaker = rowMaker;
         int hidden = Math.max(0, count - visibleRows);
         first = Math.min(first, hidden);
-        // Only show the scroll bar when something is hidden.
         if (hidden > 0 && scrollBar.getParent() == null) {
             box.addChild(scrollBar);
         } else if (hidden == 0) {
@@ -74,7 +67,6 @@ final class ScrollingList {
         rebuildRows();
     }
 
-    /** Scrolls just far enough that row {@code index} is visible. */
     void scrollTo(int index) {
         if (index < first) {
             first = index;
@@ -85,16 +77,14 @@ final class ScrollingList {
         rebuildRows();
     }
 
-    /** Call every frame: follows the scroll bar when the user drags it. */
     void update() {
         if (scrolled.update()) {
-            // A vertical slider counts upwards, but lists read downwards: top of the bar is the first row.
+            // A vertical slider counts upwards; lists read downwards.
             first = (int) Math.round(position.getMaximum() - position.getValue());
             rebuildRows();
         }
     }
 
-    // Moves the list by {@code rows} (positive: further down), stopping at either end.
     private void scrollBy(int rowCount) {
         int newFirst = Math.max(0, Math.min(Math.max(0, count - visibleRows), first + rowCount));
         if (newFirst != first) {
@@ -104,7 +94,6 @@ final class ScrollingList {
         }
     }
 
-    // Moves the scroll bar to match the first row shown, without treating that as the user scrolling.
     private void syncScrollBar() {
         position.setValue(position.getMaximum() - first);
         scrolled.update();
@@ -132,7 +121,6 @@ final class ScrollingList {
         }
     }
 
-    // The row under a point on the screen (Lemur measures from the bottom left), or -1.
     private int rowAt(float y) {
         int index = first;
         for (Spatial child : rows.getChildren()) {
@@ -147,7 +135,7 @@ final class ScrollingList {
         return -1;
     }
 
-    // One row per wheel click (wheel up, a positive change, shows earlier rows); also tracks row dragging.
+    // Wheel up (a positive change) shows earlier rows; also tracks row dragging.
     private final class WheelListener implements MouseListener {
 
         @Override

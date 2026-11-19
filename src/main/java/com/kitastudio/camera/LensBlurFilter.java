@@ -8,14 +8,10 @@ import com.jme3.renderer.Camera;
 import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.ViewPort;
 
-/**
- * Depth of field: what is nearer or farther than the focus distance is blurred as much as a real lens with this
- * focal length and aperture would blur it (see MatDefs/Effects/LensBlur.frag and the wiki's Photography units).
- */
+/** Depth of field blurred as a real lens would (see MatDefs/Effects/LensBlur.frag). */
 class LensBlurFilter extends Filter {
 
-    // Blur never grows past this share of the picture's height: wider would need more samples than is cheap,
-    // and the same share keeps previews and exports of any size looking alike.
+    // Capped as a share of height: cheap on samples, and previews match exports of any size.
     private static final float MAX_RADIUS_SHARE = 0.025f;
 
     private float focalLength = StudioCamera.DEFAULT_FOCAL_LENGTH;
@@ -30,14 +26,13 @@ class LensBlurFilter extends Filter {
         super("Lens blur");
     }
 
-    /** The lens in photography units: millimetres, f-number and metres. */
+    /** Millimetres, f-number and metres. */
     void setLens(float focalLength, float aperture, float focusDistance) {
         this.focalLength = focalLength;
         this.aperture = aperture;
         this.focusDistance = focusDistance;
     }
 
-    /** How many points each blurred pixel averages; more is smoother and slower (set from the quality). */
     void setSamples(int samples) {
         this.samples = samples;
         if (material != null) {
@@ -50,7 +45,6 @@ class LensBlurFilter extends Filter {
         return true;
     }
 
-    // Called by the engine when the filter is added and whenever the picture changes size.
     @Override
     protected void initFilter(AssetManager assetManager, RenderManager renderManager, ViewPort viewPort,
                               int width, int height) {
@@ -63,18 +57,15 @@ class LensBlurFilter extends Filter {
         preFrame(0f);
     }
 
-    // Every frame, because the lens can change and an export frame narrows the camera's view.
+    // Every frame: an export frame narrows the camera's view.
     @Override
     protected void preFrame(float tpf) {
         if (material == null) {
             return;
         }
-        // How many picture pixels one millimetre of sensor covers. The projection's m11 is 1 / tan(half the
-        // viewing angle), and tan(half the angle) is half the sensor height over the focal length; during an
-        // export frame the angle is narrowed to the crop, so this also gives the export's pixels.
+        // Picture pixels per sensor mm: m11 = 1 / tan(half angle) = focal length / half sensor height.
         float pixelsPerMm = 0.5f * pictureHeight * camera.getProjectionMatrix().m11 / focalLength;
-        // A thin lens blurs a point at distance z into a circle f^2 / (N (s - f)) * |z - s| / z across
-        // (all in millimetres); the shader multiplies this radius per unit by |z - s| / z.
+        // Thin lens: circle = f^2 / (N (s - f)) * |z - s| / z mm; the shader applies |z - s| / z.
         float focusMm = Math.max(focusDistance * 1000f, focalLength + 1f);
         float circleMm = focalLength * focalLength / (aperture * (focusMm - focalLength));
         material.setFloat("FocusDistance", focusDistance);

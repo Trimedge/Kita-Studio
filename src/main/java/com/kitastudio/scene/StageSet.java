@@ -25,8 +25,6 @@ public class StageSet {
     public static final ColorRGBA GREY_SWEEP = new ColorRGBA(0.42f, 0.42f, 0.42f, 1f);
     public static final ColorRGBA BLACK_SWEEP = new ColorRGBA(0.035f, 0.035f, 0.035f, 1f);
 
-    // The sweep, in metres: how far it reaches to each side, how far towards the camera, where the floor
-    // starts to curve up, how round the curve is, and how tall the back wall is.
     private static final float SWEEP_HALF_WIDTH = 12f;
     private static final float SWEEP_FRONT = 12f;
     private static final float SWEEP_BEND = -3f;
@@ -34,7 +32,6 @@ public class StageSet {
     private static final float SWEEP_HEIGHT = 12f;
     private static final int SWEEP_STEPS = 24;
 
-    /** How far a set can be moved from the centre, in metres, and how much it can be shrunk or grown. */
     public static final float MAX_OFFSET = 10f;
     public static final float MIN_SCALE = 0.1f;
     public static final float MAX_SCALE = 5f;
@@ -49,13 +46,11 @@ public class StageSet {
     private Material sweepMaterial;
     private BuiltInSet builtIn;
     private File file;
-    // Where the whole set stands: metres from the centre, degrees turned, and how much it is scaled.
-    // Its floor stays at height 0, so objects keep standing on it.
+    // The set's floor stays at height 0, so objects keep standing on it.
     private float x;
     private float z;
     private float turn;
     private float scale = 1f;
-    // Reused when the set turns, so dragging the slider creates no new objects.
     private final Quaternion rotation = new Quaternion();
 
     public StageSet(AssetManager assetManager, Node scene, Floor floor) {
@@ -64,7 +59,7 @@ public class StageSet {
         this.floor = floor;
     }
 
-    /** Shows a sweep in {@code colour}; if one is up already, only its colour changes (cheap enough to drag). */
+    /** If a sweep is up already, only its colour changes (cheap enough to drag). */
     public void showSweep(ColorRGBA colour) {
         sweepColour.set(colour.r, colour.g, colour.b, 1f);
         if (kind == Kind.SWEEP) {
@@ -89,11 +84,6 @@ public class StageSet {
         builtIn = set;
     }
 
-    /**
-     * Shows a 3D environment from the user's disk (glTF, GLB or OBJ). It keeps its own size and place,
-     * since environments are usually made in metres around their own floor; the plain floor stays as the
-     * user set it, in case the environment has none.
-     */
     public void importFile(File environment) throws IOException {
         Spatial model = ModelFiles.load(assetManager, environment);
         model.setShadowMode(ShadowMode.CastAndReceive);
@@ -101,7 +91,6 @@ public class StageSet {
         file = environment;
     }
 
-    /** Takes the set down; the plain floor comes back if the user wants it. */
     public void showNone() {
         holder.detachAllChildren();
         holder.removeFromParent();
@@ -116,22 +105,20 @@ public class StageSet {
         return kind;
     }
 
-    /** The sweep's colour (the last one shown). Do not change it; use {@link #showSweep}. */
+    /** Do not change it; use {@link #showSweep}. */
     public ColorRGBA getSweepColour() {
         return sweepColour;
     }
 
-    /** The built-in set that is up, or null. */
     public BuiltInSet getBuiltIn() {
         return builtIn;
     }
 
-    /** The imported environment file that is up, or null. */
     public File getFile() {
         return file;
     }
 
-    /** Moves, turns and scales the set that is up; a newly shown set starts back in the middle at full size. */
+    /** A newly shown set starts back in the middle at full size. */
     public void setPlacement(float x, float z, float turn, float scale) {
         this.x = FastMath.clamp(x, -MAX_OFFSET, MAX_OFFSET);
         this.z = FastMath.clamp(z, -MAX_OFFSET, MAX_OFFSET);
@@ -142,22 +129,18 @@ public class StageSet {
         holder.setLocalScale(this.scale);
     }
 
-    /** Metres to the right of the centre (negative is left). */
     public float getX() {
         return x;
     }
 
-    /** Metres towards the camera from the centre. */
     public float getZ() {
         return z;
     }
 
-    /** Degrees turned around the upright axis. */
     public float getTurn() {
         return turn;
     }
 
-    /** 1 is the set's own size. */
     public float getScale() {
         return scale;
     }
@@ -171,8 +154,7 @@ public class StageSet {
         setPlacement(0, 0, 0, 1);
     }
 
-    // A sweep is one long strip: flat floor from the front, a quarter circle bending upwards, then the
-    // back wall straight up. Each point along that path makes a line across the full width.
+    // Flat floor, a quarter circle bending up, then the back wall, extruded across the width.
     private static Mesh sweepMesh() {
         int points = SWEEP_STEPS + 3;
         float[] path = new float[points * 4]; // z, y, and the way the surface faces (z, y)
@@ -252,7 +234,6 @@ public class StageSet {
         return set;
     }
 
-    // A box centred at (x, y, z), reaching half-sizes hx, hy, hz in each direction.
     private Geometry box(String name, float x, float y, float z, float hx, float hy, float hz,
                          ColorRGBA colour, ShadowMode shadows) {
         Geometry box = new Geometry(name, new Box(hx, hy, hz));

@@ -35,9 +35,9 @@ public final class SceneFile {
     private static final String THUMBNAIL = "thumbnail.png";
     private static final int THUMBNAIL_WIDTH = 320;
 
-    // Folders scenes were unpacked into; deleted when the program ends.
+    // Deleted when the program ends.
     private static final List<Path> UNPACKED = new ArrayList<>();
-    // Limits on what a scene package may unpack, so a booby-trapped file cannot fill the disk (a "zip bomb").
+    // Zip bomb limits.
     private static final long MAX_UNPACKED_BYTES = 2L * 1024 * 1024 * 1024;
     private static final int MAX_ENTRIES = 10_000;
 
@@ -48,16 +48,11 @@ public final class SceneFile {
     private SceneFile() {
     }
 
-    /**
-     * Writes {@code scene} to {@code target}, copying every imported model and picture into the package.
-     * {@code preview} may be null. The file is written beside the target first and then moved into place,
-     * so a failed save never leaves a half-written scene.
-     */
+    /** Writes beside the target, then moves it in, so a failed save never leaves a half-written scene. */
     public static void save(SceneData scene, BufferedImage preview, File target) throws IOException {
         SceneData packed = copyOf(scene);
         Path partial = target.toPath().resolveSibling(target.getName() + ".part");
-        // A fresh file, never one already there: a ".part" left as a link by someone else (in a shared folder)
-        // would otherwise make the save write through it into another file.
+        // A ".part" planted as a link in a shared folder would otherwise redirect the write.
         Files.deleteIfExists(partial);
         try (ZipOutputStream zip = new ZipOutputStream(
                 Files.newOutputStream(partial, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE))) {
@@ -88,10 +83,7 @@ public final class SceneFile {
         moveIntoPlace(partial, target.toPath());
     }
 
-    /**
-     * Opens a scene: unpacks it into a temporary folder and returns its contents, with the paths of
-     * packed models and pictures pointing into that folder.
-     */
+    /** Unpacks into a temporary folder; packed paths point into it. */
     public static SceneData load(File file) throws IOException {
         Path folder = Files.createTempDirectory("kitas-");
         UNPACKED.add(folder);
@@ -106,13 +98,10 @@ public final class SceneFile {
             discard(folder);
             throw new IOException(file.getName() + " is not a Kita Studio scene", e);
         } catch (IOException e) {
-            // A refused or broken package should not leave its half-unpacked files behind until the studio closes.
             discard(folder);
             throw e;
         }
-        // Paths in scene.json must stay inside the package. A shared scene naming any other file (an absolute
-        // path, or "../..") could otherwise make the studio read the user's own files, and a later save copy
-        // them into a package the user then passes on. Such entries are dropped.
+        // Paths must stay inside the package, or a shared scene could read (and a later save leak) the user's files.
         for (SceneData.Item item : scene.objects) {
             item.file = inside(folder, item.file);
         }
@@ -121,7 +110,7 @@ public final class SceneFile {
         return scene;
     }
 
-    // {@code path} (from scene.json) resolved inside {@code folder}, or null if it is missing or points elsewhere.
+    // Null if missing or pointing outside {@code folder}.
     private static String inside(Path folder, String path) {
         if (path == null) {
             return null;
@@ -136,7 +125,6 @@ public final class SceneFile {
         UNPACKED.remove(folder);
     }
 
-    /** The preview stored in a scene file, or null if it has none or cannot be read. */
     public static BufferedImage readThumbnail(File file) {
         try (ZipFile zip = new ZipFile(file)) {
             ZipEntry entry = zip.getEntry(THUMBNAIL);
@@ -151,8 +139,7 @@ public final class SceneFile {
         }
     }
 
-    // The mimetype entry must be stored, not compressed, so its text sits plainly at the start of the file.
-    // Stored entries need their size and checksum written up front.
+    // Must be stored, not compressed, so its text sits plainly at the start; that needs size and CRC up front.
     private static void writeMimeType(ZipOutputStream zip) throws IOException {
         byte[] text = MIME_TYPE.getBytes(StandardCharsets.US_ASCII);
         CRC32 checksum = new CRC32();
@@ -167,8 +154,7 @@ public final class SceneFile {
         zip.closeEntry();
     }
 
-    // Copies a model and every file it uses into {@code folder}, keeping their places relative to each
-    // other, and returns the model's path inside the package.
+    // Returns the model's path inside the package.
     private static String packModel(ZipOutputStream zip, File model, String folder) throws IOException {
         for (String relative : SceneAssets.filesFor(model)) {
             writeFile(zip, folder + relative, model.toPath().resolveSibling(relative));
@@ -196,7 +182,6 @@ public final class SceneFile {
         }
     }
 
-    // A copy whose file paths can be changed to paths inside the package without touching the original.
     private static SceneData copyOf(SceneData scene) {
         SceneData copy = new SceneData();
         copy.position = scene.position.clone();
@@ -281,8 +266,7 @@ public final class SceneFile {
         }
     }
 
-    // Unpacks every entry into {@code folder}. Entries are checked so a damaged or tampered archive cannot
-    // write outside the folder (for example with a name like "../../something").
+    // Entries are checked so a tampered archive cannot write outside the folder ("../..").
     private static void unpack(ZipFile zip, Path folder) throws IOException {
         Enumeration<? extends ZipEntry> entries = zip.entries();
         long unpacked = 0;
@@ -302,7 +286,7 @@ public final class SceneFile {
                 continue;
             }
             Files.createDirectories(destination.getParent());
-            // Counts what is really unpacked, since the sizes an archive claims can be false.
+            // Counts real bytes; archive-claimed sizes can be false.
             try (InputStream in = zip.getInputStream(entry); OutputStream out = Files.newOutputStream(destination)) {
                 int read;
                 while ((read = in.read(buffer)) > 0) {
@@ -320,7 +304,6 @@ public final class SceneFile {
         try (Stream<Path> paths = Files.walk(folder)) {
             paths.sorted(Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
         } catch (IOException e) {
-            // A temporary folder left behind is harmless; the system clears its temp folder eventually.
         }
     }
 }

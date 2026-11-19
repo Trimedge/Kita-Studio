@@ -37,7 +37,6 @@ final class HelpMenu {
         return GuiGlobals.getInstance().getPopupState();
     }
 
-    /** Opens the menu just below {@code anchor} (the Help button); a click anywhere else closes it. */
     void open(Button anchor) {
         Container menu = new Container(StudioStyle.MENU);
         addItem(menu, Icon.CAMERA, "Controls and tips", this::showControls);
@@ -46,7 +45,6 @@ final class HelpMenu {
         addItem(menu, Icon.HEART, "Credits", this::showCredits);
         addItem(menu, Icon.INFO, "About " + AppInfo.NAME, this::showAbout);
 
-        // Line the menu's right edge up with the button's, just under it, and keep it on screen.
         Vector3f corner = anchor.getWorldTranslation();
         float width = menu.getPreferredSize().x;
         float x = Math.max(8f, corner.x + anchor.getSize().x - width);
@@ -74,7 +72,6 @@ final class HelpMenu {
         label.setInsets(new Insets3f(12, 0, 4, 0));
     }
 
-    // Two columns: what to press, and what it does.
     private static void control(Container parent, String input, String action) {
         Container row = parent.addChild(Widgets.evenRow());
         row.addChild(new Label(input));
@@ -193,12 +190,10 @@ final class HelpMenu {
                         + "&labels=bug&body=" + encode(body);
                 openInBrowser(url, body, status);
             });
-            // Put the cursor in the first box, so the user can start typing straight away.
             GuiGlobals.getInstance().requestFocus(title);
         });
     }
 
-    // The issue text, in GitHub's Markdown.
     private String report(String details, String steps) {
         return "### What happened\n" + orNone(details) + "\n\n"
                 + "### Steps to make it happen again\n" + orNone(steps) + "\n\n"
@@ -209,7 +204,6 @@ final class HelpMenu {
         return text.isBlank() ? "_Not given_" : text.strip();
     }
 
-    // What a developer needs to reproduce a problem: versions, system and the studio's settings.
     private String systemDetails() {
         return "- " + AppInfo.NAME + " " + AppInfo.VERSION + "\n"
                 + "- " + System.getProperty("os.name") + " " + System.getProperty("os.version")

@@ -13,14 +13,9 @@ import com.jme3.scene.Spatial.CullHint;
 import com.jme3.scene.shape.Quad;
 import com.kitastudio.camera.StudioCamera;
 
-/**
- * The move gizmo, as in Blender: three arrows from the selected object's middle (or the selected light), red along
- * X (left/right), green along Y (up) and blue along Z (front/back). Dragging an arrow moves it along that axis only.
- * Drawn with the interface, so it keeps one size on screen, is never blurred or in exports, and docks cover it.
- */
+/** Blender-style move gizmo drawn with the interface, so it keeps one size on screen and stays out of exports. */
 final class MoveGizmo {
 
-    /** The three axes, as indexes into {@link #AXES}. */
     static final int X = 0;
     static final int Y = 1;
     static final int Z = 2;
@@ -28,24 +23,21 @@ final class MoveGizmo {
     private static final ColorRGBA[] COLOURS = {
         StudioStyle.rgb(0xF0455A), StudioStyle.rgb(0x8BD12F), StudioStyle.rgb(0x3D86F5)};
     private static final ColorRGBA HIGHLIGHT = StudioStyle.rgb(0xFFD23F);
-    // An arrow pointing straight across the view is this long; foreshortened ones are shorter.
     private static final float ARROW_PIXELS = 90f;
     private static final float THICKNESS = 3f;
     private static final float HEAD_PIXELS = 12f;
     private static final float HEAD_ANGLE = 0.45f;
     // Arrows shorter than this on screen point almost at the viewer and are hidden: too short to grab.
     private static final float MIN_ARROW_PIXELS = 14f;
-    // How near the pointer must be to an arrow to grab it.
     private static final float GRAB_PIXELS = 9f;
     // In front of the framing aids, behind the docks (which sit at 10).
     private static final float DEPTH = 5f;
 
     private final StudioCamera camera;
     private final Node node = new Node("Move gizmo");
-    // Per axis: the shaft and the two strokes of the arrowhead.
     private final Geometry[][] strokes = new Geometry[3][3];
     private final Material[] materials = new Material[3];
-    // Screen positions this frame: the middle, and the tip of each arrow (shown arrows only).
+    // Screen positions: the middle, then each shown arrow's tip.
     private final Vector3f middle = new Vector3f();
     private final Vector3f[] tips = {new Vector3f(), new Vector3f(), new Vector3f()};
     private final boolean[] shown = new boolean[3];
@@ -74,7 +66,6 @@ final class MoveGizmo {
         gui.attachChild(node);
     }
 
-    /** Call every frame with the selected object's middle or light's position, or null to hide the gizmo. */
     void update(Vector3f objectMiddle) {
         visible = objectMiddle != null;
         if (visible) {
@@ -107,12 +98,10 @@ final class MoveGizmo {
     private void drawArrow(int axis, float dx, float dy) {
         float angle = FastMath.atan2(dy, dx);
         stroke(strokes[axis][0], middle.x, middle.y, FastMath.sqrt(dx * dx + dy * dy), angle);
-        // The head: two short strokes going back from the tip, either side of the shaft.
         stroke(strokes[axis][1], tips[axis].x, tips[axis].y, HEAD_PIXELS, angle + FastMath.PI - HEAD_ANGLE);
         stroke(strokes[axis][2], tips[axis].x, tips[axis].y, HEAD_PIXELS, angle + FastMath.PI + HEAD_ANGLE);
     }
 
-    // A unit square stretched into a line from (x, y), {@code length} long at {@code angle}, centred on the line.
     private void stroke(Geometry stroke, float x, float y, float length, float angle) {
         float half = THICKNESS / 2f;
         stroke.setLocalScale(length, THICKNESS, 1f);
@@ -120,7 +109,6 @@ final class MoveGizmo {
         stroke.setLocalTranslation(x + half * FastMath.sin(angle), y - half * FastMath.cos(angle), DEPTH);
     }
 
-    /** The axis whose arrow is under a window point (pixels from the bottom left), or -1. */
     int axisAt(float x, float y) {
         if (!visible) {
             return -1;
@@ -140,7 +128,6 @@ final class MoveGizmo {
         return nearest;
     }
 
-    // Distance from (x, y) to the arrow's shaft, in pixels.
     private float distanceToArrow(int axis, float x, float y) {
         float ax = tips[axis].x - middle.x;
         float ay = tips[axis].y - middle.y;
@@ -150,7 +137,6 @@ final class MoveGizmo {
         return FastMath.sqrt(px * px + py * py);
     }
 
-    /** Draws {@code axis}'s arrow highlighted (under the pointer or being dragged); -1 for none. */
     void highlight(int axis) {
         if (axis == highlighted) {
             return;
@@ -161,10 +147,7 @@ final class MoveGizmo {
         }
     }
 
-    /**
-     * How far along {@code axis} (in metres from {@code origin}) the line through {@code origin} comes nearest
-     * to {@code ray}; NaN when the axis points along the ray, where any answer would jump about.
-     */
+    /** NaN when the axis points along the ray, where any answer would jump about. */
     static float along(int axis, Vector3f origin, Ray ray, Vector3f scratch) {
         Vector3f direction = AXES[axis];
         float facing = direction.dot(ray.getDirection());
@@ -176,7 +159,6 @@ final class MoveGizmo {
         return (facing * fromRay.dot(ray.getDirection()) - fromRay.dot(direction)) / denominator;
     }
 
-    /** The unit vector of an axis. */
     static Vector3f direction(int axis) {
         return AXES[axis];
     }

@@ -11,7 +11,6 @@ import java.util.function.Supplier;
 /** Moves the selected light with J/L (around), I/K (distance) and U/O (height); keys chosen to avoid the camera's. */
 public class LightKeyControls implements AnalogListener {
 
-    // How fast each key changes the light while held, per second.
     private static final float DEGREES_PER_SECOND = 60f;
     private static final float METRES_PER_SECOND = 2f;
 

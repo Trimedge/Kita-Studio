@@ -2,7 +2,7 @@ package com.kitastudio.camera;
 
 import com.jme3.math.ColorRGBA;
 
-/** Coloured lens filters and light gels, named by their classic Wratten numbers; they tint without darkening. */
+/** Coloured lens filters and light gels, named by their Wratten numbers. */
 public enum ColourFilter {
     WARM("Warm 81A", "Amber: golden-hour warmth, warmer skin", 1.00f, 0.84f, 0.66f),
     COOL("Cool 80A", "Blue: cold, moonlit or clinical", 0.66f, 0.80f, 1.00f),
@@ -12,7 +12,7 @@ public enum ColourFilter {
     GREEN("Green 11", "Green: fresh foliage, or eerie", 0.58f, 1.00f, 0.58f),
     MAGENTA("Magenta", "Pink-purple: dreamy, neon nights", 1.00f, 0.58f, 0.95f),
     TEAL("Teal", "Blue-green: the film look in shadows", 0.45f, 0.90f, 0.95f),
-    /** The user's own colour, picked on a colour wheel; each layer keeps its own (see EffectLayer). */
+    /** Colour lives on each layer (see EffectLayer). */
     CUSTOM("Custom", "Your own colour from the colour wheel", 1.00f, 1.00f, 1.00f);
 
     private final String displayName;
@@ -33,7 +33,7 @@ public enum ColourFilter {
         return description;
     }
 
-    /** The filter's colour (white for CUSTOM, whose colour belongs to each layer). Do not change it. */
+    /** White for CUSTOM. Shared instance: do not change it. */
     public ColorRGBA getColour() {
         return colour;
     }

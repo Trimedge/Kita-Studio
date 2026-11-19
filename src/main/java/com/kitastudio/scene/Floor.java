@@ -18,14 +18,13 @@ public class Floor {
 
     public Floor(AssetManager assetManager, Node scene) {
         this.scene = scene;
-        // A very flat box works as a floor; its top surface sits at height 0.
+        // Top surface sits at height 0.
         floor = new Geometry("Floor", new Box(10, 0.05f, 10));
         floor.setLocalTranslation(0, -0.05f, 0);
         Material material = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
         material.setBoolean("UseMaterialColors", true);
         material.setColor("Diffuse", ColorRGBA.LightGray);
         floor.setMaterial(material);
-        // The floor only needs to show shadows, not cast them.
         floor.setShadowMode(ShadowMode.Receive);
         scene.attachChild(floor);
     }

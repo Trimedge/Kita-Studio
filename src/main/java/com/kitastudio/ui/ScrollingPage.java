@@ -25,26 +25,22 @@ import com.simsilica.lemur.event.MouseEventControl;
 import com.simsilica.lemur.event.MouseListener;
 import com.simsilica.lemur.event.PickState;
 
-/**
- * A dock page that scrolls when it is taller than the space left for it. Lemur cannot clip, so the page is drawn
- * by its own view, cut to that space; see the wiki (Architecture, Scrolling dock pages) for the view order.
- */
+/** A dock page that scrolls; Lemur cannot clip, so it is drawn by its own view cut to the space. */
 final class ScrollingPage {
 
     private static final float BAR_WIDTH = 14f;
     private static final float BAR_GAP = 6f;
-    // Pixels per wheel click; the engine counts 120 per click, and Lemur adds up the clicks between its samples.
+    // The engine counts 120 per click, and Lemur adds up the clicks between its samples.
     private static final float WHEEL_STEP = 48f;
     private static final float WHEEL_UNITS_PER_CLICK = 120f;
     // The camera looks down at the page from this height; the page's layers sit just above z = 0.
     private static final float CAMERA_HEIGHT = 500f;
 
     private final Camera camera;
-    // The interface camera: its size is the window's.
     private final Camera screen;
     private final ViewPort view;
     private final Node root = new Node("Scrolling page");
-    // Holds the page; the strut gives it its width, since Lemur sizes a top-level panel to its contents.
+    // The strut gives the width, since Lemur sizes a top-level panel to its contents.
     private final Container holder =
             new Container(new SpringGridLayout(Axis.Y, Axis.X, FillMode.None, FillMode.Even));
     private final Container strut = new Container();
@@ -60,10 +56,8 @@ final class ScrollingPage {
 
     private Panel page;
     private float strutWidth = -1f;
-    // How far the page is scrolled down, in pixels.
     private float scroll;
     private float maxScroll = -1f;
-    // The area the page may use, in screen pixels from the bottom left; width 0 until first placed.
     private float areaX;
     private float areaY;
     private float areaWidth;
@@ -76,7 +70,6 @@ final class ScrollingPage {
         camera.lookAtDirection(new Vector3f(0, 0, -1), Vector3f.UNIT_Y);
         screen = app.getGuiViewPort().getCamera();
         view = app.getRenderManager().createPostView("Scrolling page", camera);
-        // Cleared to the dock's colour, then drawn like the interface: back to front, by depth.
         view.setClearFlags(true, true, false);
         view.setBackgroundColor(StudioStyle.CANVAS);
         view.getQueue().setGeometryComparator(Bucket.Opaque, new GuiComparator());
@@ -92,7 +85,6 @@ final class ScrollingPage {
         app.getStateManager().getState(MouseAppState.class).addCollisionRoot(root, view, PickState.PICK_LAYER_GUI);
     }
 
-    /** Shows {@code newPage} from its top. */
     void show(Panel newPage) {
         if (page != null) {
             holder.removeChild(page);
@@ -103,14 +95,10 @@ final class ScrollingPage {
         syncScrollBar();
     }
 
-    /**
-     * Call every frame with the area the page may use (screen pixels, from the bottom left), or a zero
-     * height to hide it, for example while the dock is folded.
-     */
+    /** Call every frame with the area (screen pixels from the bottom left); zero height hides it. */
     void update(float x, float y, float width, float height, float tpf) {
         if (width <= 0 || height <= 0) {
             if (holder.getParent() != null) {
-                // Nothing left to click while hidden.
                 root.detachAllChildren();
                 view.setEnabled(false);
             }
@@ -124,7 +112,6 @@ final class ScrollingPage {
             placeCamera(x, y, width, height);
         }
 
-        // The page's height comes from Lemur's layout of the last frame.
         float newMax = Math.max(0f, holder.getSize().y - height);
         if (newMax != maxScroll) {
             maxScroll = newMax;
@@ -141,7 +128,6 @@ final class ScrollingPage {
         root.updateLogicalState(tpf);
     }
 
-    /** Call after every update, just before drawing. */
     void render() {
         root.updateGeometricState();
     }
@@ -163,7 +149,6 @@ final class ScrollingPage {
         showScrollBar(maxScroll > 0f);
     }
 
-    // The bar takes room from the page only while it is shown.
     private void showScrollBar(boolean shown) {
         if (shown && scrollBar.getParent() == null) {
             root.attachChild(scrollBar);
@@ -185,7 +170,6 @@ final class ScrollingPage {
         }
     }
 
-    // Moves the bar to match the page, without treating that as the user dragging it.
     private void syncScrollBar() {
         position.setValue(position.getMaximum() - scroll);
         scrolled.update();

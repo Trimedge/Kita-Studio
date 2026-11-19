@@ -15,7 +15,7 @@ public final class SavedViews {
         return Collections.unmodifiableList(views);
     }
 
-    /** Remembers the camera as it is now; a blank name gets the next free "View N". */
+    /** A blank name gets the next free "View N". */
     public SavedView save(String name, StudioCamera camera, AspectRatio aspect) {
         SavedView view = new SavedView(cleanName(name), camera.getPosition(), camera.getRotation(),
                 camera.getFocalLength(), aspect);
@@ -23,7 +23,6 @@ public final class SavedViews {
         return view;
     }
 
-    /** Adds a view read from a scene file. */
     public void add(SavedView view) {
         views.add(view);
     }
@@ -32,10 +31,7 @@ public final class SavedViews {
         views.remove(view);
     }
 
-    /**
-     * Moves {@code view} to where the camera is now, with its lens and {@code aspect}, keeping its name and place
-     * in the list; returns the updated view, or {@code view} unchanged if it is no longer saved.
-     */
+    /** Keeps name and place; returns the updated view, or {@code view} unchanged if it is no longer saved. */
     public SavedView update(SavedView view, StudioCamera camera, AspectRatio aspect) {
         int index = views.indexOf(view);
         if (index < 0) {
@@ -61,7 +57,6 @@ public final class SavedViews {
         return renamed;
     }
 
-    /** The saved view called {@code name}, or null. */
     public SavedView find(String name) {
         for (SavedView view : views) {
             if (view.getName().equals(name)) {
@@ -75,13 +70,13 @@ public final class SavedViews {
         views.clear();
     }
 
-    /** Puts the camera back where {@code view} had it, with its lens. The crop shape is set by the caller. */
+    /** The crop shape is set by the caller. */
     public void moveCamera(SavedView view, StudioCamera camera) {
         camera.setPose(view.getPosition(), view.getRotation());
         camera.setFocalLength(view.getFocalLength());
     }
 
-    /** The name a new view gets when the user does not type one: "View 1", "View 2" and so on, never repeated. */
+    /** "View 1", "View 2" and so on, never repeated. */
     public String nextName() {
         int number = views.size() + 1;
         while (hasName("View " + number)) {

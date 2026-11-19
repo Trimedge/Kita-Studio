@@ -24,16 +24,16 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Everything done to the picture after the 3D scene is drawn: shadows, exposure, white balance, tone, smoothing, effects. */
+/** Everything done to the picture after the 3D scene is drawn. */
 public class PostProcessing implements ShadowHost {
 
     public static final float DEFAULT_WHITE_BALANCE = 5500f;
     public static final float DEFAULT_STRENGTH = 0.5f;
-    // The mode number for colour filters in MatDefs/Effects/Effect.frag.
+    // Matches the mode in MatDefs/Effects/Effect.frag.
     private static final int COLOUR_FILTER_MODE = 10;
 
     private final AssetManager assetManager;
-    // Replaced by a fresh one whenever the view changes (see changeView).
+    // Replaced on every view change (see changeView).
     private FilterPostProcessor processor;
     private final RenderManager renderManager;
     private final ViewPort viewPort;
@@ -41,17 +41,15 @@ public class PostProcessing implements ShadowHost {
     private final List<EffectLayer> layers = new ArrayList<>();
     private final ShaderEffectFilter grade = new ShaderEffectFilter("Exposure, white balance and tone", 0);
     private final FXAAFilter antiAliasing = new FXAAFilter();
-    // Depth of field; StudioCamera sets its lens.
     private final LensBlurFilter lensBlur = new LensBlurFilter();
     private boolean antiAliasingOn = true;
     private float exposure;
     private float whiteBalance = DEFAULT_WHITE_BALANCE;
-    // Indexed by ToneControl.ordinal(), each from -100 to +100.
+    // Indexed by ToneControl.ordinal().
     private final float[] tone = new float[ToneControl.values().length];
-    // Reused when white balance changes.
     private final ColorRGBA neutral = new ColorRGBA();
     private final ColorRGBA lightColour = new ColorRGBA();
-    // Where lens flare layers find the lights that shine into the lens; set once the lights exist.
+    // Set once the lights exist.
     private Lights flareLights;
 
     public PostProcessing(AssetManager assetManager, RenderManager renderManager, ViewPort viewPort) {
@@ -62,8 +60,6 @@ public class PostProcessing implements ShadowHost {
         viewPort.addProcessor(processor);
         rebuild();
     }
-
-    // Called by the lights part through ShadowHost.
 
     @Override
     public void addShadow(AbstractShadowFilter<?> shadow) {
@@ -77,7 +73,7 @@ public class PostProcessing implements ShadowHost {
         rebuild();
     }
 
-    /** The lights lens flare layers flare from; the lights are made after the picture processing. */
+    /** The lights are made after the picture processing, hence a setter. */
     public void setFlareLights(Lights lights) {
         flareLights = lights;
     }
@@ -86,7 +82,7 @@ public class PostProcessing implements ShadowHost {
         return exposure;
     }
 
-    /** Exposure compensation in stops (EV): +1 is twice as bright, -1 half as bright. */
+    /** In stops (EV). */
     public void setExposure(float stops) {
         exposure = stops;
         updateGrade();
@@ -96,7 +92,7 @@ public class PostProcessing implements ShadowHost {
         return whiteBalance;
     }
 
-    /** White balance in Kelvin: light of this colour comes out white; lower is cooler, higher warmer. */
+    /** In Kelvin; lower is cooler. */
     public void setWhiteBalance(float kelvin) {
         whiteBalance = kelvin;
         updateGrade();
@@ -106,7 +102,6 @@ public class PostProcessing implements ShadowHost {
         return tone[control.ordinal()];
     }
 
-    /** Sets one tone slider, from -100 to +100 (0 changes nothing); see MatDefs/Effects/Effect.frag. */
     public void setTone(ToneControl control, float value) {
         tone[control.ordinal()] = FastMath.clamp(value, ToneControl.MIN, ToneControl.MAX);
         grade.setTone(tone[ToneControl.CONTRAST.ordinal()] / 100f, tone[ToneControl.HIGHLIGHTS.ordinal()] / 100f,
@@ -114,12 +109,11 @@ public class PostProcessing implements ShadowHost {
                 tone[ToneControl.BLACKS.ordinal()] / 100f);
     }
 
-    /** The layers, bottom first: the first is applied first, the last ends up on top. */
+    /** Bottom first. */
     public List<EffectLayer> getLayers() {
         return Collections.unmodifiableList(layers);
     }
 
-    /** Puts a new layer with {@code effect} on top of the stack. */
     public EffectLayer addEffect(Effect effect) {
         Filter filter = effect.getShaderMode() >= 0
                 ? new ShaderEffectFilter(effect.getDisplayName(), effect.getShaderMode())
@@ -127,7 +121,6 @@ public class PostProcessing implements ShadowHost {
         return addLayer(new EffectLayer(effect, null, DEFAULT_STRENGTH, filter));
     }
 
-    /** Puts a new colour filter layer on top of the stack. */
     public EffectLayer addColourFilter(ColourFilter colourFilter) {
         Filter filter = new ShaderEffectFilter("Colour filter", COLOUR_FILTER_MODE);
         return addLayer(new EffectLayer(null, colourFilter, DEFAULT_STRENGTH, filter));
@@ -143,7 +136,7 @@ public class PostProcessing implements ShadowHost {
         rebuild();
     }
 
-    /** Moves a layer to {@code index} in the stack (0 is the bottom). */
+    /** 0 is the bottom. */
     public void moveLayer(EffectLayer layer, int index) {
         if (layers.remove(layer)) {
             layers.add(Math.max(0, Math.min(layers.size(), index)), layer);
@@ -156,13 +149,11 @@ public class PostProcessing implements ShadowHost {
         rebuild();
     }
 
-    /** How strongly a layer is applied, from 0 to 1. */
     public void setStrength(EffectLayer layer, float strength) {
         layer.setStrength(FastMath.clamp(strength, 0f, 1f));
         applySettings(layer);
     }
 
-    /** Sets one of a layer's settings besides Strength (see {@link Effect#getSettings()}), kept within its range. */
     public void setSetting(EffectLayer layer, int index, float value) {
         if (index < 0 || index >= layer.getSettingCount()) {
             return;
@@ -172,7 +163,7 @@ public class PostProcessing implements ShadowHost {
         applySettings(layer);
     }
 
-    /** Switching to CUSTOM starts from the preset's colour, so the wheel opens on what the user was seeing. */
+    /** Switching to CUSTOM starts from the preset's colour, so the wheel opens on what the user saw. */
     public void setColourFilter(EffectLayer layer, ColourFilter colourFilter) {
         if (layer.isColourFilter()) {
             if (colourFilter == ColourFilter.CUSTOM && layer.getColourFilter() != ColourFilter.CUSTOM) {
@@ -183,7 +174,7 @@ public class PostProcessing implements ShadowHost {
         }
     }
 
-    /** Sets the colour of a CUSTOM colour filter layer; cheap enough to call on every drag of the wheel. */
+    /** Cheap enough to call on every drag of the wheel. */
     public void setCustomColour(EffectLayer layer, ColorRGBA colour) {
         if (layer.getColourFilter() == ColourFilter.CUSTOM) {
             layer.setCustomColour(colour);
@@ -198,7 +189,7 @@ public class PostProcessing implements ShadowHost {
         return layer;
     }
 
-    /** Runs {@code applyViewArea} and swaps in a fresh processor, which the engine needs; set the focal length again after. */
+    /** The engine needs a fresh processor after a view change; set the focal length again after. */
     public void changeView(Runnable applyViewArea) {
         List<SceneProcessor> fromHere = new ArrayList<>();
         boolean found = false;
@@ -222,7 +213,6 @@ public class PostProcessing implements ShadowHost {
         processor.initialize(renderManager, viewPort);
     }
 
-    /** Edge smoothing, set from the quality setting. */
     public void setAntiAliasing(boolean on) {
         if (antiAliasingOn != on) {
             antiAliasingOn = on;
@@ -230,12 +220,10 @@ public class PostProcessing implements ShadowHost {
         }
     }
 
-    /** How many points the depth-of-field blur averages per pixel, set from the quality setting. */
     public void setBlurSamples(int samples) {
         lensBlur.setSamples(samples);
     }
 
-    // Called by StudioCamera whenever the lens or focus changes.
     void setLens(float focalLength, float aperture, float focusDistance) {
         lensBlur.setLens(focalLength, aperture, focusDistance);
     }
@@ -245,7 +233,7 @@ public class PostProcessing implements ShadowHost {
         for (AbstractShadowFilter<?> shadow : shadows) {
             processor.addFilter(shadow);
         }
-        // The lens blurs the light before the sensor records it, so before every effect and the colour grade.
+        // The lens blurs before the sensor records, so before every effect and the grade.
         processor.addFilter(lensBlur);
         boolean gradeAdded = false;
         boolean smoothingAdded = false;
@@ -253,12 +241,10 @@ public class PostProcessing implements ShadowHost {
             if (!layer.isVisible()) {
                 continue;
             }
-            // Exposure and white balance go before the colour looks and before edge smoothing.
             if (!gradeAdded && (layer.isColourLook() || layer.isFinishing())) {
                 processor.addFilter(grade);
                 gradeAdded = true;
             }
-            // Edge smoothing goes before layers that make their own pixel patterns.
             if (!smoothingAdded && layer.isFinishing()) {
                 addSmoothing();
                 smoothingAdded = true;
@@ -293,8 +279,7 @@ public class PostProcessing implements ShadowHost {
         };
     }
 
-    // Turns the layer's 0..1 strength, its settings (in the units they are shown in) and colour into the values
-    // its filter understands. Each setting's default gives the look the effect had before it had settings.
+    // Each setting's default gives the look the effect had before it had settings.
     private void applySettings(EffectLayer layer) {
         float s = layer.getStrength();
         Filter filter = layer.filter;
@@ -321,7 +306,6 @@ public class PostProcessing implements ShadowHost {
             case BLOOM -> {
                 BloomFilter bloom = (BloomFilter) filter;
                 bloom.setBloomIntensity(0.5f + s * 3f);
-                // Lower cut-off: more of the picture counts as "bright" and glows.
                 bloom.setExposureCutOff(0.6f - s * 0.4f);
                 bloom.setBlurScale(layer.getSetting(0));
             }
@@ -356,33 +340,27 @@ public class PostProcessing implements ShadowHost {
         }
     }
 
-    // The one number Effect.frag's modes take besides strength (its Param), from the effect's first setting.
     private static float shaderParam(EffectLayer layer) {
         if (layer.getSettingCount() == 0) {
             return 0f;
         }
         float value = layer.getSetting(0);
         return switch (layer.getEffect()) {
-            // How fast the fringes grow towards the edges: 1 evenly (as before), up to 3 only near the corners.
+            // 1 evenly, up to 3 only near the corners.
             case CHROMATIC -> 1f + 2f * value / 100f;
-            // Shares from 0 to 1, or -1 to 1 for the black and white filter.
             case VIGNETTE, SEPIA, BLACK_AND_WHITE -> value / 100f;
             case HALFTONE -> value * FastMath.DEG_TO_RAD;
-            // Already in pixels: grain, dither dots and scanline spacing.
             default -> value;
         };
     }
 
-    // A filter multiplies each colour channel by its own colour. Dividing by the colour's brightness
-    // gives back the light a real filter would hold back, so only the tint changes.
+    // Dividing by brightness keeps the light a real filter would let through, so only the tint changes.
     private static void applyColour(ColorRGBA colour, ShaderEffectFilter filter) {
         float level = Math.max(0.01f, 0.2126f * colour.r + 0.7152f * colour.g + 0.0722f * colour.b);
         filter.setColorScale(colour.r / level, colour.g / level, colour.b / level);
     }
 
-    // Exposure scales all colours by 2 to the power of the stops. White balance divides by the colour of
-    // the light it is set for, so that light comes out neutral; the result is scaled back to the same
-    // overall brightness, so white balance only changes the tint.
+    // Exposure is 2^stops; white balance is rescaled to the same brightness so it only changes the tint.
     private void updateGrade() {
         float brightness = PhotoUnits.stopsToMultiplier(exposure);
         PhotoUnits.kelvinToColor(DEFAULT_WHITE_BALANCE, neutral);

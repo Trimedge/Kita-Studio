@@ -30,7 +30,6 @@ final class ColourWheel {
 
     private static final float SIZE = 150f;
     private static final float MARKER = 16f;
-    // Drawn at twice the size shown, so the edge stays smooth.
     private static final int PIXELS = (int) SIZE * 2;
     private static Texture2D wheelTexture;
     private static Texture2D markerTexture;
@@ -57,7 +56,7 @@ final class ColourWheel {
         GuiGlobals.getInstance().getPopupState().showPopup(popover);
     }
 
-    /** {@code onPick} gets the same object on every click and drag step: copy it, don't keep it. */
+    /** {@code onPick} gets the same reused object every time: copy it, don't keep it. */
     ColourWheel(Container parent, ColorRGBA start, Consumer<ColorRGBA> onPick) {
         this.onPick = onPick;
         Container column = parent.addChild(new Container());
@@ -69,12 +68,11 @@ final class ColourWheel {
         wheel.setPreferredSize(new Vector3f(SIZE, SIZE, 0));
         CursorEventControl.addListenersToSpatial(wheel, new WheelListener());
 
-        // The ring sits on top of the wheel; it is attached directly, so the wheel's layout leaves it be.
         marker = new Label("");
         marker.setInsets(new Insets3f(0, 0, 0, 0));
         marker.setIcon(new IconComponent(markerTexture(), new Vector2f(0.5f, 0.5f), 0f, 0f, 0.01f, false));
         marker.setPreferredSize(new Vector3f(MARKER, MARKER, 0));
-        // No layout holds the ring, and Lemur only sizes panels a layout holds, so size it directly.
+        // Lemur only sizes panels a layout holds.
         marker.setSize(new Vector3f(MARKER, MARKER, 0));
         wheel.attachChild(marker);
 
@@ -89,7 +87,6 @@ final class ColourWheel {
     private void pickAt(float screenX, float screenY) {
         Vector3f corner = wheel.getWorldTranslation();
         float radius = SIZE / 2f;
-        // From the wheel's centre, with up as positive (screen y already counts upwards).
         float dx = screenX - corner.x - radius;
         float dy = screenY - (corner.y - radius);
         float hue = FastMath.atan2(dy, dx) / FastMath.TWO_PI;
@@ -118,7 +115,6 @@ final class ColourWheel {
         return Math.round(FastMath.clamp(value, 0f, 1f) * 255f);
     }
 
-    // Press to pick, keep holding and move to drag; Lemur keeps sending moves while the button is held.
     private final class WheelListener extends DefaultCursorListener {
 
         @Override
@@ -151,7 +147,6 @@ final class ColourWheel {
                     float dx = px + 0.5f - radius;
                     float dy = radius - (py + 0.5f);
                     float distance = FastMath.sqrt(dx * dx + dy * dy);
-                    // Fade out over the last pixel, for a smooth round edge.
                     float alpha = FastMath.clamp(radius - distance, 0f, 1f);
                     if (alpha <= 0f) {
                         continue;
@@ -166,7 +161,6 @@ final class ColourWheel {
         return wheelTexture;
     }
 
-    // A white ring with a dark edge, visible on every colour of the wheel.
     private static Texture2D markerTexture() {
         if (markerTexture == null) {
             int size = (int) MARKER * 2;

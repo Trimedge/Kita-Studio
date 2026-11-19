@@ -3,10 +3,7 @@ package com.kitastudio.ui;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-/**
- * Undo and redo as a list of scene snapshots (scene.json text without the camera's position).
- * See docs/wiki/architecture.md, "Undo and redo".
- */
+/** Undo and redo as a list of scene snapshots (scene.json text without the camera's position). */
 final class UndoHistory {
 
     // Enough for a working session; each step is a few kilobytes of text.
@@ -16,7 +13,6 @@ final class UndoHistory {
     private final Deque<String> redoSteps = new ArrayDeque<>();
     private String current;
 
-    /** Starts over from {@code state}, for example after opening a scene. */
     void reset(String state) {
         undoSteps.clear();
         redoSteps.clear();
@@ -36,7 +32,6 @@ final class UndoHistory {
         current = state;
     }
 
-    /** The state to go back to, or null if there is none. */
     String undo() {
         if (undoSteps.isEmpty()) {
             return null;
@@ -46,7 +41,6 @@ final class UndoHistory {
         return current;
     }
 
-    /** The state to go forward to, or null if there is none. */
     String redo() {
         if (redoSteps.isEmpty()) {
             return null;

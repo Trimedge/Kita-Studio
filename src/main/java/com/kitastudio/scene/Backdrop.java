@@ -28,9 +28,7 @@ public class Backdrop {
     private final Geometry screen;
     private final Material material;
     private final List<BackdropImage> imported = new ArrayList<>();
-    // Premade pictures are loaded the first time they are shown, then kept.
     private final Map<PremadeBackdrop, Texture2D> premadeTextures = new EnumMap<>(PremadeBackdrop.class);
-    // Reused when the view changes size.
     private final Vector4f crop = new Vector4f(1, 1, 0, 0);
 
     private Texture2D shownTexture;
@@ -45,9 +43,8 @@ public class Backdrop {
         material = new Material(assetManager, "MatDefs/Backdrop.j3md");
         screen = new Geometry("Backdrop", new Quad(2, 2));
         screen.setMaterial(material);
-        // The sky layer is drawn behind everything else.
         screen.setQueueBucket(Bucket.Sky);
-        // The shader puts it in front of the camera wherever the camera looks, so never skip drawing it.
+        // The shader places it in front of the camera, so culling would wrongly hide it.
         screen.setCullHint(CullHint.Never);
         screen.setShadowMode(ShadowMode.Off);
     }
@@ -58,7 +55,6 @@ public class Backdrop {
         shownPremade = premade;
     }
 
-    /** Adds a picture read from {@code file} to the library and shows it. */
     public BackdropImage add(File file, Image image) {
         BackdropImage added = new BackdropImage(file.getName(), file, new Texture2D(image));
         imported.add(added);
@@ -71,7 +67,6 @@ public class Backdrop {
         shownImported = image;
     }
 
-    /** Shows no picture: plain studio black. */
     public void showNone() {
         screen.removeFromParent();
         shownTexture = null;
@@ -79,7 +74,7 @@ public class Backdrop {
         shownImported = null;
     }
 
-    /** Takes an imported picture out of the library; if it was showing, the backdrop goes back to black. */
+    /** If the removed picture was showing, the backdrop goes back to black. */
     public void remove(BackdropImage image) {
         imported.remove(image);
         if (image == shownImported) {
@@ -87,7 +82,6 @@ public class Backdrop {
         }
     }
 
-    /** The pictures the user imported, in the order they were added. */
     public List<BackdropImage> getImported() {
         return Collections.unmodifiableList(imported);
     }
@@ -104,26 +98,20 @@ public class Backdrop {
         return shownTexture == null;
     }
 
-    /** The premade backdrop showing now, or null. */
     public PremadeBackdrop getShownPremade() {
         return shownPremade;
     }
 
-    /** The imported picture showing now, or null. */
     public BackdropImage getShownImported() {
         return shownImported;
     }
 
-    /** Forgets every imported picture and shows none, for example before opening a saved scene. */
     public void clear() {
         imported.clear();
         showNone();
     }
 
-    /**
-     * Crops the picture so it covers the 3D view without stretching, like "cover" on a phone wallpaper.
-     * Call again whenever the view changes shape (docks opened or closed, window resized).
-     */
+    /** Crops the picture to cover the view without stretching; call again whenever the view changes shape. */
     public void fitView() {
         if (shownTexture == null) {
             return;
@@ -137,11 +125,9 @@ public class Backdrop {
         float viewShape = viewWidth / viewHeight;
         float pictureShape = (float) image.getWidth() / image.getHeight();
         if (pictureShape > viewShape) {
-            // The picture is wider than the view: show its middle part, full height.
             float part = viewShape / pictureShape;
             crop.set(part, 1f, (1f - part) / 2f, 0f);
         } else {
-            // The picture is taller than the view: show its middle part, full width.
             float part = pictureShape / viewShape;
             crop.set(1f, part, 0f, (1f - part) / 2f);
         }

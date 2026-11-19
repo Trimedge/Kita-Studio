@@ -12,26 +12,20 @@ import com.jme3.renderer.ViewPort;
 import com.jme3.shader.VarType;
 import com.kitastudio.lights.Lights;
 
-/**
- * Lens flare from the studio lights that shine into the lens: a glow and streak on each light in the picture, and
- * ghosts mirrored through the middle (see MatDefs/Effects/LensFlare.frag). Lights a little outside the frame
- * still flare, fading with distance, as on a real lens.
- */
+/** Lens flare from studio lights shining into the lens (see MatDefs/Effects/LensFlare.frag). */
 class LensFlareFilter extends Filter {
 
-    // The most lights that flare at once; the shader's arrays have this many entries.
+    // Must match the shader's array size.
     private static final int MAX_SOURCES = 8;
-    // How far outside the picture (as a share of its height) a light still flares, fading to nothing.
+    // In picture heights.
     private static final float OUTSIDE_REACH = 0.6f;
 
     private final Lights lights;
     private float strength = 0.5f;
-    // Multipliers for the ghosts and the streak, 1 for the standard look.
     private float ghosts = 1f;
     private float streak = 1f;
     private Material material;
     private Camera camera;
-    // Reused every frame (AGENTS.md rule 3).
     private final Vector3f[] positions = new Vector3f[MAX_SOURCES];
     private final ColorRGBA[] colours = new ColorRGBA[MAX_SOURCES];
     private final Vector4f[] sources = new Vector4f[MAX_SOURCES];
@@ -71,7 +65,6 @@ class LensFlareFilter extends Filter {
         }
     }
 
-    // Called by the engine when the filter is added and whenever the picture changes size.
     @Override
     protected void initFilter(AssetManager assetManager, RenderManager renderManager, ViewPort viewPort,
                               int width, int height) {
@@ -84,7 +77,6 @@ class LensFlareFilter extends Filter {
         preFrame(0f);
     }
 
-    // Every frame, because the camera and the lights can move.
     @Override
     protected void preFrame(float tpf) {
         if (material == null) {
@@ -96,14 +88,13 @@ class LensFlareFilter extends Filter {
         float aspect = viewWidth * camera.getWidth() / (viewHeight * camera.getHeight());
         int count = 0;
         for (int i = 0; i < found; i++) {
-            // Behind the lens a light cannot shine into it.
             if (positions[i].subtract(camera.getLocation(), ahead).dot(camera.getDirection()) <= 0f) {
                 continue;
             }
             camera.getScreenCoordinates(positions[i], screen);
             float x = (screen.x / camera.getWidth() - camera.getViewPortLeft()) / viewWidth;
             float y = (screen.y / camera.getHeight() - camera.getViewPortBottom()) / viewHeight;
-            // How far outside the picture, measured in picture heights.
+            // In picture heights.
             float outX = Math.max(0f, Math.max(-x, x - 1f)) * aspect;
             float outY = Math.max(0f, Math.max(-y, y - 1f));
             float show = 1f - (float) Math.sqrt(outX * outX + outY * outY) / OUTSIDE_REACH;

@@ -8,33 +8,26 @@ import java.io.File;
 public class Prop {
 
     public enum Kind {
-        /** A 3D model: built in, or imported from a glTF, GLB or OBJ file. */
         MODEL,
-        /** Letters with depth, like a sign. */
         TEXT,
-        /** A picture standing as a thin card, its see-through parts cut away. */
         CUTOUT
     }
 
     private final Kind kind;
     private String name;
-    // Where it came from, so a saved scene can make it again: a built-in model, or a model or picture file.
+    // Kept so a saved scene can make it again.
     private final BuiltInModel builtIn;
     private final File file;
-    // Text props only: the words and their colour.
     private String text;
     private final ColorRGBA colour = new ColorRGBA(ColorRGBA.White);
     private float x;
-    // Metres above the floor; 0 stands it on the floor.
     private float y;
     private float z;
     private float turn;
     private float size;
-    // Locked objects cannot be clicked or moved in the 3D view; the inspector still edits them.
     private boolean locked;
 
-    // The engine object stays inside the scene package. The shape hangs inside this holder,
-    // already scaled to 1 metre and stood on the floor, so the holder alone sets place, turn and size.
+    // The shape inside is already scaled to 1 metre and stood on the floor, so the holder alone sets placement.
     final Node holder;
 
     Prop(Kind kind, String name, Node holder, BuiltInModel builtIn, File file) {
@@ -53,52 +46,45 @@ public class Prop {
         return name;
     }
 
-    /** The built-in model this is, or null. */
     public BuiltInModel getBuiltIn() {
         return builtIn;
     }
 
-    /** The model or picture file it was made from, or null for built-in models and text. */
     public File getFile() {
         return file;
     }
 
-    /** The words of a text prop, or null for other kinds. */
     public String getText() {
         return text;
     }
 
-    /** The colour of a text prop's letters. Do not change it; use {@link Props#setColour}. */
+    /** Do not change it; use {@link Props#setColour}. */
     public ColorRGBA getColour() {
         return colour;
     }
 
-    /** Metres to the right of the set's centre (negative is left), as seen from the starting camera. */
+    /** Metres right of the set's centre, as seen from the starting camera. */
     public float getX() {
         return x;
     }
 
-    /** Metres above the floor; 0 stands it on the floor. */
     public float getY() {
         return y;
     }
 
-    /** Metres towards the camera from the set's centre (negative is further back). */
+    /** Metres towards the camera from the set's centre. */
     public float getZ() {
         return z;
     }
 
-    /** Degrees turned around its upright axis. */
     public float getTurn() {
         return turn;
     }
 
-    /** Length of its largest side in metres. */
     public float getSize() {
         return size;
     }
 
-    /** Whether the object is locked: it ignores clicks and drags in the 3D view. */
     public boolean isLocked() {
         return locked;
     }

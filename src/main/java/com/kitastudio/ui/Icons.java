@@ -24,7 +24,6 @@ import java.util.Properties;
 /** Lucide font letters drawn once in white, sharp at screen size, then tinted per use as Lemur icons. */
 final class Icons {
 
-    /** How big icons appear on screen, in pixels. */
     static final float SIZE = 16f;
     // Drawn at twice the screen size and shown at half scale, so edges stay crisp.
     private static final int DRAWN_SIZE = 40;
@@ -37,12 +36,10 @@ final class Icons {
     private Icons() {
     }
 
-    /** An icon ready to put on a Lemur label or button with {@code setIcon}, tinted {@code colour}. */
     static IconComponent component(Icon icon, ColorRGBA colour) {
         IconComponent component = new IconComponent(texture(icon), new Vector2f(SCALE, SCALE), 0f, 0f, 0.01f, false);
         component.setColor(colour);
         component.setHAlignment(HAlignment.Left);
-        // Space between the icon and any text after it.
         component.setMargin(4f, 0f);
         return component;
     }

@@ -25,24 +25,20 @@ public class Props {
     public static final float DEFAULT_SIZE = 1.8f;
     // Words are wide, so text starts a little smaller than models.
     public static final float DEFAULT_TEXT_SIZE = 1.4f;
-    /** The colour new text starts in: a soft white. Do not change it. */
+    /** Do not change it. */
     public static final ColorRGBA DEFAULT_TEXT_COLOUR = new ColorRGBA(0.95f, 0.95f, 0.95f, 1f);
-    // The longest text shown in a prop's name; the rest is cut short with "...".
     private static final int NAME_LENGTH = 18;
     public static final float MIN_SIZE = 0.1f;
     public static final float MAX_SIZE = 4f;
     public static final float MAX_OFFSET = 5f;
-    // The highest an object can be lifted above the floor, in metres.
     public static final float MAX_HEIGHT = 5f;
-    // New props are placed side by side this far apart, so they do not appear inside each other.
+    // So new props do not appear inside each other.
     private static final float SPACING = 1.6f;
 
     private final AssetManager assetManager;
     private final Node scene;
     private final List<Prop> props = new ArrayList<>();
-    // Reused when a prop turns, so dragging the slider creates no new objects.
     private final Quaternion rotation = new Quaternion();
-    // Reused by pick(), which runs on every click in the 3D view.
     private final CollisionResults hits = new CollisionResults();
     private float pickDistance;
 
@@ -51,16 +47,11 @@ public class Props {
         this.scene = scene;
     }
 
-    /** Adds a model from the built-in set. Files in src/main/resources are on the classpath. */
     public Prop add(BuiltInModel model) {
         return place(Prop.Kind.MODEL, model.getDisplayName(), assetManager.loadModel(model.getAssetPath()),
                 model, null, DEFAULT_SIZE);
     }
 
-    /**
-     * Adds a model from the user's disk: glTF (.gltf, .glb) or OBJ (.obj).
-     * Textures next to the file are found too, because the loader looks them up relative to it.
-     */
     public Prop importFile(File file) throws IOException {
         Spatial model = ModelFiles.load(assetManager, file);
         if (largestSide(measure(model)) <= 0f) {
@@ -79,13 +70,12 @@ public class Props {
         return prop;
     }
 
-    /** Adds {@code picture} (read from {@code file}) as a cutout card standing in the scene. */
     public Prop addCutout(File file, Image picture) {
         return place(Prop.Kind.CUTOUT, nameWithoutExtension(file), CutoutShape.build(assetManager, picture),
                 null, file, DEFAULT_SIZE);
     }
 
-    /** Changes the words of a text prop; it keeps its place, turn and size. Blank text is ignored. */
+    /** Blank text is ignored. */
     public void setText(Prop prop, String text) {
         if (prop.getKind() != Prop.Kind.TEXT || text.isBlank() || text.equals(prop.getText())) {
             return;
@@ -101,7 +91,7 @@ public class Props {
 
     public void setColour(Prop prop, ColorRGBA colour) {
         if (prop.getKind() == Prop.Kind.TEXT) {
-            // The prop keeps its own copy; the letters' materials share it, so they change with it.
+            // The letters' materials share the prop's colour object, so they change with it.
             prop.setColour(colour);
             TextShape.setColour((Node) prop.holder.getChild(0), prop.getColour());
         }
@@ -112,19 +102,17 @@ public class Props {
         props.remove(prop);
     }
 
-    /** Takes every prop out of the shot, for example before opening a saved scene. */
     public void clear() {
         for (Prop prop : new ArrayList<>(props)) {
             remove(prop);
         }
     }
 
-    /** The props in the shot, in list order: the order they were added, unless the user rearranged them. */
+    /** In list order: the order added, unless the user rearranged them. */
     public List<Prop> getAll() {
         return Collections.unmodifiableList(props);
     }
 
-    /** Moves a prop up (negative {@code steps}) or down the list, stopping at either end. */
     public void move(Prop prop, int steps) {
         int from = props.indexOf(prop);
         int to = Math.max(0, Math.min(props.size() - 1, from + steps));
@@ -134,7 +122,6 @@ public class Props {
         }
     }
 
-    /** The prop nearest the camera along {@code ray} (a line from the camera through the mouse), or null. */
     public Prop pick(Ray ray) {
         Prop nearest = null;
         pickDistance = Float.MAX_VALUE;
@@ -153,25 +140,20 @@ public class Props {
         return nearest;
     }
 
-    /** Locks or unlocks an object: a locked one ignores clicks and drags in the 3D view. */
     public void setLocked(Prop prop, boolean locked) {
         prop.setLocked(locked);
     }
 
-    /** How far along the ray the last {@link #pick} found its prop, so it can be compared with lights. */
+    /** Distance of the last {@link #pick}, so it can be compared with lights. */
     public float getPickDistance() {
         return pickDistance;
     }
 
-    /** The middle of the prop's shape in the scene, written into {@code store}; for focusing the camera on it. */
     public Vector3f centreOf(Prop prop, Vector3f store) {
         return store.set(prop.holder.getWorldBound().getCenter());
     }
 
-    /**
-     * Where {@code ray} meets the level plane {@code height} metres above the floor, written into {@code store}.
-     * Returns false when the ray never reaches it (pointing level, or away from it).
-     */
+    /** Where {@code ray} meets the level plane at {@code height}; false when it never reaches it. */
     public boolean pointAtHeight(Ray ray, float height, Vector3f store) {
         Vector3f origin = ray.getOrigin();
         Vector3f direction = ray.getDirection();
@@ -186,10 +168,7 @@ public class Props {
         return true;
     }
 
-    /**
-     * Moves, turns and sizes a prop. {@code x} and {@code z} are metres from the set's centre, {@code y} metres
-     * above the floor, {@code turn} is degrees, {@code size} is its largest side in metres.
-     */
+    /** {@code x}/{@code z} are metres from the set's centre, {@code size} the largest side in metres. */
     public void setPlacement(Prop prop, float x, float y, float z, float turn, float size) {
         prop.setPlacement(
                 FastMath.clamp(x, -MAX_OFFSET, MAX_OFFSET),
@@ -206,7 +185,6 @@ public class Props {
     private Prop place(Prop.Kind kind, String baseName, Spatial model, BuiltInModel builtIn, File file,
                        float size) {
         fitToOneMetre(model);
-        // The prop throws a shadow on the floor and on other props, and receives theirs.
         model.setShadowMode(ShadowMode.CastAndReceive);
         Node holder = new Node(baseName);
         holder.attachChild(model);
@@ -218,18 +196,14 @@ public class Props {
         return prop;
     }
 
-    // A text prop is listed by its words, cut short if long.
     private static String textName(String text) {
         String line = text.strip().replaceAll("\\s+", " ");
         return line.length() > NAME_LENGTH ? line.substring(0, NAME_LENGTH - 1) + "\u2026" : line;
     }
 
-    // Scales the model so its largest side is 1, then moves it so it is centred and its lowest point
-    // touches the floor.
     private static void fitToOneMetre(Spatial model) {
         float largestSide = largestSide(measure(model));
         if (largestSide <= 0f) {
-            // A model with no size at all: there is nothing sensible to scale.
             return;
         }
         model.setLocalScale(model.getLocalScale().divide(largestSide));
@@ -244,7 +218,6 @@ public class Props {
         return 2f * Math.max(box.getXExtent(), Math.max(box.getYExtent(), box.getZExtent()));
     }
 
-    // The bounding box is the smallest box around the whole model, in world units.
     private static BoundingBox measure(Spatial model) {
         model.updateGeometricState();
         BoundingVolume bound = model.getWorldBound();
@@ -259,7 +232,6 @@ public class Props {
         return box;
     }
 
-    // The first prop stands in the centre; the next ones go right, left, further right, further left...
     private float nextFreeX() {
         int index = props.size() - 1;
         if (index == 0) {
@@ -270,7 +242,6 @@ public class Props {
         return FastMath.clamp(side * step * SPACING, -MAX_OFFSET, MAX_OFFSET);
     }
 
-    // "Apple", then "Apple 2", "Apple 3"... so the list never shows two identical names.
     private String uniqueName(String baseName) {
         int copies = 0;
         for (Prop prop : props) {

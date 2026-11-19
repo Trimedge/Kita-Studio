@@ -21,7 +21,6 @@ public enum PictureFormat {
         return displayName;
     }
 
-    /** The extension new files get, without the dot. */
     public String getExtension() {
         return extensions[0];
     }
@@ -30,10 +29,7 @@ public enum PictureFormat {
         return extensions.clone();
     }
 
-    /**
-     * {@code chosen} with this format's extension: kept if it already has one of ours (so shoot.JPEG stays),
-     * swapped if it has another format's (shoot.png becomes shoot.jpg), otherwise added.
-     */
+    /** Keeps one of our extensions (shoot.JPEG stays), swaps another format's, otherwise adds it. */
     public File withExtension(File chosen) {
         String name = chosen.getName();
         if (endsWithAny(name, extensions)) {
@@ -50,10 +46,7 @@ public enum PictureFormat {
         return new File(chosen.getParentFile(), name + "." + getExtension());
     }
 
-    /**
-     * The file for one saved view in a batch export: "stem - view name.ext", with " (2)", " (3)" … added when
-     * {@code taken} (lower-case names already used in this batch) has it. The new name is added to {@code taken}.
-     */
+    /** "stem - view name.ext", with " (2)"… if {@code taken} (lower-case) has it; adds the result to {@code taken}. */
     public File fileForView(File chosen, String viewName, Set<String> taken) {
         File named = withExtension(chosen);
         String name = named.getName();
@@ -67,7 +60,7 @@ public enum PictureFormat {
             clean = "View";
         }
         String candidate = stem + " - " + clean;
-        // Compared in lower case: Windows and macOS treat file names that differ only in case as the same.
+        // Lower case: Windows and macOS file names are case-insensitive.
         for (int n = 2; taken.contains(candidate.toLowerCase(Locale.ROOT)); n++) {
             candidate = stem + " - " + clean + " (" + n + ")";
         }

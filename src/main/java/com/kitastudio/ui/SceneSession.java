@@ -27,10 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Turns the studio into a {@link SceneData} for saving, and sets the studio up from one after opening.
- * It only uses the parts' own methods, like the rest of the interface (AGENTS.md rule 1).
- */
+/** Converts between the studio and {@link SceneData}, using only the parts' own methods (AGENTS.md rule 1). */
 final class SceneSession {
 
     private SceneSession() {
@@ -39,8 +36,7 @@ final class SceneSession {
     /** A fresh studio: the bust in the middle and one softbox front-left, nothing else. */
     static SceneData fresh() {
         SceneData scene = new SceneData();
-        // Standing back from the set and looking at the subject. (An unturned camera would look
-        // away from the set, along +Z.)
+        // An unturned camera would look away from the set, along +Z.
         Quaternion facing = new Quaternion();
         facing.lookAt(new Vector3f(0, 1, 0).subtractLocal(0, 2, 9), Vector3f.UNIT_Y);
         scene.position = new float[] {0, 2, 9};
@@ -61,7 +57,6 @@ final class SceneSession {
         return scene;
     }
 
-    /** Everything about the current studio that a saved scene remembers. */
     static SceneData capture(Workspace workspace) {
         SceneData scene = new SceneData();
         Vector3f position = workspace.camera.getPosition();
@@ -165,10 +160,7 @@ final class SceneSession {
         return scene;
     }
 
-    /**
-     * Replaces the studio's contents with {@code scene}. Anything that cannot be restored (a model or
-     * picture file that was moved, a name this version does not know) is skipped and listed in the result.
-     */
+    /** Replaces the studio's contents; anything that cannot be restored is skipped and listed in the result. */
     static List<String> apply(Workspace workspace, SceneData scene) {
         List<String> problems = new ArrayList<>();
         applyProps(workspace, scene, problems);
@@ -198,10 +190,7 @@ final class SceneSession {
         return problems;
     }
 
-    /**
-     * Puts the studio back to an earlier state, for undo and redo. The camera stays where it is, and only
-     * the parts that differ are rebuilt, so undoing a move does not load every model again.
-     */
+    /** For undo/redo: the camera stays put and only differing parts are rebuilt. */
     static List<String> restore(Workspace workspace, SceneData scene) {
         List<String> problems = new ArrayList<>();
         if (sameProps(workspace.props.getAll(), scene.objects)) {
@@ -298,7 +287,6 @@ final class SceneSession {
         }
     }
 
-    // The same objects in the same order (only their placement, words or colour may differ).
     private static boolean sameProps(List<Prop> props, List<SceneData.Item> items) {
         if (props.size() != items.size()) {
             return false;
@@ -315,7 +303,7 @@ final class SceneSession {
         return true;
     }
 
-    // The same equipment in the same order, with the same shadow setting (which is fixed when a light is made).
+    // Shadow setting included: it is fixed when a light is made.
     private static boolean sameLights(List<StudioLight> lights, List<SceneData.LightItem> items) {
         if (lights.size() != items.size()) {
             return false;
@@ -357,7 +345,6 @@ final class SceneSession {
         }
     }
 
-    // Lens, exposure, effect layers, crop and saved views: shared by opening a scene and by undo.
     private static void applySettings(Workspace workspace, SceneData scene, List<String> problems) {
         workspace.camera.setFocalLength(scene.focalLength);
         workspace.camera.setAperture(scene.aperture);
@@ -405,7 +392,6 @@ final class SceneSession {
         }
     }
 
-    // A preset is found by its name; a custom shape is rebuilt from its saved sides if they are usable.
     private static AspectRatio aspectFrom(String id, float width, float height, List<String> problems) {
         if (AspectRatio.CUSTOM_ID.equals(id)) {
             if (AspectRatio.checkCustom(width, height) == null) {
@@ -450,7 +436,6 @@ final class SceneSession {
         return null;
     }
 
-    // The 3D set: a sweep in its colour, a built-in set, an imported environment, or none.
     private static void applySet(Workspace workspace, SceneData scene, List<String> problems) {
         StageSet stage = workspace.stageSet;
         stage.showNone();
@@ -482,7 +467,6 @@ final class SceneSession {
         }
     }
 
-    // Looks up a name such as "SOFTBOX"; unknown names (from a newer version, or a typo) are reported.
     private static <T extends Enum<T>> T enumValue(Class<T> type, String name, List<String> problems) {
         try {
             return Enum.valueOf(type, name);

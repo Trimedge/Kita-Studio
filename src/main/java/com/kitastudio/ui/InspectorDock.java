@@ -38,9 +38,7 @@ final class InspectorDock {
         CAMERA("Camera", "Camera", Icon.APERTURE),
         EFFECTS("Effects", "Effects", Icon.WAND);
 
-        // Shown at the top of the dock while the tab is open.
         final String title;
-        // The short name under the rail icon, when the rails show names.
         final String railName;
         final Icon icon;
 
@@ -53,7 +51,6 @@ final class InspectorDock {
 
     private static final String[] TAB_NAMES = {"Scene", "Properties", "Camera", "Effects"};
     private static final String[] SURFACE_NAMES = surfaceNames();
-    // Rows the scene list shows before it scrolls.
     private static final int SCENE_ROWS = 12;
 
     private final Workspace workspace;
@@ -62,7 +59,7 @@ final class InspectorDock {
     private final ScrollingList sceneList;
     private final Container tabs;
     private Container rail;
-    // Marks where the page starts; the page itself is drawn by its own clipped view, so it can scroll.
+    // The page itself is drawn by its own clipped view, so it can scroll.
     private final Container pageStart;
     private final ScrollingPage page;
     private final Container scenePage = new Container();
@@ -71,12 +68,10 @@ final class InspectorDock {
     private final Container effectsPage;
     private Tab tab = Tab.PROPERTIES;
 
-    // Properties of the selected item: rebuilt whenever the selection changes.
     private final List<Scrubber> itemScrubbers = new ArrayList<>();
-    // A text prop's words: the box, and a reference that notices when they are edited (null otherwise).
+    // Null unless a text prop is selected.
     private TextField textEditor;
     private VersionedReference<DocumentModel> textEdits;
-    // Colours offered for text: white, black, grey, red, gold; the palette chip opens the wheel.
     private static final ColorRGBA[] TEXT_COLOURS = {
         Props.DEFAULT_TEXT_COLOUR, new ColorRGBA(0.02f, 0.02f, 0.02f, 1f),
         new ColorRGBA(0.40f, 0.40f, 0.40f, 1f), new ColorRGBA(0.75f, 0.06f, 0.06f, 1f),
@@ -88,18 +83,15 @@ final class InspectorDock {
     private Scrubber focusDistance;
     private Scrubber exposure;
     private Scrubber whiteBalance;
-    // Kept once: values() makes a new array each call, and update() runs every frame (AGENTS.md rule 3).
+    // Cached: values() allocates and update() runs every frame (AGENTS.md rule 3).
     private static final ToneControl[] TONES = ToneControl.values();
-    // Indexed by ToneControl.ordinal().
     private final Scrubber[] tone = new Scrubber[TONES.length];
     private Container tripodChoice;
 
     private ScrollingList layerList;
-    // Below the layer list: the effect picker while adding, otherwise the chosen layer's settings.
     private Container layerDetail;
     private EffectLayer chosenLayer;
     private boolean pickingEffect;
-    // The chosen layer's strength; null while no layer is chosen.
     private Scrubber layerStrength;
     // The chosen effect layer's other settings, in the order of Effect.getSettings(); empty for colour filters.
     private final List<Scrubber> layerSettings = new ArrayList<>();
@@ -117,7 +109,7 @@ final class InspectorDock {
         page = new ScrollingPage(workspace.getApplication());
         Container sceneCard = Widgets.card(scenePage, "Objects and lights");
         sceneList = new ScrollingList(sceneCard, SCENE_ROWS);
-        // Dropping a row onto another moves it there; objects stay above lights, so a drop across the two is ignored.
+        // Objects stay above lights, so a drop across the two is ignored.
         sceneList.setOnDrag(this::moveSceneRow);
         Widgets.hint(sceneCard, "Click to select; drag to reorder; the padlock stops it moving in the view");
         cameraPage = buildCamera();
@@ -136,7 +128,6 @@ final class InspectorDock {
         return rail;
     }
 
-    /** Redraws the rail so the open tab's icon is purple (none with the dock folded), with names if wanted. */
     void markRail() {
         if (rail == null) {
             return;
@@ -158,7 +149,6 @@ final class InspectorDock {
         }
     }
 
-    /** Redraws the scene list and the Properties tab for the current selection. */
     void showSelection() {
         showSceneList();
         buildProperties();
@@ -169,7 +159,6 @@ final class InspectorDock {
         }
     }
 
-    // Objects first, then lights; arrows move the selected one within its group.
     private void showSceneList() {
         List<Prop> props = workspace.props.getAll();
         List<StudioLight> lights = workspace.lights.getAll();
@@ -207,7 +196,6 @@ final class InspectorDock {
         }
     }
 
-    // A row of the scene list was dropped onto another: objects come first, then lights.
     private void moveSceneRow(int from, int to) {
         List<Prop> props = workspace.props.getAll();
         int objects = props.size();
@@ -238,7 +226,7 @@ final class InspectorDock {
         markRail();
     }
 
-    // The aperture slider's position for an f-number: the nearest of the lens's third stops.
+    // Nearest of the lens's third stops.
     private static int apertureIndex(float fNumber) {
         int nearest = 0;
         for (int i = 1; i < StudioCamera.APERTURES.length; i++) {
@@ -256,7 +244,7 @@ final class InspectorDock {
         textEdits = null;
         Object selected = workspace.selected();
         if (selected instanceof Prop prop) {
-            // Text cards are titled "Text": the words change as the user types, and are in the box below.
+            // Titled "Text": the words change as the user types.
             Container card = Widgets.card(propertiesPage, prop.getKind() == Prop.Kind.TEXT ? "Text" : prop.getName());
             if (prop.getKind() == Prop.Kind.TEXT) {
                 // The words and their colour go first, in the same card, so everything fits a small window.
@@ -277,7 +265,6 @@ final class InspectorDock {
         } else if (selected instanceof StudioLight light) {
             Container card = Widgets.card(propertiesPage, light.getEquipment().getDisplayName());
             Equipment equipment = light.getEquipment();
-            // A reflector has no power or colour of its own: only its surface and where it stands.
             boolean reflector = equipment.isReflector();
             if (reflector) {
                 Widgets.options(Widgets.optionsTrack(card), SURFACE_NAMES, light.getSurface().ordinal(),
@@ -308,7 +295,6 @@ final class InspectorDock {
         }
     }
 
-    // A text prop's words (edited live, see update()) and the colour of its letters.
     private void showTextControls(Container card, Prop prop) {
         textEditor = card.addChild(new TextField(prop.getText()));
         textEdits = textEditor.getDocumentModel().createReference();
@@ -363,7 +349,6 @@ final class InspectorDock {
                 PostProcessing.DEFAULT_WHITE_BALANCE, 100);
         Widgets.hint(exposureCard, "Set to the lights' Kelvin for true white");
 
-        // After exposure, as in a photo editor: these shape the brightness the lights made.
         Container toneCard = Widgets.card(page, "Tone");
         for (ToneControl control : TONES) {
             tone[control.ordinal()] = scrubber(toneCard, control.getDisplayName(), "%+.0f", ToneControl.MIN,
@@ -383,7 +368,6 @@ final class InspectorDock {
                 index -> workspace.camera.setLocked(index == 1));
     }
 
-    /** Shows the camera and effect settings as they are now, for example after opening a saved scene. */
     void refresh() {
         focalLength.show(workspace.camera.getFocalLength());
         aperture.show(apertureIndex(workspace.camera.getAperture()));
@@ -401,7 +385,6 @@ final class InspectorDock {
         Container page = new Container();
         Container listCard = Widgets.card(page, "Layers");
         layerList = new ScrollingList(listCard, 5);
-        // Dropping a row onto another moves that layer to its place in the stack.
         layerList.setOnDrag((from, to) -> {
             EffectLayer layer = workspace.post.getLayers().get(stackIndex(from));
             workspace.post.moveLayer(layer, stackIndex(to));
@@ -477,8 +460,7 @@ final class InspectorDock {
         return row;
     }
 
-    // Every effect under its group's heading, two to a row in even columns; a name too long for half the card
-    // gets a row of its own below them. Clicking one puts it on top of the stack.
+    // A name too long for half the card gets a row of its own.
     private void showEffectPicker() {
         Container card = Widgets.card(layerDetail, "Add an effect");
         Widgets.hint(card, "Goes on top; any effect can be added again");
@@ -504,7 +486,7 @@ final class InspectorDock {
                     wide.add(button);
                     continue;
                 }
-                // The same width for every button, so the columns match in every group and share the spare width.
+                // Same width for every button, so the columns match in every group.
                 button.setPreferredSize(new Vector3f(Widgets.HALF_CARD_WIDTH, button.getPreferredSize().y, 0f));
                 grid.addChild(button, index / 2, index % 2);
                 index++;
@@ -557,7 +539,6 @@ final class InspectorDock {
         });
     }
 
-    // Every frame: reads the scrubbers, scroll bars and text box, and places the page under the tabs.
     void update(float tpf) {
         if (panel.getParent() == null) {
             page.update(0f, 0f, 0f, 0f, tpf);
@@ -570,7 +551,7 @@ final class InspectorDock {
         sceneList.update();
         layerList.update();
         readItemScrubbers();
-        // The letters follow the text box as the user types (blank text is ignored until something is typed).
+        // Blank text is ignored until something is typed.
         if (textEdits != null && textEdits.update() && workspace.selected() instanceof Prop prop) {
             workspace.props.setText(prop, textEditor.getText());
             showSceneList();
@@ -606,7 +587,6 @@ final class InspectorDock {
         }
     }
 
-    /** Call after every update, just before drawing. */
     void render() {
         page.render();
     }

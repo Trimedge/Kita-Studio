@@ -14,17 +14,13 @@ import com.kitastudio.scene.Prop;
 import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.event.DefaultRawInputListener;
 
-/**
- * Mouse work in the 3D view: left-drag moves an object or light (Shift + drag lifts an object), right-drag looks
- * around, or circles the selected object when orbiting is on, where the wheel also moves closer or farther.
- * Consumes what it handles, so the camera and the interface leave it alone.
- */
+/** Mouse work in the 3D view; consumes what it handles, so the camera and the interface leave it alone. */
 final class ViewDragging extends DefaultRawInputListener {
 
     // How far a light moves for each pixel the mouse moves: degrees around the subject, metres up or down.
     private static final float DEGREES_PER_PIXEL = 0.35f;
     private static final float METRES_PER_PIXEL = 0.012f;
-    // How far the camera turns for each pixel the mouse moves, in radians; the engine's fly camera speed.
+    // The engine's fly camera speed.
     private static final float LOOK_PER_PIXEL = 1f / 1024f;
     // How far the camera circles an object for each pixel, in radians (about a third of a degree).
     private static final float ORBIT_PER_PIXEL = 0.006f;
@@ -38,19 +34,14 @@ final class ViewDragging extends DefaultRawInputListener {
     // Orbiting: the middle of the object the camera circles. Lifting: the level direction the lift plane faces.
     private final Vector3f orbitTarget = new Vector3f();
     private final Vector3f liftFacing = new Vector3f();
-    // Axis drags: the object's or light's place and the gizmo's middle when the drag started.
     private final Vector3f axisOrigin = new Vector3f();
     private final Vector3f startPlace = new Vector3f();
     private final Vector3f scratch = new Vector3f();
 
-    // What is being dragged: an object or a light, or neither.
     private Prop draggedProp;
     private StudioLight draggedLight;
-    // True while the right button is held to look around.
     private boolean looking;
-    // While looking: whether the camera circles the selected object instead of turning on the spot.
     private boolean orbiting;
-    // Whether Shift is held, and whether the dragged object is being lifted rather than slid.
     private boolean shift;
     private boolean lifting;
     // The gizmo axis an object or light is being dragged along (MoveGizmo.X, Y or Z), or -1 for a free drag.
@@ -59,12 +50,10 @@ final class ViewDragging extends DefaultRawInputListener {
     private float axisStart;
     // Whether the interface took mouse clicks before a drag paused it, to put back afterwards.
     private boolean interfaceWasOn;
-    // For objects: offset from the point under the mouse, so the object does not jump when a drag starts or
-    // switches between sliding and lifting.
+    // Offset from the point under the mouse, so the object does not jump when a drag starts or switches mode.
     private float offsetX;
     private float offsetY;
     private float offsetZ;
-    // For lights: where the mouse was last time, to measure how far it moved.
     private int lastX;
     private int lastY;
 
@@ -72,15 +61,12 @@ final class ViewDragging extends DefaultRawInputListener {
         this.workspace = workspace;
     }
 
-    /** True while the mouse is moving something in the view or looking around. */
     boolean isActive() {
         return draggedProp != null || draggedLight != null || looking;
     }
 
-    // This listener runs after the interface's, so it only sees presses that missed every panel: presses in the
-    // 3D view. The interface would also swallow the release if the pointer is over a panel by then, and a hidden
-    // pointer drifts while looking around; so the interface ignores the mouse until the button comes back up.
-    // Lemur hides the pointer when its mouse handling is switched off, so its visibility is put back each time.
+    // Only sees presses that missed every panel; the interface ignores the mouse until release so it cannot swallow it.
+    // Lemur hides the pointer when its mouse handling is off, so visibility is restored each time.
     private void pauseInterface() {
         if (!isActive()) {
             InputManager input = workspace.getApplication().getInputManager();
@@ -126,7 +112,7 @@ final class ViewDragging extends DefaultRawInputListener {
         workspace.select(finished);
     }
 
-    // Right button: look around while it is held, with the pointer hidden. Nothing happens on a locked tripod.
+    // Nothing happens on a locked tripod.
     private void lookButton(MouseButtonEvent event) {
         // The release; or a press while still looking, which means the release was lost.
         if (looking) {
@@ -150,7 +136,6 @@ final class ViewDragging extends DefaultRawInputListener {
         }
     }
 
-    // Picks whatever is nearest under the pointer: an object or a light marker.
     private void startDrag(MouseButtonEvent event) {
         workspace.camera.rayThrough(event.getX(), event.getY(), ray);
         // An arrow of the move gizmo comes first: it sits on top of the selected object or light.
@@ -179,7 +164,6 @@ final class ViewDragging extends DefaultRawInputListener {
             return;
         }
         if (prop == null) {
-            // Empty space or the floor: nothing to pick.
             return;
         }
         event.setConsumed();
@@ -189,8 +173,7 @@ final class ViewDragging extends DefaultRawInputListener {
         workspace.select(prop);
     }
 
-    // Starts sliding (on the level the object stands at) or lifting (on an upright plane facing the camera) from
-    // where the pointer is now, so the object does not jump.
+    // Anchors from where the pointer is now, so the object does not jump.
     private void anchor(Prop prop, boolean lift) {
         lifting = lift;
         liftFacing.set(ray.getDirection().x, 0f, ray.getDirection().z);
@@ -205,8 +188,7 @@ final class ViewDragging extends DefaultRawInputListener {
         }
     }
 
-    // Where the pointer's ray meets the upright plane through the object that faces the camera, in {@code point};
-    // null when the ray runs along the plane.
+    // Null when the ray runs along the plane.
     private Vector3f heightUnderPointer(Prop prop) {
         float along = ray.getDirection().dot(liftFacing);
         if (FastMath.abs(along) < 0.0001f) {
@@ -273,7 +255,6 @@ final class ViewDragging extends DefaultRawInputListener {
         }
     }
 
-    // The wheel over the 3D view, with orbiting on and an object selected, moves the camera closer or farther.
     private void dollyTowardsSelection(MouseMotionEvent event) {
         if (!workspace.isOverView(event.getX(), event.getY())
                 || GuiGlobals.getInstance().getPopupState().hasActivePopups()
@@ -285,8 +266,7 @@ final class ViewDragging extends DefaultRawInputListener {
         workspace.noteActivity();
     }
 
-    // Starts dragging an object or light along one axis from where the pointer meets that axis; false when the
-    // axis points along the pointer's line of sight, where the drag could not follow the pointer.
+    // False when the axis points along the line of sight, where the drag could not follow the pointer.
     private boolean startAxisDrag(Object item, int axis) {
         if (item instanceof Prop prop) {
             workspace.props.centreOf(prop, axisOrigin);
@@ -304,8 +284,7 @@ final class ViewDragging extends DefaultRawInputListener {
         return true;
     }
 
-    // Moves the object or light along the drag axis by as far as the pointer has moved along it since the drag
-    // started. A light keeps facing the subject, and its distance limits apply, so it may stop or swing round.
+    // A light keeps facing the subject within its distance limits, so it may stop or swing round.
     private void moveAlongAxis() {
         float along = MoveGizmo.along(dragAxis, axisOrigin, ray, scratch);
         if (Float.isNaN(along)) {

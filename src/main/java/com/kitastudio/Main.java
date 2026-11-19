@@ -30,16 +30,12 @@ import org.lwjgl.glfw.GLFW;
 /** Starts Kita Studio: shows the launch window, then builds the stage and connects every part. */
 public class Main extends SimpleApplication {
 
-    // Where the subject stands; lights always aim here.
     private static final Vector3f SUBJECT_CENTRE = new Vector3f(0, 1, 0);
 
-    // What the launch window chose: a saved scene to open, or the picture shape for a new scene.
     private LaunchWindow.Launch launch;
-    // Opened once the studio window has closed, so main can show the launch window again.
     private final CountDownLatch closed = new CountDownLatch(1);
-    // The engine's own thread, which main waits for before starting another studio window.
+    // main joins it before starting another studio window.
     private volatile Thread engineThread;
-    // The studio, which handles the window's close button once it is running.
     private Workspace workspace;
 
     public static void main(String[] args) throws InterruptedException {
@@ -50,10 +46,8 @@ public class Main extends SimpleApplication {
         }
         // Closing the studio goes back to the launch window; only quitting there ends the program.
         while (true) {
-            // Our own launch window replaces the engine's settings dialog.
             LaunchWindow.Launch launch = LaunchWindow.choose();
             if (launch == null) {
-                // The user quit from the launch window.
                 return;
             }
             Main app = runStudio(launch);
@@ -68,28 +62,26 @@ public class Main extends SimpleApplication {
         app.launch = launch;
         app.setSettings(launch.settings());
         app.setShowSettings(false);
-        // Started from the main thread, which some systems (macOS) require for the OpenGL window.
+        // From the main thread: macOS requires it for the OpenGL window.
         app.start();
         return app;
     }
 
-    // The close button: the studio decides, as it may first ask to save. Runs on the engine thread.
+    // The studio may first ask to save. Runs on the engine thread.
     @Override
     public void requestClose(boolean esc) {
         if (workspace == null || !workspace.isInitialized()) {
             super.requestClose(esc);
             return;
         }
-        // The engine asks again every frame while the window's close flag is set, so clear it; the studio calls
-        // stop() once the window may close.
+        // The engine asks again every frame while the close flag is set; the studio calls stop() when ready.
         if (context instanceof LwjglWindow window) {
             GLFW.glfwSetWindowShouldClose(window.getWindowHandle(), false);
         }
         workspace.requestClose();
     }
 
-    // Runs on the engine thread when the studio window closes. The latch opens even if shutting down fails,
-    // or main would wait forever with no window on screen.
+    // Engine thread. The latch must open even if shutdown fails, or main waits forever.
     @Override
     public void destroy() {
         engineThread = Thread.currentThread();
@@ -109,11 +101,9 @@ public class Main extends SimpleApplication {
         Backdrop backdrop = new Backdrop(assetManager, rootNode, cam);
         StageSet stageSet = new StageSet(assetManager, rootNode, floor);
         Props props = new Props(assetManager, rootNode);
-        // The bust first: it is the model for portrait lighting practice.
         props.add(BuiltInModel.MARBLE_BUST);
 
-        // The picture processing comes first in the view's list, then the exporter, so the exporter copies
-        // the finished picture with shadows and effects.
+        // Post-processing must precede the exporter in the view's list so exports include effects.
         PostProcessing post = new PostProcessing(assetManager, renderManager, viewPort);
         PhotoExporter exporter = new PhotoExporter();
         exporter.attachTo(viewPort);
@@ -121,10 +111,9 @@ public class Main extends SimpleApplication {
         StudioCamera studioCamera = new StudioCamera(cam, flyCam, post);
         Lights lights = new Lights(assetManager, rootNode, post, SUBJECT_CENTRE);
         post.setFlareLights(lights);
-        // One softbox to start with: front-left of the subject, 3.5 m up, 4 m away.
         lights.add(Equipment.SOFTBOX, -45f, 3.5f, 4f, 0f, true);
 
-        // Lemur must be initialised before any Lemur element is created; it sets up styles and input.
+        // Must run before any Lemur element is created.
         GuiGlobals.initialize(this);
         workspace = new Workspace(props, lights, studioCamera, post, backdrop, floor, stageSet, exporter,
                 settings, launch.scene(), launch.aspect());
@@ -134,19 +123,16 @@ public class Main extends SimpleApplication {
     }
 
     private void addAmbientLight() {
-        // A little ambient light so the floor's shadowed parts are not pure black.
         AmbientLight ambient = new AmbientLight();
         ambient.setColor(ColorRGBA.White.mult(0.3f));
         rootNode.addLight(ambient);
     }
 
     private void placeCamera() {
-        // Start a few metres back, slightly above, looking at the model.
         cam.setLocation(new Vector3f(0, 2, 9));
         cam.lookAt(SUBJECT_CENTRE, Vector3f.UNIT_Y);
-        // The default fly camera speed is too fast for a small studio.
         flyCam.setMoveSpeed(5);
-        // Keep the mouse pointer free for the docks; the fly camera only moves (W A S D). Looking is ViewDragging's.
+        // Keeps the mouse free for the docks; looking is ViewDragging's.
         flyCam.setDragToRotate(true);
         // The engine's debug counters would cover the shot; they never appear in exports anyway.
         setDisplayStatView(false);

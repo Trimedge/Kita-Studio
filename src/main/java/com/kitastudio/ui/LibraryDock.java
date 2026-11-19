@@ -42,7 +42,6 @@ final class LibraryDock {
         LIGHTING("Lighting", Icon.LIGHTBULB),
         SETTINGS("Settings", Icon.SETTINGS);
 
-        // Shown at the top of the dock, and under the rail icon when the rails show names.
         final String title;
         final Icon icon;
 
@@ -59,7 +58,7 @@ final class LibraryDock {
     private final Workspace workspace;
     private final Container panel;
     private final Label title;
-    // Marks where the page starts; the page itself is drawn by its own clipped view, so a tall page scrolls.
+    // The page itself is drawn by its own clipped view, so a tall page scrolls.
     private final Container pageStart;
     private final ScrollingPage pageView;
     private final Map<Page, Container> pages = new EnumMap<>(Page.class);
@@ -74,7 +73,6 @@ final class LibraryDock {
     private Container floorChoice;
     private Container sizeChoice;
     private Container setsPage;
-    // The set's left/right, front/back, turn and scale sliders; empty while no set is up.
     private final List<Scrubber> setScrubbers = new java.util.ArrayList<>();
 
     LibraryDock(Workspace workspace) {
@@ -106,7 +104,6 @@ final class LibraryDock {
         return rail;
     }
 
-    /** Redraws the rail so the open page's icon is purple, with names under the icons if the user wants them. */
     void markRail() {
         rail.clearChildren();
         boolean names = workspace.areRailLabelsShown();
@@ -124,7 +121,6 @@ final class LibraryDock {
         }
     }
 
-    // Every frame: places the page under the header and reads the lists and sliders.
     void update(float tpf) {
         if (panel.getParent() == null) {
             pageView.update(0f, 0f, 0f, 0f, tpf);
@@ -138,7 +134,6 @@ final class LibraryDock {
         readSetScrubbers();
     }
 
-    /** Call after every update, just before drawing. */
     void render() {
         pageView.render();
     }
@@ -243,7 +238,6 @@ final class LibraryDock {
                 workspace.floor.isVisible() ? 0 : 1, index -> workspace.floor.setVisible(index == 0));
     }
 
-    /** Redraws everything that depends on the scene, for example after opening a saved scene. */
     void refresh() {
         showBackdrops();
         showFloorChoice();
@@ -530,7 +524,6 @@ final class LibraryDock {
         }
     }
 
-    // A grid where children are placed with (row, column).
     private static Container grid() {
         return new Container(new SpringGridLayout(Axis.Y, Axis.X, FillMode.Even, FillMode.Even));
     }

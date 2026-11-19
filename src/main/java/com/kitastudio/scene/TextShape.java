@@ -31,14 +31,13 @@ import java.util.List;
 /** 3D letters in the Inter font: walls built from the text outline plus cut-out picture faces. Sizes in em. */
 final class TextShape {
 
-    // The font size the outline is taken at; bigger means smoother curves.
+    // Bigger means smoother curves.
     private static final float FONT_SIZE = 100f;
-    // How thick the letters are, as a share of the font size.
+    // As a share of the font size.
     private static final float DEPTH = 0.2f;
-    // Texture pixels per outline unit for the faces, and the widest texture allowed.
     private static final float PIXELS_PER_UNIT = 2f;
     private static final int MAX_TEXTURE = 4096;
-    // How closely the curved outline is followed, in outline units.
+    // In outline units.
     private static final double FLATNESS = 0.4;
 
     private static Font font;
@@ -46,7 +45,6 @@ final class TextShape {
     private TextShape() {
     }
 
-    /** The letters of {@code text} as a node of three parts: front, back and sides. */
     static Node build(AssetManager assetManager, String text, ColorRGBA colour) {
         Shape outline = font().createGlyphVector(new FontRenderContext(null, true, true), text).getOutline();
         Rectangle2D bounds = outline.getBounds2D();
@@ -88,7 +86,6 @@ final class TextShape {
         });
     }
 
-    // A white picture of the letters on a see-through background, covering exactly the outline's bounds.
     private static Texture2D picture(Shape outline, Rectangle2D bounds) {
         double scale = Math.min(PIXELS_PER_UNIT, MAX_TEXTURE / Math.max(bounds.getWidth(), bounds.getHeight()));
         int width = Math.max(1, (int) Math.ceil(bounds.getWidth() * scale));
@@ -106,7 +103,6 @@ final class TextShape {
         return texture;
     }
 
-    // One wall for every straight piece of the outline, from the front face to the back face.
     private static Mesh sides(Shape outline, float half) {
         List<float[]> pieces = new ArrayList<>();
         double[] point = new double[6];
@@ -163,9 +159,7 @@ final class TextShape {
         return mesh;
     }
 
-    // The direction a wall faces: at right angles to its piece of outline, pointing out of the letter.
-    // Fonts draw outer edges and holes in opposite directions, so rather than trust the direction,
-    // test a point just to one side: if it is inside the letter, the wall faces the other way.
+    // Fonts wind outer edges and holes oppositely, so test a point beside the piece instead of trusting winding.
     private static float[] outwards(Shape outline, float[] piece) {
         float dx = piece[2] - piece[0];
         float dy = piece[3] - piece[1];

@@ -1,11 +1,9 @@
-// The backdrop picture, drawn as part of the 3D scene but always filling the view and always behind
-// everything. Drawing it in the scene (instead of a separate view) means picture effects apply to it too.
+// Drawn in the scene, not a separate view, so picture effects apply to it too.
 MaterialDef KitaBackdrop {
 
     MaterialParameters {
         Texture2D ColorMap
-        // Which part of the picture to show: xy = size of the part, zw = its corner. Used to crop
-        // the picture so it covers the view without stretching.
+        // xy = size of the shown part, zw = its corner; crops to cover the view without stretching.
         Vector4 Crop : 1.0 1.0 0.0 0.0
     }
 
@@ -17,7 +15,7 @@ MaterialDef KitaBackdrop {
         }
 
         RenderState {
-            // Behind everything: it never hides an object, and objects never need to test against it.
+            // Never hides an object.
             DepthWrite Off
         }
     }

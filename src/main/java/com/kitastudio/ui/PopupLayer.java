@@ -10,25 +10,18 @@ import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.event.MouseAppState;
 import com.simsilica.lemur.event.PickState;
 
-/**
- * Menus and windows (Lemur popups) in a view of their own, drawn after every {@link ScrollingPage}, so they stay
- * on top of scrolled dock pages and the dimming of a window covers them too.
- */
+/** Lemur popups in their own view, drawn after every {@link ScrollingPage} so they stay on top. */
 final class PopupLayer {
 
     private final Node node = new Node("Popups");
-    // The interface's camera follows the window; this one copies its size.
     private final Camera screen;
-    // Its own camera, not the interface's: Lemur keeps one pick ray per camera, built from the depth of the
-    // first root it checks. Sharing would hand the interface a ray made for this (usually empty) layer, which
-    // starts below the docks and misses every click.
+    // Own camera: Lemur keeps one pick ray per camera, and sharing would make the interface miss every click.
     private final Camera camera;
 
     /** Create after every ScrollingPage: views draw in the order they are made, and Lemur tries the last first. */
     PopupLayer(Application app) {
         screen = app.getGuiViewPort().getCamera();
         camera = screen.clone();
-        // Laid out like the interface itself: screen pixels, drawn in order of depth.
         node.setQueueBucket(Bucket.Gui);
         node.setCullHint(CullHint.Never);
         ViewPort view = app.getRenderManager().createPostView("Popups", camera);
@@ -38,7 +31,6 @@ final class PopupLayer {
         app.getStateManager().getState(MouseAppState.class).addCollisionRoot(node, view, PickState.PICK_LAYER_GUI);
     }
 
-    /** Call every frame, before {@link #render}. */
     void update(float tpf) {
         if (camera.getWidth() != screen.getWidth() || camera.getHeight() != screen.getHeight()) {
             camera.resize(screen.getWidth(), screen.getHeight(), true);
@@ -46,7 +38,6 @@ final class PopupLayer {
         node.updateLogicalState(tpf);
     }
 
-    /** Call after every update, just before drawing. */
     void render() {
         node.updateGeometricState();
     }

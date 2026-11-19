@@ -7,15 +7,11 @@ import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.TextField;
 import com.simsilica.lemur.event.DefaultRawInputListener;
 
-/**
- * Keyboard shortcuts for the studio (Ctrl+Z, Ctrl+E and the rest; the list is in docs/wiki/user-guide.md).
- * It also tells the workspace when the user finishes an action, so undo can record a step.
- */
+/** Keyboard shortcuts; also tells the workspace when an action finishes, so undo can record a step. */
 final class Shortcuts extends DefaultRawInputListener {
 
     private final Workspace workspace;
-    // The engine reports single keys, not combinations, so the modifier keys are tracked here.
-    // Cmd on a Mac counts as Ctrl.
+    // The engine reports single keys, so modifiers are tracked here; Cmd counts as Ctrl.
     private boolean control;
     private boolean shift;
 
@@ -39,9 +35,7 @@ final class Shortcuts extends DefaultRawInputListener {
             workspace.noteActivity();
             return;
         }
-        // Consumed: a popup is open (see Workspace's key guard). Typing in a box must not trigger shortcuts.
-        // Mid-drag they wait too: undo could replace the dragged object, and a window opening would take the
-        // mouse back from the drag (see ViewDragging).
+        // Consumed: a popup is open (see Workspace's key guard). Mid-drag too: undo could replace the dragged object.
         if (event.isConsumed() || workspace.isDraggingInView()
                 || GuiGlobals.getInstance().getCurrentFocus() instanceof TextField) {
             return;
@@ -103,7 +97,6 @@ final class Shortcuts extends DefaultRawInputListener {
             case KeyInput.KEY_H -> workspace.toggleLightShapes();
             case KeyInput.KEY_T -> workspace.toggleTripod();
             case KeyInput.KEY_F1 -> workspace.showShortcuts();
-            // 0 opens the Main camera tab; 1 to 9 the saved views' tabs.
             case KeyInput.KEY_0 -> workspace.showCamera(null);
             default -> {
                 int view = viewNumber(key);
@@ -116,7 +109,6 @@ final class Shortcuts extends DefaultRawInputListener {
         return true;
     }
 
-    // Keys 1 to 9 open the camera tabs of saved views 1 to 9; -1 for any other key.
     private static int viewNumber(int key) {
         return key >= KeyInput.KEY_1 && key <= KeyInput.KEY_9 ? key - KeyInput.KEY_1 : -1;
     }

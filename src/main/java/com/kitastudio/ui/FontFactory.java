@@ -23,7 +23,6 @@ import java.io.UncheckedIOException;
 /** Draws a TrueType font into a bitmap-font atlas the engine can use, one atlas per size. */
 final class FontFactory {
 
-    // Every letter, digit and sign on a keyboard, plus a few extras the panel uses.
     private static final String EXTRA_CHARACTERS = "\u00B0\u2026\u2212\u00B7\u2192\u00AB\u00BB\u00D7";
     private static final int ATLAS_WIDTH = 512;
     // Empty pixels around each letter so neighbours never bleed into each other.
@@ -37,7 +36,6 @@ final class FontFactory {
         Font font = loadTrueType(resource).deriveFont((float) size);
         String characters = allCharacters();
 
-        // A scratch picture is needed to measure the letters before we know how big the atlas must be.
         Graphics2D scratch = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
         scratch.setFont(font);
         FontMetrics metrics = scratch.getFontMetrics();
@@ -51,7 +49,7 @@ final class FontFactory {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
         g.setFont(font);
-        // White letters: the engine tints them to whatever text colour the style asks for.
+        // White letters: the engine tints them.
         g.setColor(Color.WHITE);
 
         BitmapCharacterSet charSet = new BitmapCharacterSet();
@@ -83,7 +81,6 @@ final class FontFactory {
         return bitmapFont;
     }
 
-    // Where one letter sits in the atlas and how far the pen moves after drawing it.
     private static BitmapCharacter describe(char c, int x, int y, int width, int height, int advance) {
         BitmapCharacter character = new BitmapCharacter(c);
         character.setX(x);
@@ -99,7 +96,7 @@ final class FontFactory {
 
     // Same material the engine's own font loader uses: the atlas as a see-through picture tinted by vertex colour.
     private static Material pageMaterial(AssetManager assetManager, BufferedImage atlas) {
-        // Picture rows run top to bottom, the engine's bottom to top, so flip it like the font loader does.
+        // Picture rows run top to bottom, the engine's bottom to top.
         Texture2D texture = new Texture2D(new AWTLoader().load(atlas, true));
         texture.setMinFilter(Texture.MinFilter.BilinearNoMipMaps);
         texture.setMagFilter(Texture.MagFilter.Bilinear);
@@ -132,7 +129,6 @@ final class FontFactory {
         return characters.append(EXTRA_CHARACTERS).toString();
     }
 
-    /** Reads a .ttf file from the classpath at size 1; call deriveFont for the size you need. */
     static Font loadTrueType(String resource) {
         try (InputStream in = FontFactory.class.getResourceAsStream(resource)) {
             if (in == null) {

@@ -13,13 +13,9 @@ import javax.swing.JButton;
 class PillButton extends JButton {
 
     enum Look {
-        /** The main action: black with white text. */
         PRIMARY,
-        /** An ordinary button: light grey. */
         SOFT,
-        /** A picked option: light purple with purple text. */
         CHOSEN,
-        /** Text only, for minor actions such as "Quit". */
         QUIET
     }
 
@@ -32,7 +28,6 @@ class PillButton extends JButton {
         super(text);
         this.look = look;
         setFont(LaunchStyle.medium(13f));
-        // Turn off Swing's own painting; paintComponent below draws everything.
         setContentAreaFilled(false);
         setBorderPainted(false);
         setFocusPainted(false);
@@ -63,7 +58,6 @@ class PillButton extends JButton {
             g.fillRoundRect(0, 0, getWidth(), getHeight(), radius, radius);
         }
 
-        // Centre the text: horizontally by its width, vertically by the letters' height above the baseline.
         FontMetrics metrics = g.getFontMetrics(getFont());
         int x = (getWidth() - metrics.stringWidth(getText())) / 2;
         int y = (getHeight() + metrics.getAscent() - metrics.getDescent()) / 2;

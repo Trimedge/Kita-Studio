@@ -11,10 +11,7 @@ import com.simsilica.lemur.Label;
 import com.simsilica.lemur.TextField;
 import com.simsilica.lemur.event.PopupState;
 
-/**
- * The crop shape button's menu in the top bar: every ready-made shape, and a window to type a shape
- * of your own (width and height).
- */
+/** The crop shape button's menu: ready-made shapes and a custom width/height window. */
 final class FramingMenu {
 
     private static final float DIALOG_WIDTH = 360f;
@@ -32,7 +29,6 @@ final class FramingMenu {
         return GuiGlobals.getInstance().getPopupState();
     }
 
-    /** Opens the menu just below {@code anchor} (the shape button); a click anywhere else closes it. */
     void open(Button anchor) {
         AspectRatio current = workspace.aspect();
         Container menu = new Container(StudioStyle.MENU);
@@ -44,7 +40,6 @@ final class FramingMenu {
         String custom = current.isCustom() ? "Custom: " + current.getDisplayName() + "\u2026" : "Custom\u2026";
         addItem(menu, custom, current.isCustom(), this::showCustom);
 
-        // Line the menu's left edge up with the button's, just under it.
         Vector3f corner = anchor.getWorldTranslation();
         menu.setLocalTranslation(corner.x, corner.y - anchor.getSize().y - 6f, 0f);
         popups().showPopup(menu);
@@ -100,7 +95,6 @@ final class FramingMenu {
                 popups().closePopup(dialog);
                 workspace.setAspect(AspectRatio.custom(width, height));
             });
-            // Put the cursor in the first box, so the user can start typing straight away.
             GuiGlobals.getInstance().requestFocus(widthField);
         });
     }

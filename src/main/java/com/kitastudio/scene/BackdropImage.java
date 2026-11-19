@@ -8,7 +8,6 @@ public class BackdropImage {
 
     private final String name;
     private final File file;
-    // The engine texture stays inside the scene package.
     final Texture2D texture;
 
     BackdropImage(String name, File file, Texture2D texture) {

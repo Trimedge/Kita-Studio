@@ -9,18 +9,15 @@ import com.jme3.post.Filter;
 import com.jme3.renderer.RenderManager;
 import com.jme3.renderer.ViewPort;
 
-/**
- * One of our own picture effects (see MatDefs/Effects/Effect.frag). The mode number picks the effect;
- * the strength (0 to 1) says how much of it to apply.
- */
+/** One of our own picture effects (see MatDefs/Effects/Effect.frag), picked by mode number. */
 class ShaderEffectFilter extends Filter {
 
     private final int mode;
     private float strength = 0.5f;
-    // The mode's one extra number, from the effect's first setting (see PostProcessing.shaderParam).
+    // From the effect's first setting (see PostProcessing.shaderParam).
     private float param;
     private final Vector3f colorScale = new Vector3f(1, 1, 1);
-    // Colour grade only: contrast, highlights, shadows, whites (x, y, z, w) and blacks, each from -1 to 1.
+    // Colour grade only: contrast, highlights, shadows, whites (x, y, z, w), each -1 to 1.
     private final Vector4f tone = new Vector4f();
     private float blacks;
     private Material material;
@@ -44,7 +41,7 @@ class ShaderEffectFilter extends Filter {
         }
     }
 
-    /** Only used by the colour grade (mode 0): one multiplier per colour channel. */
+    /** Colour grade (mode 0) only. */
     void setColorScale(float red, float green, float blue) {
         colorScale.set(red, green, blue);
         if (material != null) {
@@ -52,7 +49,7 @@ class ShaderEffectFilter extends Filter {
         }
     }
 
-    /** Only used by the colour grade (mode 0): the tone sliders, each from -1 to 1. */
+    /** Colour grade (mode 0) only; each -1 to 1. */
     void setTone(float contrast, float highlights, float shadows, float whites, float blacks) {
         tone.set(contrast, highlights, shadows, whites);
         this.blacks = blacks;
@@ -62,7 +59,6 @@ class ShaderEffectFilter extends Filter {
         }
     }
 
-    // Called by the engine when the filter is added and whenever the picture changes size.
     @Override
     protected void initFilter(AssetManager assetManager, RenderManager renderManager, ViewPort viewPort,
                               int width, int height) {

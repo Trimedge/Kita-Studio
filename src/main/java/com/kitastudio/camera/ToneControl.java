@@ -1,6 +1,6 @@
 package com.kitastudio.camera;
 
-/** The tone sliders photographers know from Lightroom; each runs from -100 to +100, 0 leaves the picture alone. */
+/** Lightroom-style tone sliders, each -100 to +100. */
 public enum ToneControl {
     CONTRAST("Contrast"),
     HIGHLIGHTS("Highlights"),

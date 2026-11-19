@@ -24,7 +24,6 @@ final class GuideMenu {
         return GuiGlobals.getInstance().getPopupState();
     }
 
-    /** Opens the menu just below {@code anchor} (the Guides button); a click anywhere else closes it. */
     void open(Button anchor) {
         CompositionGuide current = workspace.guide();
         Container menu = new Container(StudioStyle.MENU);
@@ -41,7 +40,6 @@ final class GuideMenu {
             });
         }
 
-        // Line the menu's left edge up with the button's, just under it.
         Vector3f corner = anchor.getWorldTranslation();
         menu.setLocalTranslation(corner.x, corner.y - anchor.getSize().y - 6f, 0f);
         popups().showPopup(menu);

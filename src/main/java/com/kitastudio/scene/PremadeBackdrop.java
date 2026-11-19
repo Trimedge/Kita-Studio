@@ -31,10 +31,9 @@ public enum PremadeBackdrop {
     CITY_STREET("City street", "potsdamer_platz"),
     NIGHT_SKYLINE("Night skyline", "shanghai_bund");
 
-    /** Studio paper colours, or photos of places. */
     public enum Category { STUDIO, PLACE }
 
-    // Painted backdrops are made at this size; the backdrop is stretched to cover the view anyway.
+    // The backdrop is stretched to cover the view anyway.
     private static final int PAINT_WIDTH = 1024;
     private static final int PAINT_HEIGHT = 576;
 
@@ -53,7 +52,6 @@ public enum PremadeBackdrop {
         this.photoId = null;
     }
 
-    // A photo from src/main/resources/Backdrops.
     PremadeBackdrop(String displayName, String photoId) {
         this.displayName = displayName;
         this.category = Category.PLACE;
@@ -70,10 +68,7 @@ public enum PremadeBackdrop {
         return category;
     }
 
-    /**
-     * A small picture of the backdrop for the library, {@code width} x {@code height} pixels.
-     * Read with plain Java image tools, so showing the library never loads the full photos into the engine.
-     */
+    /** Read with plain Java image tools, so the library never loads full photos into the engine. */
     public BufferedImage preview(int width, int height) {
         BufferedImage full = photoId == null ? paint() : readPhoto();
         BufferedImage small = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
@@ -106,7 +101,6 @@ public enum PremadeBackdrop {
     private BufferedImage paint() {
         BufferedImage picture = new BufferedImage(PAINT_WIDTH, PAINT_HEIGHT, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = picture.createGraphics();
-        // A gentle top-to-bottom shade first, then a soft light patch in the middle on top.
         g.setPaint(new GradientPaint(0, 0, edge, 0, PAINT_HEIGHT, centre));
         g.fillRect(0, 0, PAINT_WIDTH, PAINT_HEIGHT);
         Color glow = new Color(centre.getRed(), centre.getGreen(), centre.getBlue(), 200);

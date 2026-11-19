@@ -12,7 +12,7 @@ import java.util.prefs.Preferences;
 /** Saves and loads the studio settings in Java Preferences; shared by the launcher and the Settings dock. */
 public final class SettingsStore {
 
-    /** Window sizes on offer; the docks and a usable 3D view need at least 1280 x 720. */
+    /** The docks and a usable 3D view need at least 1280 x 720. */
     public static final int[][] WINDOW_SIZES = {{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}};
 
     private static final String PREFERENCES_KEY = "KitaStudio";
@@ -22,7 +22,6 @@ public final class SettingsStore {
     private SettingsStore() {
     }
 
-    /** The engine's defaults, then the choices saved last time, then the studio's fixed settings. */
     public static AppSettings load() {
         AppSettings settings = new AppSettings(true);
         settings.setResolution(1280, 720);
@@ -33,12 +32,9 @@ public final class SettingsStore {
             System.err.println("Could not read settings: " + e.getMessage());
         }
         settings.setTitle("Kita Studio");
-        // The logo in the title bar and taskbar.
         settings.setIcons(com.kitastudio.ui.Logo.windowIcons());
-        // The docks rearrange themselves, so the window may be resized freely.
         settings.setResizable(true);
-        // On Linux Wayland desktops, run the window through XWayland, where keyboard focus and mouse-look
-        // are more reliable. Has no effect on Windows or macOS.
+        // XWayland on Wayland: more reliable keyboard focus and mouse-look.
         settings.setX11PlatformPreferred(true);
         return settings;
     }
@@ -47,12 +43,10 @@ public final class SettingsStore {
         try {
             settings.save(PREFERENCES_KEY);
         } catch (BackingStoreException e) {
-            // Not being able to remember the choices is no reason to stop the user from working.
             System.err.println("Could not save settings: " + e.getMessage());
         }
     }
 
-    /** The window sizes that fit on this screen; 1280 x 720 is always offered as the minimum. */
     public static List<int[]> windowSizesThatFit() {
         DisplayMode screen = GraphicsEnvironment.getLocalGraphicsEnvironment()
                 .getDefaultScreenDevice().getDisplayMode();
@@ -65,13 +59,11 @@ public final class SettingsStore {
         return fitting;
     }
 
-    /** Scenes opened or saved most recently, newest first; files that no longer exist are left out. */
     public static List<File> recentScenes() {
         Preferences store = Preferences.userRoot().node(RECENT_KEY);
         List<File> scenes = new ArrayList<>();
         for (int i = 0; i < MAX_RECENT; i++) {
             String path = store.get(String.valueOf(i), null);
-            // Only current scene packages; files of other kinds are skipped.
             if (path != null && path.endsWith(SceneFile.EXTENSION) && new File(path).isFile()) {
                 scenes.add(new File(path));
             }
@@ -83,7 +75,7 @@ public final class SettingsStore {
         List<File> scenes = recentScenes();
         scenes.removeIf(each -> each.getAbsoluteFile().equals(scene.getAbsoluteFile()));
         scenes.add(0, scene.getAbsoluteFile());
-        // Kept apart from the window settings, which the engine rewrites as a whole when it saves them.
+        // Kept apart: the engine rewrites the window settings node as a whole.
         Preferences store = Preferences.userRoot().node(RECENT_KEY);
         try {
             store.clear();

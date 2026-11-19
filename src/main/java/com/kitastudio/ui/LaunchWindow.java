@@ -54,7 +54,6 @@ public final class LaunchWindow {
     // Wide enough for a row of five shape tiles next to the sidebar.
     private static final Dimension MINIMUM_SIZE = new Dimension(980, 640);
     private static final int SIDEBAR_WIDTH = 200;
-    // Picture areas of the tiles, in pixels.
     private static final int SHAPE_WIDTH = 112;
     private static final int SHAPE_HEIGHT = 72;
     private static final int SHAPE_COLUMNS = 5;
@@ -67,7 +66,6 @@ public final class LaunchWindow {
     private static final String SETTINGS_PAGE = "settings";
     private static final String ABOUT_PAGE = "about";
 
-    /** The window settings, a scene to open (null for a new scene), and a new scene's picture shape. */
     public record Launch(AppSettings settings, File scene, AspectRatio aspect) {
     }
 
@@ -85,7 +83,7 @@ public final class LaunchWindow {
         build();
     }
 
-    /** Blocks until the user opens the studio, or returns null if they quit; call from main, not Swing's thread. */
+    /** Call from main, not Swing's thread; returns null if the user quits. */
     public static Launch choose() throws InterruptedException {
         // Smooth text in Swing on every system; must be set before the first window appears.
         System.setProperty("awt.useSystemAAFontSettings", "on");
@@ -122,7 +120,6 @@ public final class LaunchWindow {
         frame.setContentPane(root);
         frame.setResizable(true);
         frame.setIconImages(java.util.Arrays.asList(Logo.windowIcons()));
-        // Closing the window means "quit", not "open the studio".
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
             @Override
@@ -132,7 +129,6 @@ public final class LaunchWindow {
         });
     }
 
-    // The white bar on the left: logo, the two main actions, page links, and Quit at the bottom.
     private JComponent buildSidebar() {
         JPanel sidebar = new JPanel();
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
@@ -176,7 +172,6 @@ public final class LaunchWindow {
         });
         sidebar.add(quit);
 
-        // Pressing Enter starts a new scene.
         frame.getRootPane().setDefaultButton(newScene);
         return sidebar;
     }
@@ -218,7 +213,6 @@ public final class LaunchWindow {
         return page;
     }
 
-    // A tile that opens the studio with a new scene cropped to {@code aspect}.
     private LaunchTile shapeTile(AspectRatio aspect) {
         String subtitle = aspect.isFree() ? aspect.getUse() : aspect.getDisplayName() + " \u00B7 " + aspect.getUse();
         LaunchTile tile = new LaunchTile(shapePicture(aspect, false), SHAPE_WIDTH, SHAPE_HEIGHT,
@@ -227,7 +221,6 @@ public final class LaunchWindow {
         return tile;
     }
 
-    // A tile that asks for a width and height, then opens the studio with a new scene of that shape.
     private LaunchTile customTile() {
         LaunchTile tile = new LaunchTile(shapePicture(AspectRatio.SQUARE, true), SHAPE_WIDTH, SHAPE_HEIGHT,
                 "Custom", "Your own shape");
@@ -235,7 +228,7 @@ public final class LaunchWindow {
         return tile;
     }
 
-    // Loops so a too-thin shape is explained and the user can fix the numbers instead of starting over.
+    // Loops so a too-thin shape can be fixed instead of starting over.
     private void askCustomShape() {
         JSpinner width = new JSpinner(new SpinnerNumberModel(3.0, AspectRatio.MIN_SIDE, AspectRatio.MAX_SIDE, 1.0));
         JSpinner height = new JSpinner(new SpinnerNumberModel(2.0, AspectRatio.MIN_SIDE, AspectRatio.MAX_SIDE, 1.0));
@@ -266,8 +259,7 @@ public final class LaunchWindow {
         }
     }
 
-    // A drawing of the picture shape: an outlined frame; dashed for Free, because it has no fixed shape.
-    // With {@code plus}, a plus sign in the middle stands for "make your own".
+    // Dashed for Free, because it has no fixed shape.
     private static BufferedImage shapePicture(AspectRatio aspect, boolean plus) {
         BufferedImage picture = new BufferedImage(SHAPE_WIDTH, SHAPE_HEIGHT, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = picture.createGraphics();
@@ -295,7 +287,6 @@ public final class LaunchWindow {
         return picture;
     }
 
-    // The recent scenes as a grid of preview tiles, or a note when there are none yet.
     private JComponent buildRecent() {
         List<File> scenes = SettingsStore.recentScenes();
         if (scenes.isEmpty()) {
@@ -324,7 +315,6 @@ public final class LaunchWindow {
         return fixedHeight(holder);
     }
 
-    // Lets the user pick any saved scene file to open the studio with.
     private void browseForScene() {
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("Open a scene");
@@ -396,7 +386,6 @@ public final class LaunchWindow {
                 LaunchStyle.regular(12f), LaunchStyle.MUTED));
         card.add(label("A new scene is autosaved once it has been saved.", LaunchStyle.regular(12f),
                 LaunchStyle.MUTED));
-        // A readable width for the card, however wide the window is.
         card.setMaximumSize(new Dimension(560, card.getPreferredSize().height));
         page.add(card);
         return page;
@@ -464,7 +453,6 @@ public final class LaunchWindow {
         opener.start();
     }
 
-    // A group of buttons where exactly one is picked, shown in purple; columns sets how many per row.
     private static JComponent options(String[] names, int picked, int columns, IntConsumer onPick) {
         JPanel group = new JPanel(new GridLayout(0, columns, 6, 6));
         group.setOpaque(false);
@@ -487,7 +475,6 @@ public final class LaunchWindow {
         return group;
     }
 
-    // A page that scrolls up and down when the window is too short for it.
     private static JComponent scrolling(JComponent page) {
         page.setBorder(BorderFactory.createEmptyBorder(32, 32, 32, 32));
         JScrollPane scroll = new JScrollPane(page, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
@@ -500,7 +487,6 @@ public final class LaunchWindow {
         return scroll;
     }
 
-    // A column of components; with a colour it becomes a rounded card.
     private static JPanel verticalPanel(Color cardColour) {
         JPanel panel = cardColour == null ? new JPanel() : new RoundedPanel(null, cardColour);
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
@@ -509,13 +495,11 @@ public final class LaunchWindow {
         return panel;
     }
 
-    // Stops a box column from stretching {@code component} taller than it needs to be.
     private static <T extends JComponent> T fixedHeight(T component) {
         component.setMaximumSize(new Dimension(Integer.MAX_VALUE, component.getPreferredSize().height));
         return component;
     }
 
-    // Makes a sidebar button as wide as the sidebar.
     private static PillButton fullWidth(PillButton button) {
         button.setAlignmentX(Component.LEFT_ALIGNMENT);
         button.setMaximumSize(new Dimension(Integer.MAX_VALUE, button.getPreferredSize().height));
@@ -530,7 +514,6 @@ public final class LaunchWindow {
         return label;
     }
 
-    // Opens the studio with {@code scene} loaded, or with a new scene cropped to {@code aspect}.
     private void openStudio(File scene, AspectRatio aspect) {
         SettingsStore.save(settings);
         frame.dispose();

@@ -19,7 +19,7 @@ public final class SceneJson {
     private SceneJson() {
     }
 
-    /** The scene as text without the save time, so two snapshots of the same scene are equal (used by undo). */
+    /** Without the save time, so snapshots of the same scene are equal (used by undo). */
     public static String snapshot(SceneData scene) {
         return write(scene, "");
     }
@@ -136,8 +136,7 @@ public final class SceneJson {
         return json.toString();
     }
 
-    // Scene files can come from anyone: anything malformed, including values of the wrong kind (a word where a
-    // number belongs), is reported as an unreadable file instead of stopping the studio.
+    // Scene files can come from anyone: any malformed value is reported as an unreadable file.
     static SceneData read(InputStream in) throws IOException {
         try {
             return fromJson(Json.create().parse(in));
@@ -154,13 +153,12 @@ public final class SceneJson {
             scene.position = floats(camera.getAsJsonArray("position"), scene.position);
             scene.rotation = floats(camera.getAsJsonArray("rotation"), scene.rotation);
             scene.focalLength = number(camera, "focalLength", scene.focalLength);
-            // Scenes saved before the aperture existed open at f/8, focused on a new scene's subject distance.
+            // Older scenes: f/8, focused on a new scene's subject distance.
             scene.aperture = number(camera, "aperture", scene.aperture);
             scene.focusDistance = number(camera, "focusDistance", scene.focusDistance);
             scene.locked = flag(camera, "locked", false);
             scene.exposure = number(camera, "exposure", 0);
             scene.whiteBalance = number(camera, "whiteBalance", scene.whiteBalance);
-            // Scenes saved before the tone sliders existed open with all of them at zero.
             scene.contrast = number(camera, "contrast", 0);
             scene.highlights = number(camera, "highlights", 0);
             scene.shadows = number(camera, "shadows", 0);
@@ -169,7 +167,7 @@ public final class SceneJson {
             scene.aspect = text(camera, "aspect", scene.aspect);
             scene.aspectWidth = number(camera, "aspectWidth", 0);
             scene.aspectHeight = number(camera, "aspectHeight", 0);
-            // Scenes saved before there were several guides only knew the thirds grid, as "thirds": true.
+            // Older scenes only had "thirds": true.
             boolean thirds = flag(camera, "thirds", false);
             scene.guide = text(camera, "guide", thirds ? "THIRDS" : "NONE");
             scene.guideTurn = Math.round(number(camera, "guideTurn", 0));
@@ -258,10 +256,9 @@ public final class SceneJson {
         return list.append("]").toString();
     }
 
-    // A JSON string with quotes, backslashes and control characters escaped, or null.
     private static String text(String value) {
         if (value == null) {
-            // Written as an empty string rather than JSON null, which the engine's reader handles poorly.
+            // The engine's reader handles JSON null poorly.
             return "\"\"";
         }
         StringBuilder quoted = new StringBuilder("\"");
@@ -283,8 +280,6 @@ public final class SceneJson {
         }
         return quoted.append('"').toString();
     }
-
-    // Reading helpers: a missing or empty value gives the fallback.
 
     private static boolean present(JsonObject object, String key) {
         return object.has(key) && object.get(key) != null;
@@ -319,7 +314,7 @@ public final class SceneJson {
         return values;
     }
 
-    // Every number in the list, however many; none when it is missing (scenes saved before effect settings).
+    // None when missing (older scenes).
     private static float[] allFloats(JsonArray array) {
         if (array == null) {
             return new float[0];

@@ -27,7 +27,6 @@ import java.util.function.DoubleFunction;
 /** A big slider: click or drag the bar, double-click to reset, - and + to step. The wheel scrolls the page instead. */
 final class Scrubber {
 
-    // Two clicks closer together than this count as a double-click.
     private static final long DOUBLE_CLICK_MILLIS = 350;
     private static final float BAR_HEIGHT = 22f;
     // The purple fill has rounded ends 8 px wide each (StudioStyle); narrower than both, they would spill out.
@@ -37,7 +36,6 @@ final class Scrubber {
     private final double step;
     private final double defaultValue;
     private final String format;
-    // Shows the value its own way instead of with the format; null to use the format.
     private DoubleFunction<String> label;
     private final Label value;
     private final ProgressBar bar;
@@ -85,7 +83,6 @@ final class Scrubber {
         showText(defaultValue);
     }
 
-    /** True once after the user changes the value. */
     boolean changed() {
         boolean moved = changes.update();
         if (moved) {
@@ -98,7 +95,6 @@ final class Scrubber {
         return (float) model.getValue();
     }
 
-    /** Shows a value set elsewhere without reporting it as a change; cheap enough to call every frame. */
     void show(double newValue) {
         if (Math.abs(model.getValue() - newValue) > 1e-4) {
             model.setValue(newValue);
@@ -107,7 +103,6 @@ final class Scrubber {
         changes.update();
     }
 
-    /** Shows the value as {@code label} gives it, for values that are not plain numbers (such as f-numbers). */
     void setLabel(DoubleFunction<String> label) {
         this.label = label;
         showText(model.getValue());
@@ -117,13 +112,11 @@ final class Scrubber {
         set(model.getValue() + steps * step);
     }
 
-    // Values snap to whole steps, so dragging gives tidy numbers.
     private void set(double newValue) {
         double snapped = Math.round(newValue / step) * step;
         model.setValue(Math.max(model.getMinimum(), Math.min(model.getMaximum(), snapped)));
     }
 
-    // Turns a screen position into a value: the bar's left edge is the minimum, its right edge the maximum.
     private void setFromScreen(float screenX) {
         float left = bar.getWorldTranslation().x;
         float width = bar.getSize().x;

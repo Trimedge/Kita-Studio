@@ -2,15 +2,13 @@ package com.kitastudio.lights;
 
 /** The kinds of light the user can place, named as a photographer would. */
 public enum Equipment {
-    // Big and diffused: wide cone with a soft edge and soft shadows. Bigger softboxes spread wider.
+    // Bigger softboxes spread wider.
     SOFTBOX("Softbox", 2.5f, "Size", "%.1f m", 0.3f, 2f, 1f, 0.1f),
-    // Narrow, hard-edged beam with crisp shadows.
     SPOTLIGHT("Spotlight", 3f, "Beam", "%.0f\u00B0", 5f, 45f, 16f, 1f),
-    // A bulb with no modifier: light spreads in every direction and gives hard shadows.
     BARE_BULB("Bare bulb", 2f, null, null, 0, 0, 0, 0),
-    // Very far away, so its rays are parallel and its position only sets the angle.
+    // Rays are parallel; position only sets the angle.
     SUN("Sun", 1.2f, null, null, 0, 0, 0, 0),
-    // Not a light: it bounces what reaches it back at the subject, so its base intensity is unused.
+    // Base intensity unused: it only bounces other lights.
     REFLECTOR("Reflector", 0f, "Size", "%.1f m", 0.5f, 1.5f, 1f, 0.1f);
 
     private final String displayName;
@@ -42,12 +40,10 @@ public enum Equipment {
         return sizeName != null;
     }
 
-    /** "Size" for a softbox, "Beam" for a spotlight. */
     public String getSizeName() {
         return sizeName;
     }
 
-    /** How to show the size, for example "%.1f m". */
     public String getSizeFormat() {
         return sizeFormat;
     }

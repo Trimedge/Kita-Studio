@@ -11,9 +11,7 @@ public final class AppInfo {
     public static final String NAME = "Kita Studio";
     public static final String VERSION = readVersion();
     public static final String REPOSITORY_URL = "https://github.com/Trimedge/Kita-Studio";
-    /** GitHub's page for opening a new issue (bug report) on the project. */
     public static final String NEW_ISSUE_URL = REPOSITORY_URL + "/issues/new";
-    /** One line on what the program is, for the About windows. */
     public static final String DESCRIPTION =
             "A virtual photo studio: light, frame and export a shot with real photography controls.";
 

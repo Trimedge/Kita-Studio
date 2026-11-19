@@ -11,7 +11,7 @@ import com.jme3.texture.Texture2D;
 /** A picture standing as a thin card, see-through parts cut away, so it casts a shaped shadow. */
 final class CutoutShape {
 
-    // The card's thickness, as a share of its height.
+    // As a share of its height.
     private static final float THICKNESS = 0.01f;
 
     private CutoutShape() {

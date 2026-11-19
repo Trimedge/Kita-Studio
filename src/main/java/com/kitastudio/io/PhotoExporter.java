@@ -37,36 +37,28 @@ import javax.imageio.metadata.IIOMetadataNode;
 import javax.imageio.stream.ImageOutputStream;
 import org.w3c.dom.Node;
 
-/**
- * Saves the finished picture (PNG or JPG, with optional shot details) or copies it to the clipboard, reading
- * it before the interface is drawn; add after the post-processing.
- */
+/** Saves or copies the finished picture, read before the interface is drawn; add after post-processing. */
 public class PhotoExporter implements SceneProcessor {
 
     private static final String PNG_TREE = "javax_imageio_png_1.0";
     private static final String JPG_TREE = "javax_imageio_jpeg_image_1.0";
 
-    /** What happened to an export or copy: {@code done} is false on failure; {@code message} is for the user. */
     public record Outcome(boolean done, String message) {
     }
 
-    /**
-     * A request for the next frame. {@code use} receives the cut picture: on a background thread when
-     * {@code background} is true, otherwise on the engine thread. Only touched on the engine thread.
-     */
+    /** {@code use} runs on a background thread if {@code background}, else the engine thread. Engine thread only. */
     private record Request(float[] crop, boolean opaque, Runnable onCaptured, Consumer<BufferedImage> use,
                            boolean background) {
     }
 
     private ViewPort mainView;
-    // Where the finished picture ends up: the screen (null) unless the view draws somewhere else.
+    // Null means the screen.
     private FrameBuffer finishedPicture;
     private FrameBuffer screenTarget;
     private Renderer renderer;
-    // One request at a time: a new one replaces any that has not been captured yet.
     private Request pending;
 
-    /** Call after adding the post-processing, before the first frame: it remembers the view's real target. */
+    /** Call after adding the post-processing, before the first frame. */
     public void attachTo(ViewPort mainView) {
         this.mainView = mainView;
         this.finishedPicture = mainView.getOutputFrameBuffer();
@@ -74,43 +66,27 @@ public class PhotoExporter implements SceneProcessor {
         mainView.addProcessor(this);
     }
 
-    /**
-     * Asks for the next frame to be saved to {@code file}. Call on the engine thread.
-     *
-     * @param details    shot details stored inside the file, or null for none
-     * @param crop       part of the view to keep, {x, y, width, height} as shares of the view from 0 to 1
-     *                   (y counted from the top); {0, 0, 1, 1} keeps everything
-     * @param onCaptured runs on the engine thread as soon as the pixels are copied, before the file is written
-     * @param onDone     receives the outcome; runs on a background thread
-     */
+    /** Engine thread. {@code crop} is {x, y, w, h} as 0-1 shares, y from the top; {@code onDone} runs off-thread. */
     public void export(File file, ExportOptions options, String details, float[] crop, Runnable onCaptured,
                        Consumer<Outcome> onDone) {
-        // JPG has no transparency, so it needs a plain red-green-blue picture.
+        // JPG has no transparency.
         pending = new Request(crop.clone(), options.format() == PictureFormat.JPG, onCaptured,
                 picture -> onDone.accept(write(picture, file, options, details)), true);
     }
 
-    /** Asks for the next frame to be copied to the system clipboard; arguments as in {@link #export}. */
     public void copyToClipboard(float[] crop, Runnable onCaptured, Consumer<Outcome> onDone) {
         pending = new Request(crop.clone(), true, onCaptured, picture -> onDone.accept(copy(picture)), true);
     }
 
-    /**
-     * Asks for the next frame as a picture, cut to {@code crop} (as in {@link #export}). {@code onPicture}
-     * runs on the engine thread. Used for the small preview stored in scene files.
-     */
+    /** {@code onPicture} runs on the engine thread. */
     public void capture(float[] crop, Consumer<BufferedImage> onPicture) {
         pending = new Request(crop.clone(), true, () -> { }, onPicture, false);
     }
 
-    /**
-     * For exports bigger than the view: makes the main view draw into an off-screen picture of
-     * {@code width} x {@code height} pixels instead of the window, until {@link #renderToScreen} is called.
-     * Call while the post-processing is taken out of the view (see PostProcessing.changeView).
-     */
+    /** Call while the post-processing is taken out of the view (see PostProcessing.changeView). */
     public void renderOffScreen(int width, int height) {
         Texture2D colour = new Texture2D(width, height, Image.Format.RGBA8);
-        // Marked as a screen-colour (sRGB) picture, so it ends up with the same colours as the window.
+        // sRGB so it matches the window's colours.
         colour.getImage().setColorSpace(ColorSpace.sRGB);
         FrameBuffer target = new FrameBuffer(width, height, 1);
         target.addColorTarget(FrameBuffer.FrameBufferTarget.newTarget(colour));
@@ -119,7 +95,6 @@ public class PhotoExporter implements SceneProcessor {
         finishedPicture = target;
     }
 
-    /** Makes the main view draw into the window again and frees the off-screen picture. */
     public void renderToScreen() {
         FrameBuffer offScreen = finishedPicture;
         mainView.setOutputFrameBuffer(screenTarget);
@@ -136,7 +111,6 @@ public class PhotoExporter implements SceneProcessor {
 
     @Override
     public void reshape(ViewPort viewPort, int w, int h) {
-        // Sizes are read from the camera at the moment of export, so nothing to remember here.
     }
 
     @Override
@@ -152,14 +126,12 @@ public class PhotoExporter implements SceneProcessor {
         Request request = pending;
         pending = null;
 
-        // Reading pixels must happen here on the engine thread; it only runs once per export.
-        // The engine reads the main view's own rectangle, which leaves out the docks and bars.
+        // Engine thread only; the main view's rectangle leaves out the docks and bars.
         Camera camera = mainView.getCamera();
         int w = Math.round((camera.getViewPortRight() - camera.getViewPortLeft()) * camera.getWidth());
         int h = Math.round((camera.getViewPortTop() - camera.getViewPortBottom()) * camera.getHeight());
         ByteBuffer pixels = BufferUtils.createByteBuffer(w * h * 4);
-        // Ask for blue-green-red-alpha order, which is what the conversion below expects;
-        // the default order swaps red and blue in the saved file.
+        // The default order swaps red and blue in the saved file.
         renderer.readFrameBufferWithFormat(finishedPicture, pixels, Image.Format.BGRA8);
         request.onCaptured().run();
 
@@ -168,15 +140,13 @@ public class PhotoExporter implements SceneProcessor {
             request.use().accept(cropped(pixels, w, h, request.crop(), type));
             return;
         }
-        // Converting and writing are slow, so they run on another thread to keep the studio responsive. It is not
-        // a daemon thread, so closing the studio mid-export still lets the file finish instead of cutting it off.
+        // Not a daemon, so closing the studio mid-export still finishes the file.
         Thread writer = new Thread(() -> request.use().accept(cropped(pixels, w, h, request.crop(), type)),
                 "PhotoExport");
         writer.setDaemon(false);
         writer.start();
     }
 
-    /** Writes {@code picture} to {@code file}; {@code details} (or null) is stored as text inside it. */
     static Outcome write(BufferedImage picture, File file, ExportOptions options, String details) {
         ImageWriter writer = ImageIO.getImageWritersByFormatName(options.format().getExtension()).next();
         ImageWriteParam param = writer.getDefaultWriteParam();
@@ -185,7 +155,7 @@ public class PhotoExporter implements SceneProcessor {
             param.setCompressionQuality(options.jpgQuality());
         }
         IIOMetadata metadata = details == null ? null : metadata(writer, picture, param, options.format(), details);
-        // Through a stream that replaces the file: ImageIO's own file stream leaves old bytes past the new end.
+        // ImageIO's own file stream leaves old bytes past the new end.
         try (OutputStream out = Files.newOutputStream(file.toPath());
              ImageOutputStream stream = ImageIO.createImageOutputStream(out)) {
             writer.setOutput(stream);
@@ -199,8 +169,7 @@ public class PhotoExporter implements SceneProcessor {
         return new Outcome(true, details != null && metadata == null ? saved + ", without shot details" : saved);
     }
 
-    // PNG keeps the details as text chunks, JPG as a comment; plain ImageIO cannot write EXIF.
-    // Returns null when the writer refuses the details, so the picture is still saved.
+    // Plain ImageIO cannot write EXIF. Null when the writer refuses the details, so the picture is still saved.
     private static IIOMetadata metadata(ImageWriter writer, BufferedImage picture, ImageWriteParam param,
                                         PictureFormat format, String details) {
         IIOMetadata metadata = writer.getDefaultImageMetadata(
@@ -255,7 +224,6 @@ public class PhotoExporter implements SceneProcessor {
         }
     }
 
-    /** A picture on the clipboard, offered as an image only. */
     private record PictureSelection(BufferedImage picture) implements Transferable {
 
         @Override
@@ -277,10 +245,9 @@ public class PhotoExporter implements SceneProcessor {
         }
     }
 
-    // Turns the copied pixels into a picture and cuts it to the crop.
     private static BufferedImage cropped(ByteBuffer pixels, int w, int h, float[] crop, int type) {
         BufferedImage view = new BufferedImage(w, h, BufferedImage.TYPE_4BYTE_ABGR);
-        // Also flips the rows, because the engine stores them bottom to top.
+        // Also flips rows (engine stores them bottom to top).
         Screenshots.convertScreenShot(pixels, view);
         int x = Math.round(crop[0] * w);
         int y = Math.round(crop[1] * h);

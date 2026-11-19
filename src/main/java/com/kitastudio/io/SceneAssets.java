@@ -22,7 +22,6 @@ final class SceneAssets {
     private SceneAssets() {
     }
 
-    /** The model file and the files it uses, as paths relative to the model's folder, with "/" separators. */
     static List<String> filesFor(File model) throws IOException {
         Set<String> files = new LinkedHashSet<>();
         files.add(model.getName());
@@ -44,8 +43,7 @@ final class SceneAssets {
         return safe;
     }
 
-    // glTF lists its other files as "uri" entries under "buffers" and "images". Embedded data
-    // ("data:..." uris) is already inside the .gltf file.
+    // "data:" uris are embedded in the .gltf already.
     private static void addGltfFiles(File model, Set<String> files) throws IOException {
         JsonObject root;
         try (InputStream in = Files.newInputStream(model.toPath())) {
@@ -71,8 +69,7 @@ final class SceneAssets {
         }
     }
 
-    // OBJ names its material files on "mtllib" lines; a material file names its pictures on "map_..." lines
-    // (and a few others). The file name is the last word on the line; any words before it are options.
+    // The file name is the last word on the line; any words before it are options.
     private static void addObjFiles(File model, Set<String> files) throws IOException {
         for (String line : Files.readAllLines(model.toPath(), StandardCharsets.UTF_8)) {
             String trimmed = line.trim();

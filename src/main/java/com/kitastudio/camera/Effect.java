@@ -2,10 +2,7 @@ package com.kitastudio.camera;
 
 import java.util.List;
 
-/**
- * Picture effects the user can stack as layers (see {@link EffectLayer}), grouped and in the order the menu lists
- * them. Scenes save the constant's name, so names never change; the order can.
- */
+/** Picture effects stackable as layers; scenes save the constant's name, so never rename one. */
 public enum Effect {
     AMBIENT_OCCLUSION(Group.LIGHT, "Contact shadows", "Darkens creases and where things touch", -1, false,
             new EffectSetting("Radius", "%.1f m", 0.1f, 3f, 0.6f, 0.1f)),
@@ -13,11 +10,9 @@ public enum Effect {
             new EffectSetting("Distance", "%.0f m", 5f, 200f, 30f, 5f)),
     BLOOM(Group.LIGHT, "Bloom", "Bright areas glow softly", -1, false,
             new EffectSetting("Spread", "%.1f", 0.5f, 4f, 1.5f, 0.1f)),
-    // Driven by the studio lights, not the picture: see LensFlareFilter.
     LENS_FLARE(Group.LENS, "Lens flare", "Glints and ghosts from lights shining into the lens", -1, false,
             new EffectSetting("Ghosts", "%.0f%%", 0f, 200f, 100f, 10f),
             new EffectSetting("Streak", "%.0f%%", 0f, 300f, 100f, 10f)),
-    // Shown as "Colour fringe" before it got its optical name.
     CHROMATIC(Group.LENS, "Chromatic aberration", "Red and blue fringes towards the edges, as from a real lens",
             6, true,
             new EffectSetting("Edges only", "%.0f%%", 0f, 100f, 0f, 5f)),
@@ -28,8 +23,7 @@ public enum Effect {
     FILM_GRAIN(Group.LENS, "Film grain", "Fine random speckle, like film", 2, true,
             new EffectSetting("Grain size", "%.0f px", 1f, 4f, 1f, 1f)),
     BLACK_AND_WHITE(Group.COLOUR, "Black & white", "Removes the colour", 4, false,
-            // Like the coloured filters black-and-white photographers use: + red brightens skin and darkens
-            // blue skies, - blue does the opposite.
+            // + red brightens skin and darkens blue skies; - blue does the opposite.
             new EffectSetting("Red or blue filter", "%+.0f", -100f, 100f, 0f, 10f)),
     SEPIA(Group.COLOUR, "Sepia", "The warm brown of old photographs", 5, false,
             new EffectSetting("Fade", "%.0f%%", 0f, 100f, 0f, 5f)),
@@ -47,7 +41,6 @@ public enum Effect {
     SCANLINES(Group.RETRO, "Scanlines", "The lines of an old TV screen", 9, true,
             new EffectSetting("Line spacing", "%.0f px", 2f, 8f, 2f, 1f));
 
-    /** The headings the effect menu sorts effects under, in menu order. */
     public enum Group {
         LIGHT("Light"),
         LENS("Lens and film"),
@@ -100,12 +93,12 @@ public enum Effect {
         return description;
     }
 
-    /** The mode number in Effect.frag, or -1 if the effect uses one of the engine's filters. */
+    /** -1 if the effect uses an engine filter. */
     int getShaderMode() {
         return shaderMode;
     }
 
-    /** Whether the effect works on finished pixels, so it must come after edge smoothing. */
+    /** Must come after edge smoothing. */
     boolean isFinishing() {
         return finishing;
     }

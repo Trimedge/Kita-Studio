@@ -23,7 +23,6 @@ final class ShotDetails {
                 StudioCamera.apertureName(camera.getAperture()), camera.getFocusDistance()));
         lines.add(String.format(Locale.ROOT, "Exposure: %+.1f stops", post.getExposure()));
         lines.add(String.format(Locale.ROOT, "White balance: %.0f K", post.getWhiteBalance()));
-        // Only the tone sliders that were moved, so an untouched shot stays short.
         for (ToneControl control : ToneControl.values()) {
             if (post.getTone(control) != 0f) {
                 lines.add(String.format(Locale.ROOT, "%s: %+.0f", control.getDisplayName(), post.getTone(control)));

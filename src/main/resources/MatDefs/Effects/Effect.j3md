@@ -1,9 +1,8 @@
-// Kita Studio's own picture effects. One material for all of them: the Mode number picks which
-// effect the fragment shader runs, so each effect is a few lines in Effect.frag instead of its own files.
+// One material for all of Kita Studio's own effects; Mode picks the effect in Effect.frag.
 MaterialDef KitaEffect {
 
     MaterialParameters {
-        // Filled in by the engine's post-processing for every filter.
+        // Filled in by the engine's post-processing.
         Int BoundDrawBuffer
         Int NumSamples
         Int NumSamplesDepth
@@ -13,15 +12,13 @@ MaterialDef KitaEffect {
         // 4 = black and white, 5 = sepia, 6 = chromatic aberration, 7 = pixelate, 8 = halftone, 9 = scanlines,
         // 10 = colour filter
         Int Mode
-        // How strongly the effect is applied, from 0 to 1.
         Float Strength : 0.5
-        // The effect's one extra setting, in the units its mode expects (see PostProcessing.shaderParam).
+        // In the units its mode expects (see PostProcessing.shaderParam).
         Float Param : 0.0
-        // The picture size in pixels, for effects that work per pixel.
         Vector2 Resolution
-        // Colour multiplier: exposure and white balance for the grade, the filter's colour for mode 10.
+        // Exposure and white balance for the grade, the filter's colour for mode 10.
         Vector3 ColorScale : 1.0 1.0 1.0
-        // Colour grade only, each from -1 to 1: contrast, highlights, shadows, whites; and blacks.
+        // Colour grade only, each -1 to 1.
         Vector4 Tone : 0.0 0.0 0.0 0.0
         Float Blacks : 0.0
     }

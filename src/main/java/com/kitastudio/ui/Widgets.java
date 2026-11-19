@@ -37,7 +37,6 @@ final class Widgets {
     private static final Map<ColorRGBA, Texture2D> SWATCHES = new HashMap<>();
     // Drawn at twice the size shown, so the rounded corners stay smooth.
     private static final int SWATCH_PIXELS = 28;
-    // How much a window darkens the studio behind it.
     private static final ColorRGBA DIM = new ColorRGBA(0f, 0f, 0f, 0.35f);
     // The narrowest a card's contents get: the library dock's (the inspector is wider, even with its scroll bar).
     static final float CARD_TEXT_WIDTH = Workspace.LIBRARY - 2 * (StudioStyle.DOCK_MARGIN + StudioStyle.CARD_PADDING);
@@ -49,7 +48,6 @@ final class Widgets {
     private Widgets() {
     }
 
-    /** A small filled square of {@code colour} with a thin grey edge, to use as a button's icon. */
     static IconComponent swatch(ColorRGBA colour) {
         Texture2D texture = SWATCHES.computeIfAbsent(colour, Widgets::drawSwatch);
         IconComponent icon = new IconComponent(texture, new Vector2f(0.5f, 0.5f), 0f, 0f, 0.01f, false);
@@ -70,17 +68,14 @@ final class Widgets {
         return new Texture2D(new AWTLoader().load(picture, true));
     }
 
-    /** A left-to-right row; the first child takes any spare width. */
     static Container row() {
         return new Container(new SpringGridLayout(Axis.X, Axis.Y, FillMode.First, FillMode.Even));
     }
 
-    /** A left-to-right row whose children share the width equally. */
     static Container evenRow() {
         return new Container(new SpringGridLayout(Axis.X, Axis.Y, FillMode.Even, FillMode.Even));
     }
 
-    /** A white card with a title, added to {@code parent}. */
     static Container card(Container parent, String title) {
         Container card = parent.addChild(new Container(StudioStyle.CARD));
         Label titleLabel = card.addChild(new Label(title, StudioStyle.CARD_TITLE));
@@ -94,7 +89,7 @@ final class Widgets {
         return label;
     }
 
-    /** Shortens {@code label}'s text with "…" until the whole label (icon and padding too) is at most {@code width} wide. */
+    /** Shortens with "…" until the whole label (icon and padding too) fits {@code width}. */
     static void shorten(Label label, float width) {
         String text = label.getText();
         int keep = text.length();
@@ -104,7 +99,6 @@ final class Widgets {
         }
     }
 
-    /** Wraps {@code label}'s words onto more lines when the whole label is wider than {@code width}. */
     static void wrap(Label label, float width) {
         float extra = label.getPreferredSize().x - width;
         if (extra > 0) {
@@ -114,7 +108,6 @@ final class Widgets {
         }
     }
 
-    /** A centred modal window with a title and close button; the studio behind is dimmed until it closes. */
     static Container showDialog(String title, float width, Consumer<Container> fill) {
         PopupState popups = GuiGlobals.getInstance().getPopupState();
         Container dialog = new Container(StudioStyle.DIALOG);
@@ -123,7 +116,6 @@ final class Widgets {
         Button close = header.addChild(iconButton(Icon.CLOSE));
         close.addClickCommands(source -> popups.closePopup(dialog));
         fill.accept(dialog);
-        // As tall as its contents, at a fixed width; then shown in the middle of the screen.
         dialog.setPreferredSize(new Vector3f(width, dialog.getPreferredSize().y, 0));
         popups.showModalPopup(dialog, DIM);
         popups.centerInGui(dialog);
@@ -143,17 +135,13 @@ final class Widgets {
         return button;
     }
 
-    /**
-     * A big icon button for a side rail, purple while its page is open. With {@code name}, the name sits small
-     * under the icon; null shows the icon alone.
-     */
+    /** A side rail button, purple while open; a null {@code name} shows the icon alone. */
     static Button railButton(Icon icon, String name, boolean open) {
         Button button = new Button(name == null ? "" : name, name == null
                 ? (open ? StudioStyle.CHOSEN_RAIL_BUTTON : StudioStyle.RAIL_BUTTON)
                 : (open ? StudioStyle.CHOSEN_NAMED_RAIL_BUTTON : StudioStyle.NAMED_RAIL_BUTTON));
         IconComponent mark = Icons.component(icon, open ? StudioStyle.ACCENT : StudioStyle.MUTED);
         if (name != null) {
-            // The icon on top, centred, with the name centred below it.
             mark.setHAlignment(HAlignment.Center);
             mark.setVAlignment(VAlignment.Top);
             mark.setMargin(0f, 2f);
@@ -163,10 +151,7 @@ final class Widgets {
         return button;
     }
 
-    /**
-     * A list row: an icon and a name to click (purple when chosen), and a bin icon to remove it.
-     * Pass a null {@code onRemove} for rows that cannot be removed.
-     */
+    /** A list row; a null {@code onRemove} hides the bin. */
     static Panel listRow(Icon icon, String name, boolean chosen, Runnable onChoose, Runnable onRemove) {
         Container row = row();
         Button choose = row.addChild(button(icon, name, chosen ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
@@ -176,10 +161,7 @@ final class Widgets {
         return row;
     }
 
-    /**
-     * A list row as above with a padlock before the bin: closed and purple while {@code locked}, open and grey
-     * otherwise; clicking it calls {@code onLock}.
-     */
+    /** A list row with a padlock before the bin. */
     static Panel listRow(Icon icon, String name, boolean chosen, Runnable onChoose, Runnable onRemove,
                          boolean locked, Runnable onLock) {
         Container row = row();
@@ -201,17 +183,12 @@ final class Widgets {
         }
     }
 
-    /** What a colour chip row reports when a chip is clicked: which one, and the chip itself. */
     interface ChipPick {
         /** @param index the colour's index, or the number of colours for the custom (wheel) chip */
         void picked(int index, Button chip);
     }
 
-    /**
-     * A row of colour chips, like a palette, with a palette chip at the end for a custom colour.
-     * The chosen chip ({@code chosen}: an index, or {@code colours.length} for custom) sits on a purple tint.
-     * Chips that do not fit across the card wrap onto more rows, which are kept as even as possible.
-     */
+    /** Colour chips plus a custom palette chip; {@code chosen} is an index, or {@code colours.length} for custom. */
     static Container colourChips(Container parent, ColorRGBA[] colours, int chosen, ChipPick onPick) {
         Container grid = parent.addChild(new Container(
                 new SpringGridLayout(Axis.Y, Axis.X, FillMode.Even, FillMode.Even)));
@@ -241,10 +218,7 @@ final class Widgets {
         return grid;
     }
 
-    /**
-     * A set of options where exactly one is picked, shown in purple, like a segmented switch.
-     * Clicking an option rebuilds the switch and tells {@code onPick} its index.
-     */
+    /** A segmented switch; clicking rebuilds it and tells {@code onPick} the index. */
     static void options(Container target, String[] names, int picked, IntConsumer onPick) {
         target.clearChildren();
         for (int i = 0; i < names.length; i++) {
@@ -258,7 +232,6 @@ final class Widgets {
         }
     }
 
-    /** An {@link #options} switch inside a grey track, added to {@code parent}. */
     static Container optionsTrack(Container parent) {
         return parent.addChild(new Container(new SpringGridLayout(Axis.X, Axis.Y, FillMode.Even, FillMode.Even),
                 StudioStyle.TAB_BAR));

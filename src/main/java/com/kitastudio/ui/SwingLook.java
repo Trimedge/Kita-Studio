@@ -19,17 +19,14 @@ final class SwingLook {
             return;
         }
         installed = true;
-        // FlatLaf colours many details (selection, focus rings, checkboxes) from one accent colour.
         FlatLaf.setGlobalExtraDefaults(Map.of("@accentColor", "#B154F9"));
         FlatLightLaf.setup();
 
         UIManager.put("defaultFont", LaunchStyle.regular(13f));
-        // Rounded corners, like the studio's buttons and cards.
         UIManager.put("Component.arc", 10);
         UIManager.put("Button.arc", 10);
         UIManager.put("TextComponent.arc", 8);
         UIManager.put("Component.focusWidth", 1);
-        // Thin rounded scroll bars without arrow buttons.
         UIManager.put("ScrollBar.thumbArc", 999);
         UIManager.put("ScrollBar.thumbInsets", new java.awt.Insets(2, 2, 2, 2));
         UIManager.put("ScrollBar.width", 10);

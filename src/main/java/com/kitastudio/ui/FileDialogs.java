@@ -71,7 +71,6 @@ class FileDialogs {
     private JFileChooser chooser(String title, String typeName, String... extensions) {
         JFileChooser chooser = new JFileChooser(lastFolder);
         chooser.setDialogTitle(title);
-        // Roomier than Swing's default, so more files show without scrolling.
         chooser.setPreferredSize(new Dimension(720, 460));
         chooser.setFileFilter(new FileNameExtensionFilter(typeName, extensions));
         return chooser;

@@ -3,21 +3,18 @@ package com.kitastudio.lights;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.FastMath;
 
-/**
- * The one place where photography units become engine values (AGENTS.md rule 2).
- * Public because the camera's white balance uses the same colour temperature scale as the lights.
- */
+/** The one place where photography units become engine values (AGENTS.md rule 2). */
 public final class PhotoUnits {
 
     private PhotoUnits() {
     }
 
-    /** One stop doubles the light, so +2 stops is 4x and -1 stop is half. */
+    /** One stop doubles the light: multiplier = 2^stops. */
     public static float stopsToMultiplier(float stops) {
         return FastMath.pow(2f, stops);
     }
 
-    /** Writes the colour of light at {@code kelvin} into {@code store} (Tanner Helland's fit, about 1000-40000 K). */
+    /** Tanner Helland's fit, about 1000-40000 K. */
     public static ColorRGBA kelvinToColor(float kelvin, ColorRGBA store) {
         float t = kelvin / 100f;
         float red;
@@ -43,7 +40,7 @@ public final class PhotoUnits {
         return store.set(toUnit(red), toUnit(green), toUnit(blue), 1f);
     }
 
-    // Turns a 0-255 value into 0-1, clamping the curve fit's overshoot.
+    // Clamps the curve fit's overshoot.
     private static float toUnit(float value) {
         return FastMath.clamp(value, 0f, 255f) / 255f;
     }

@@ -1,7 +1,6 @@
 #import "Common/ShaderLib/GLSLCompat.glsllib"
 
-// A 2 x 2 quad whose corners are moved straight onto the corners of the screen, at the far end
-// of the depth range, so it fills the view behind everything no matter where the camera is.
+// Corners go straight onto the screen corners at the far depth, so it sits behind everything.
 attribute vec3 inPosition;
 attribute vec2 inTexCoord;
 

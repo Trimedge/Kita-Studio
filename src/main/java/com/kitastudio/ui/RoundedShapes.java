@@ -18,12 +18,10 @@ final class RoundedShapes {
     private RoundedShapes() {
     }
 
-    /** A filled rounded rectangle. {@code padX} and {@code padY} are the space between the edge and the content. */
     static TbtQuadBackgroundComponent filled(ColorRGBA color, int radius, float padX, float padY) {
         return create(draw(radius, false), radius, color, padX, padY);
     }
 
-    /** Only the 1-pixel outline of a rounded rectangle, for outlined buttons. */
     static TbtQuadBackgroundComponent outlined(ColorRGBA color, int radius, float padX, float padY) {
         return create(draw(radius, true), radius, color, padX, padY);
     }
@@ -31,7 +29,6 @@ final class RoundedShapes {
     private static TbtQuadBackgroundComponent create(Texture2D texture, int radius, ColorRGBA color,
                                                      float padX, float padY) {
         int size = texture.getImage().getWidth();
-        // Cut lines just inside the corners: everything between them stretches.
         TbtQuadBackgroundComponent background = TbtQuadBackgroundComponent.create(
                 texture, 1f, radius, radius, size - radius, size - radius, 0.01f, false);
         background.setColor(color);
@@ -40,7 +37,6 @@ final class RoundedShapes {
     }
 
     private static Texture2D draw(int radius, boolean outlineOnly) {
-        // Corners on both sides plus a few stretchable pixels in the middle.
         int size = radius * 2 + 4;
         BufferedImage picture = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = picture.createGraphics();

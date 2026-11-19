@@ -11,17 +11,12 @@ import com.jme3.texture.Texture2D;
 /** Flat picture panels for text and cutouts; see-through parts are cut away and cast no shadow. */
 final class FlatFaces {
 
-    // Pixels more see-through than this are cut away.
     private static final float CUT_AWAY = 0.5f;
 
     private FlatFaces() {
     }
 
-    /**
-     * A rectangle from ({@code left}, {@code bottom}) to ({@code right}, {@code top}) at depth {@code z},
-     * facing towards the camera (+z) or away from it. The picture's corners land on the rectangle's corners,
-     * so seen from behind it is mirrored, as the back of a real cutout would be.
-     */
+    /** A rectangle at depth {@code z}; seen from behind the picture is mirrored, like a real cutout. */
     static Geometry face(String name, float left, float bottom, float right, float top, float z, boolean front) {
         float normal = front ? 1f : -1f;
         Mesh mesh = new Mesh();
@@ -46,7 +41,7 @@ final class FlatFaces {
         return material;
     }
 
-    /** A lit material in one colour, like the floor's. */
+    /** A lit material in one colour. */
     static Material plainMaterial(AssetManager assetManager, ColorRGBA colour) {
         Material material = new Material(assetManager, "Common/MatDefs/Light/Lighting.j3md");
         material.setBoolean("UseMaterialColors", true);

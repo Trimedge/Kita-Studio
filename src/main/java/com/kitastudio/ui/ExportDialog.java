@@ -13,17 +13,12 @@ import com.simsilica.lemur.FillMode;
 import com.simsilica.lemur.component.SpringGridLayout;
 import com.simsilica.lemur.event.PopupState;
 
-/**
- * The window the Export button opens: format, JPG quality, size and shot details, then export to a file,
- * copy to the clipboard or export every saved view. The choices last until the studio closes; they are not
- * part of the scene.
- */
+/** The Export window; its choices last until the studio closes and are not part of the scene. */
 final class ExportDialog {
 
-    // Export sizes: the longest side in pixels, or 0 for "the size of the view on screen".
+    // Longest side in pixels; 0 means the view's size on screen.
     static final int[] SIZES = {0, 1920, 2560, 3840};
     static final int MIN_CUSTOM_SIZE = 256;
-    // The spec's "up to 4K".
     static final int MAX_SIZE = 3840;
 
     private static final String[] SIZE_NAMES = {"View", "HD", "2K", "4K", "Custom"};
@@ -34,14 +29,12 @@ final class ExportDialog {
     private static final String DEFAULT_CUSTOM_SIZE = "3000";
     private static final float WIDTH = 460f;
     private static final float TEXT_WIDTH = WIDTH - 44f;
-    // Half the space between footer buttons. Buttons carry their own 2 px edge; the outer ones drop it so the
-    // footer lines up with the switches above.
+    // Outer buttons drop their own 2 px edge so the footer lines up with the switches above.
     private static final float BUTTON_GAP = 3f;
 
     private final Workspace workspace;
     // The open window's slider, or null when JPG is not chosen; read every frame by update().
     private Scrubber jpgQuality;
-    // The custom size box, or null when a ready-made size is chosen; its message line appears only when needed.
     private TextField customSize;
     private Container sizeSlot;
     private Label customProblem;
@@ -63,7 +56,6 @@ final class ExportDialog {
         return CUSTOM;
     }
 
-    /** Opens the export window in the middle of the screen; the studio behind is dimmed until it closes. */
     void open() {
         Widgets.showDialog("Export picture", WIDTH, dialog -> {
             heading(dialog, "Format", 12f);
@@ -94,8 +86,6 @@ final class ExportDialog {
                     index -> workspace.setShotDetails(index == 1));
             hint(dialog, "Lens, exposure and lights, stored inside the file as text.");
 
-            // Other ways out first, the main action last, at the right as in most programs.
-            // The secondary buttons keep their natural width; Export takes the rest of the row.
             Container footer = dialog.addChild(new Container(
                     new SpringGridLayout(Axis.X, Axis.Y, FillMode.Last, FillMode.Even)));
             footer.setInsets(new Insets3f(22, 0, 0, 0));
@@ -112,14 +102,13 @@ final class ExportDialog {
         });
     }
 
-    /** Passes slider changes on; call every frame. Not undo history: export options are not scene edits. */
+    /** Call every frame. Not undo history: export options are not scene edits. */
     void update() {
         if (jpgQuality != null && jpgQuality.changed()) {
             workspace.setJpgQuality(jpgQuality.value() / 100f);
         }
     }
 
-    // JPG quality only matters for JPG, so the slider shows only then, right under the format it belongs to.
     private void showQuality(Container slot) {
         slot.clearChildren();
         jpgQuality = null;
@@ -129,7 +118,6 @@ final class ExportDialog {
         }
     }
 
-    // Under the size switch: what the chosen size means, and for Custom the box to type it in.
     private void showSize(Container slot, int index) {
         slot.clearChildren();
         sizeSlot = slot;
@@ -151,7 +139,6 @@ final class ExportDialog {
         }
     }
 
-    // Takes the typed custom size (if any) first; a bad one keeps the window open with a message instead.
     private void run(Container dialog, Runnable action) {
         if (customSize != null) {
             int size;
@@ -161,7 +148,6 @@ final class ExportDialog {
                 size = -1;
             }
             if (size < MIN_CUSTOM_SIZE || size > MAX_SIZE) {
-                // Added only now, so the window has no empty line while all is well.
                 if (customProblem == null) {
                     customProblem = hint(sizeSlot, "");
                     customProblem.setColor(StudioStyle.INK);
@@ -183,7 +169,6 @@ final class ExportDialog {
         popups().centerInGui(dialog);
     }
 
-    // Section names in dark medium text, so they stand apart from the grey notes under the switches.
     private static void heading(Container parent, String text, float above) {
         Label label = parent.addChild(new Label(text, StudioStyle.CARD_TITLE));
         label.setInsets(new Insets3f(above, 0, 6, 0));

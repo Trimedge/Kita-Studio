@@ -3,7 +3,7 @@ package com.kitastudio.camera;
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
 
-/** A named camera bookmark: where the camera stood, where it pointed, its lens and its crop shape. */
+/** A named camera bookmark: position, rotation, lens and crop shape. */
 public final class SavedView {
 
     private final String name;

@@ -7,7 +7,7 @@ import java.util.List;
 /** The shape of the finished picture, written width:height; FREE keeps the view's shape. */
 public final class AspectRatio {
 
-    // The ids are the names these shapes had when this was an enum; scene files store them, so they must not change.
+    // Ids are stored in scene files; never change them.
     public static final AspectRatio FREE = new AspectRatio("FREE", "Free", "Any shape", 0f, 0f);
     public static final AspectRatio SQUARE = new AspectRatio("SQUARE", "Square", "social posts", 1f, 1f);
     public static final AspectRatio PORTRAIT = new AspectRatio("PORTRAIT", "Portrait", "head shots", 4f, 5f);
@@ -18,7 +18,6 @@ public final class AspectRatio {
     public static final AspectRatio WIDE = new AspectRatio("WIDE", "Widescreen", "screens", 16f, 9f);
     public static final AspectRatio CINEMA = new AspectRatio("CINEMA", "Cinema", "film scope", 2.39f, 1f);
 
-    /** Every ready-made shape, in the order the menus show them. */
     public static final List<AspectRatio> PRESETS =
             List.of(FREE, SQUARE, PORTRAIT, CLASSIC, FOUR_THIRDS, STORY, WIDE, CINEMA);
 
@@ -26,7 +25,6 @@ public final class AspectRatio {
     public static final String CUSTOM_ID = "CUSTOM";
     public static final float MIN_SIDE = 0.1f;
     public static final float MAX_SIDE = 100f;
-    // The long side may be at most 10 times the short side.
     public static final float MAX_STRETCH = 10f;
 
     private final String id;
@@ -55,7 +53,6 @@ public final class AspectRatio {
         return null;
     }
 
-    /** A shape of the user's own; check it first with {@link #checkCustom}. */
     public static AspectRatio custom(float width, float height) {
         String problem = checkCustom(width, height);
         if (problem != null) {
@@ -64,7 +61,6 @@ public final class AspectRatio {
         return new AspectRatio(CUSTOM_ID, "Custom", "your own shape", width, height);
     }
 
-    /** The ready-made shape with this id, or null if there is none. */
     public static AspectRatio preset(String id) {
         for (AspectRatio preset : PRESETS) {
             if (preset.id.equals(id)) {
@@ -87,7 +83,6 @@ public final class AspectRatio {
         return label;
     }
 
-    /** What the shape is often used for, such as "head shots". */
     public String getUse() {
         return use;
     }
@@ -108,12 +103,11 @@ public final class AspectRatio {
         return CUSTOM_ID.equals(id);
     }
 
-    /** "Free", or the shape as width:height, such as "16:9". */
     public String getDisplayName() {
         return isFree() ? label : format(width) + ":" + format(height);
     }
 
-    /** The largest centred rectangle of this shape inside a {@code width} x {@code height} area, as {x, y, width, height}. */
+    /** The largest centred rectangle of this shape inside the area, as {x, y, width, height}. */
     public float[] fit(float width, float height) {
         if (isFree()) {
             return new float[] {0, 0, width, height};

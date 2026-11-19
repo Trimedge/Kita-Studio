@@ -56,7 +56,6 @@ class LaunchTile extends JButton {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
 
-        // The white card, with a purple ring while the mouse is over it.
         g.setColor(LaunchStyle.CARD);
         g.fillRoundRect(0, 0, getWidth(), getHeight(), RADIUS * 2, RADIUS * 2);
         if (getModel().isRollover()) {
@@ -67,7 +66,6 @@ class LaunchTile extends JButton {
 
         paintPicture(g);
 
-        // Title and caption, cut short with "..." when they are too long for the card.
         int textWidth = getWidth() - PADDING * 2;
         int y = PADDING + pictureHeight + 20;
         g.setFont(getFont());
@@ -88,7 +86,6 @@ class LaunchTile extends JButton {
         if (picture == null) {
             return;
         }
-        // Scale the picture so it covers the whole area, then cut off what sticks out (like a photo frame).
         float scale = Math.max((float) pictureWidth / picture.getWidth(), (float) pictureHeight / picture.getHeight());
         int width = Math.round(picture.getWidth() * scale);
         int height = Math.round(picture.getHeight() * scale);

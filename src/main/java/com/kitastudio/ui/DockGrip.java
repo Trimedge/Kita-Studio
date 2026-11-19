@@ -12,15 +12,13 @@ import com.simsilica.lemur.event.DefaultCursorListener;
 /** A thin strip on a dock's inner edge; dragging it sideways makes the dock wider or narrower. */
 final class DockGrip {
 
-    /** How wide the strip is, in pixels; it straddles the dock's edge. */
+    /** Straddles the dock's edge. */
     static final float WIDTH = 8f;
     private static final ColorRGBA HIDDEN = new ColorRGBA(0f, 0f, 0f, 0f);
     private static final ColorRGBA SHOWN = new ColorRGBA(StudioStyle.ACCENT.r, StudioStyle.ACCENT.g,
             StudioStyle.ACCENT.b, 0.6f);
 
-    /** Told where the pointer is while the strip is dragged. */
     interface Drag {
-        /** @param x the pointer's distance from the window's left edge, in pixels */
         void to(float x);
     }
 
@@ -29,7 +27,6 @@ final class DockGrip {
     private boolean hovered;
     private boolean dragging;
 
-    /** @param onEnd called once the button is let go, for example to remember the new width */
     DockGrip(Drag onDrag, Runnable onEnd) {
         strip.setBackground(look);
         // Lemur keeps sending moves to the strip while the button is held, even once the pointer is off it.
@@ -69,12 +66,10 @@ final class DockGrip {
         });
     }
 
-    // Purple while the pointer is over it or dragging, so the user can find the edge; invisible otherwise.
     private void showState() {
         look.setColor(hovered || dragging ? SHOWN : HIDDEN);
     }
 
-    /** The strip, which Workspace places along the dock's edge and removes with the dock. */
     Panel panel() {
         return strip;
     }

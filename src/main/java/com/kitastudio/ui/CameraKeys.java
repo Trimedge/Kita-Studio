@@ -33,8 +33,7 @@ public class CameraKeys extends BaseAppState implements AnalogListener {
         input.deleteMapping(CameraInput.FLYCAM_ZOOMIN);
         input.deleteMapping(CameraInput.FLYCAM_ZOOMOUT);
 
-        // Right-drag look is ViewDragging's: the fly camera's version leaves the pointer hidden and the view turning
-        // whenever the interface swallows the button's release. Without this mapping its mouse look never starts.
+        // Right-drag look is ViewDragging's: the fly camera's leaves the pointer hidden when the UI swallows the release.
         input.deleteMapping(CameraInput.FLYCAM_ROTATEDRAG);
 
         takeKey(input, KeyInput.KEY_LEFT, CameraInput.FLYCAM_LEFT, LOOK_LEFT);
@@ -44,14 +43,13 @@ public class CameraKeys extends BaseAppState implements AnalogListener {
         input.addListener(this, LOOK_LEFT, LOOK_RIGHT, LOOK_UP, LOOK_DOWN);
     }
 
-    // Takes an arrow key away from the fly camera and gives it to our own look action.
     private static void takeKey(InputManager input, int key, String flyCamAction, String ourAction) {
         KeyTrigger trigger = new KeyTrigger(key);
         input.deleteTrigger(flyCamAction, trigger);
         input.addMapping(ourAction, trigger);
     }
 
-    /** Called every frame while an arrow key is held; for keys, value is the frame time in seconds. */
+    /** For keys, value is the frame time in seconds. */
     @Override
     public void onAnalog(String name, float value, float tpf) {
         float angle = TURN_SPEED * value;
@@ -66,12 +64,10 @@ public class CameraKeys extends BaseAppState implements AnalogListener {
 
     @Override
     protected void cleanup(Application app) {
-        // The mappings are left as they are when the studio closes.
     }
 
     @Override
     protected void onEnable() {
-        // Nothing to switch on.
     }
 
     @Override

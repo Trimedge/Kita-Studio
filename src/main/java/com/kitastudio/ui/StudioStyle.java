@@ -55,11 +55,8 @@ final class StudioStyle {
     static final ColorRGBA INK = rgb(0x141414);
     static final ColorRGBA MUTED = rgb(0x7A7A7A);
     static final ColorRGBA ACCENT = rgb(0xB154F9);
-    // The docks' grey; also the background of scrolling dock pages.
     static final ColorRGBA CANVAS = rgb(0xF2F2F2);
-    // Space between a dock's edge and its contents.
     static final float DOCK_MARGIN = 12f;
-    // Space between a card's edge and its contents, left and right.
     static final float CARD_PADDING = 14f;
     private static final ColorRGBA SOFT = rgb(0xEEEEEE);
     private static final ColorRGBA TRACK = rgb(0xE4E4E4);
@@ -80,7 +77,6 @@ final class StudioStyle {
 
         Styles styles = GuiGlobals.getInstance().getStyles();
 
-        // Defaults for every element.
         Attributes all = styles.getSelector(NAME);
         all.set("font", body);
         all.set("fontSize", 13f);
@@ -131,30 +127,25 @@ final class StudioStyle {
     }
 
     private static void stylePanels(Styles styles) {
-        // White bars at the top and bottom and the icon rail on the left, around grey docks.
         styles.getSelector(TOP_BAR.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 14, 10));
         styles.getSelector(STATUS_BAR.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 14, 4));
         styles.getSelector(RAIL.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 8, 10));
         styles.getSelector(DOCK.getId(), NAME).set("background",
                 new QuadBackgroundComponent(CANVAS, DOCK_MARGIN, DOCK_MARGIN));
 
-        // White cards with soft corners; the bottom inset is the gap to the next card.
         Attributes card = styles.getSelector(CARD.getId(), NAME);
         card.set("background", RoundedShapes.filled(WHITE, 14, CARD_PADDING, 12));
         card.set("insets", new Insets3f(0, 0, 10, 0));
 
-        // A grey track holding tabs or a set of options.
         Attributes track = styles.getSelector(TAB_BAR.getId(), NAME);
         track.set("background", RoundedShapes.filled(TRACK, 11, 3, 3));
         track.set("insets", new Insets3f(2, 0, 8, 0));
 
         styles.getSelector(SCRUBBER.getId(), NAME).set("insets", new Insets3f(0, 0, 8, 0));
 
-        // Windows that open over the studio (help, bug report, credits) and the small Help menu.
         styles.getSelector(DIALOG.getId(), NAME).set("background", RoundedShapes.filled(WHITE, 18, 22, 18));
         styles.getSelector(MENU.getId(), NAME).set("background", RoundedShapes.filled(WHITE, 12, 6, 6));
 
-        // Text the user types: a light grey box, like the other inputs.
         Attributes field = styles.getSelector("textField", NAME);
         field.set("background", RoundedShapes.filled(SOFT, 8, 10, 8));
         field.set("insets", new Insets3f(4, 0, 10, 0));
@@ -163,7 +154,6 @@ final class StudioStyle {
     }
 
     private static void styleButtons(Styles styles, BitmapFont medium, BitmapFont tiny) {
-        // Ordinary buttons: light grey, rounded, purple text on hover.
         Attributes button = styles.getSelector("button", NAME);
         button.set("font", medium);
         button.set("background", RoundedShapes.filled(SOFT, 10, 12, 7));
@@ -171,21 +161,18 @@ final class StudioStyle {
         button.set("highlightColor", ACCENT);
         button.set("focusColor", INK);
 
-        // The main action: a black pill with white text.
         Attributes primary = styles.getSelector(PRIMARY.getId(), NAME);
         primary.set("background", RoundedShapes.filled(INK, 16, 16, 8));
         primary.set("color", WHITE);
         primary.set("highlightColor", rgb(0xD9B3FC));
         primary.set("focusColor", WHITE);
 
-        // Options to pick from (objects, lights): grey until chosen, then purple.
         styles.getSelector(CHOICE.getId(), NAME).set("background", RoundedShapes.filled(SOFT, 10, 10, 7));
         Attributes chosen = styles.getSelector(CHOSEN.getId(), NAME);
         chosen.set("background", RoundedShapes.filled(ACCENT_TINT, 10, 10, 7));
         chosen.set("color", ACCENT);
         chosen.set("focusColor", ACCENT);
 
-        // Segmented switches and tabs: plain text on a grey track; the picked one is a white chip.
         Attributes segment = styles.getSelector(SEGMENT.getId(), NAME);
         segment.set("background", RoundedShapes.filled(CLEAR, 8, 9, 5));
         segment.set("color", MUTED);
@@ -197,12 +184,10 @@ final class StudioStyle {
         chosenSegment.set("color", INK);
         chosenSegment.set("focusColor", INK);
 
-        // Icon-only buttons: no background until hovered (the icon turns purple).
         Attributes icon = styles.getSelector(ICON_BUTTON.getId(), NAME);
         icon.set("background", RoundedShapes.filled(CLEAR, 8, 6, 5));
         icon.set("insets", new Insets3f(0, 1, 0, 1));
 
-        // The side rails: big icon buttons, with an optional small name under the icon; the open dock's is purple.
         Attributes rail = styles.getSelector(RAIL_BUTTON.getId(), NAME);
         rail.set("background", RoundedShapes.filled(CLEAR, 10, 10, 9));
         rail.set("insets", new Insets3f(2, 0, 2, 0));
@@ -212,31 +197,26 @@ final class StudioStyle {
         Attributes chosenRail = styles.getSelector(CHOSEN_RAIL_BUTTON.getId(), NAME);
         chosenRail.set("background", RoundedShapes.filled(ACCENT_TINT, 10, 10, 9));
         chosenRail.set("color", ACCENT);
-        // With a name under the icon, little side padding, so the name has the rail's width.
         styles.getSelector(NAMED_RAIL_BUTTON.getId(), NAME).set("background", RoundedShapes.filled(CLEAR, 10, 2, 6));
         Attributes chosenNamed = styles.getSelector(CHOSEN_NAMED_RAIL_BUTTON.getId(), NAME);
         chosenNamed.set("background", RoundedShapes.filled(ACCENT_TINT, 10, 2, 6));
         chosenNamed.set("color", ACCENT);
 
-        // Backdrop thumbnails: the picture itself, with a purple outline when it is showing.
         Attributes thumb = styles.getSelector(THUMB.getId(), NAME);
         thumb.set("background", RoundedShapes.filled(CLEAR, 8, 3, 3));
         thumb.set("insets", new Insets3f(1, 1, 1, 1));
         styles.getSelector(CHOSEN_THUMB.getId(), NAME).set("background", RoundedShapes.outlined(ACCENT, 8, 3, 3));
 
-        // Menu entries: plain rows, purple text under the mouse.
         Attributes menuItem = styles.getSelector(MENU_ITEM.getId(), NAME);
         menuItem.set("background", RoundedShapes.filled(CLEAR, 8, 10, 8));
         menuItem.set("insets", new Insets3f(0, 0, 0, 0));
     }
 
     private static void styleSliders(Styles styles) {
-        // The scrubber's bar: a grey rounded track that fills with purple up to the value.
         styles.getSelector("progress.container", NAME).set("background", RoundedShapes.filled(TRACK, 8, 0, 0));
         styles.getSelector("progress.value", NAME).set("background", RoundedShapes.filled(ACCENT_FILL, 8, 0, 0));
         styles.getSelector("progress.label", NAME).set("text", "");
 
-        // The scroll bar: a thin upright track with a round purple handle, without step buttons.
         Attributes range = styles.getSelector(SCROLL_BAR.getId() + ".range", NAME);
         range.set("background", RoundedShapes.filled(TRACK, 2, 0, 0));
         range.set("insets", new Insets3f(2, 6, 2, 6));
