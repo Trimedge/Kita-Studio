@@ -126,16 +126,16 @@ The right dock has four tabs, also on the icon rail at its edge:
   - **Lens**: focal length, aperture (f/1.4 to f/22 in third stops), focus distance, and **Focus on selected**, which focuses on the surface of the selected object the camera sees (the face of a bust). See [Photography units](photography-units.md#aperture-and-depth-of-field).
   - **Exposure**: exposure and white balance.
   - **Tone**: Contrast, Highlights, Shadows, Whites, Blacks, as in Lightroom; see [Photography units](photography-units.md#tone-contrast-highlights-shadows-whites-blacks).
-  - The tripod lock and saved views.
+  - The tripod lock. Saved views live in the camera tabs above the 3D view.
 - **Effects**: the effect stack.
 
 Selecting something in the 3D view while the Camera or Effects tab is open switches to Properties.
 
 ### Camera tabs and saved views
 
-A row of tabs runs across the top of the 3D view, one per camera, like the cameras of a 3D program. **Main** is the scene's own camera; every saved view is another tab, and **+** adds a new camera where the current one stands, ready to move to a new angle. Each tab is its own camera: move, zoom or change the crop while a tab is open and that tab keeps it, so switching back and forth shows each angle as you left it. The open tab is purple and has a cross to remove it (Main cannot be removed). Tabs switch even with the tripod locked. Keys 0 (Main) and 1 to 9 open tabs from the keyboard.
+A row of tabs runs across the top of the 3D view, one per camera, like the cameras of a 3D program. **Main** is the scene's own camera; every saved view is another tab, and **+** adds a new camera ("View 1", "View 2"…) where the current one stands, ready to move to a new angle. Each tab is its own camera: move, zoom or change the crop while a tab is open and that tab keeps it, so switching back and forth shows each angle as you left it. The open tab is purple: click its name again to rename it (names are unique, up to 30 characters), or its cross to remove it and go back to Main (Main cannot be renamed or removed). Tabs switch even with the tripod locked. Keys 0 (Main) and 1 to 9 open tabs from the keyboard.
 
-A saved view is that same camera seen as a bookmark: where it stands, where it points, its focal length and the crop shape. On the Camera tab, **Save this view…** asks for a name ("View 1", "View 2"… if you leave it as it is) and adds a tab without opening it; clicking a view in the list opens its tab; the bin forgets it. Exposure, white balance, lights and objects are shared by all cameras. Saved views are stored in the scene file, and the scene's own camera is always Main's, whichever tab was open when it was saved. Only one camera is shown at a time, so extra cameras cost nothing to draw.
+A saved view is that same camera seen as a bookmark: where it stands, where it points, its focal length and the crop shape. Exposure, white balance, lights and objects are shared by all cameras. Saved views are stored in the scene file, and the scene's own camera is always Main's, whichever tab was open when it was saved. Only one camera is shown at a time, so extra cameras cost nothing to draw.
 
 ## Lights
 
@@ -165,7 +165,7 @@ Then pick what to do with the picture, from the buttons at the bottom (the × at
 
 - **Export** asks for a file name and saves the picture.
 - **Copy** copies the picture at the chosen size, ready to paste into another program.
-- **Saved views (N)** saves one picture per saved view (Camera tab). Pick a base name such as `set.png`; each file adds the view's name (`set - Front.png`, `set - Side.png`), with (2), (3) … when two views share a name. Each view uses its own lens and crop, and the camera goes back to where it was when the batch ends.
+- **Saved views (N)** saves one picture per saved view (camera tab). Pick a base name such as `set.png`; each file adds the view's name (`set - Front.png`, `set - Side.png`), with (2), (3) … when two views share a name. Each view uses its own lens and crop, and the camera goes back to where it was when the batch ends.
 
 Exports always use High quality, and panels and light shapes are never in the picture. While an export runs, saving the scene and jumping to saved views wait until it has finished.
 

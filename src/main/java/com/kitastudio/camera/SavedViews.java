@@ -47,6 +47,23 @@ public final class SavedViews {
         return updated;
     }
 
+    /**
+     * Renames {@code view}, keeping its place, camera and crop; returns the renamed view, or {@code view} unchanged
+     * if the name is blank, another view already has it, or {@code view} is no longer saved.
+     */
+    public SavedView rename(SavedView view, String name) {
+        int index = views.indexOf(view);
+        String clean = limit(name);
+        SavedView holder = find(clean);
+        if (index < 0 || clean.isEmpty() || (holder != null && holder != view)) {
+            return view;
+        }
+        SavedView renamed = new SavedView(clean, view.getPosition(), view.getRotation(), view.getFocalLength(),
+                view.getAspect());
+        views.set(index, renamed);
+        return renamed;
+    }
+
     /** The saved view called {@code name}, or null. */
     public SavedView find(String name) {
         for (SavedView view : views) {
@@ -77,10 +94,12 @@ public final class SavedViews {
     }
 
     private String cleanName(String name) {
+        String clean = limit(name);
+        return clean.isEmpty() ? nextName() : clean;
+    }
+
+    private static String limit(String name) {
         String clean = name == null ? "" : name.strip();
-        if (clean.isEmpty()) {
-            return nextName();
-        }
         return clean.length() > MAX_NAME_LENGTH ? clean.substring(0, MAX_NAME_LENGTH) : clean;
     }
 

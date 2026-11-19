@@ -641,7 +641,7 @@ public class Workspace extends BaseAppState {
         syncOpenCamera();
         List<SavedView> all = List.copyOf(views.getAll());
         if (all.isEmpty()) {
-            status("No saved views yet: save one on the Camera tab first.");
+            status("No saved views yet: add a camera tab with + first.");
             return;
         }
         files.savePhoto("Export saved views (each file gets the view's name)", exportOptions.format(), base -> {
@@ -952,13 +952,6 @@ public class Workspace extends BaseAppState {
         layout();
     }
 
-    /** Remembers the camera, lens and crop as they are now, under {@code name} (blank: "View N"), as a new tab. */
-    void saveView(String name) {
-        SavedView view = views.save(name, camera, aspect());
-        cameraTabs.refresh();
-        status("Saved view \u201C" + view.getName() + "\u201D");
-    }
-
     /** The saved view whose camera tab is open, or null while Main is open. */
     SavedView openCamera() {
         return openCamera;
@@ -1005,19 +998,37 @@ public class Workspace extends BaseAppState {
         status("New camera \u201C" + openCamera.getName() + "\u201D: move it to set up its angle");
     }
 
-    /** Forgets a saved view and its tab; if its tab is open, Main opens first. */
-    void removeView(SavedView view) {
-        if (view == openCamera) {
-            showCamera(null);
-            if (openCamera != null) {
-                // Busy (an export is running): leave it for now.
-                return;
-            }
+    /** Forgets the open camera tab's saved view and goes back to Main. */
+    void removeOpenCamera() {
+        if (busy() || openCamera == null) {
+            return;
         }
-        views.remove(view);
+        SavedView removed = openCamera;
+        // Not synced first: the tab is going, so where its camera stands now does not matter.
+        openCamera = null;
+        if (mainCamera != null) {
+            views.moveCamera(mainCamera, camera);
+            setAspect(mainCamera.getAspect());
+        }
+        views.remove(removed);
         cameraTabs.refresh();
         inspector.refresh();
-        status("Removed camera \u201C" + view.getName() + "\u201D");
+        status("Removed camera \u201C" + removed.getName() + "\u201D");
+    }
+
+    /** Renames the open camera tab's saved view; a blank or taken name keeps the old one. */
+    void renameOpenCamera(String name) {
+        if (openCamera == null) {
+            return;
+        }
+        SavedView renamed = views.rename(openCamera, name);
+        if (renamed == openCamera) {
+            status("Kept the name \u201C" + openCamera.getName() + "\u201D: the new name is blank or already used");
+            return;
+        }
+        openCamera = renamed;
+        cameraTabs.refresh();
+        status("Renamed camera to \u201C" + renamed.getName() + "\u201D");
     }
 
     // Writes where the camera is now into the open tab's saved view.

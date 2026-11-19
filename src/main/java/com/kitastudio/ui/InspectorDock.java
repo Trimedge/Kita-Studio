@@ -7,7 +7,6 @@ import com.kitastudio.camera.Effect;
 import com.kitastudio.camera.EffectLayer;
 import com.kitastudio.camera.EffectSetting;
 import com.kitastudio.camera.PostProcessing;
-import com.kitastudio.camera.SavedView;
 import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.camera.ToneControl;
 import com.kitastudio.lights.Equipment;
@@ -22,7 +21,6 @@ import com.simsilica.lemur.Container;
 import com.simsilica.lemur.FillMode;
 import com.simsilica.lemur.Label;
 import com.simsilica.lemur.Panel;
-import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.Insets3f;
 import com.simsilica.lemur.TextField;
 import com.simsilica.lemur.component.SpringGridLayout;
@@ -95,8 +93,6 @@ final class InspectorDock {
     // Indexed by ToneControl.ordinal().
     private final Scrubber[] tone = new Scrubber[TONES.length];
     private Container tripodChoice;
-    private ScrollingList viewList;
-    private Container viewHint;
 
     private ScrollingList layerList;
     // Below the layer list: the effect picker while adding, otherwise the chosen layer's settings.
@@ -379,49 +375,7 @@ final class InspectorDock {
         tripodChoice = Widgets.optionsTrack(tripod);
         showTripod();
         Widgets.hint(tripod, "Locked: keys and mouse can't move it");
-
-        Container saved = Widgets.card(page, "Saved views");
-        viewList = new ScrollingList(saved, 4);
-        viewHint = saved.addChild(new Container());
-        Button save = saved.addChild(Widgets.button(Icon.PLUS, "Save this view\u2026", StudioStyle.CHOICE));
-        save.addClickCommands(source -> askViewName());
-        showViews();
         return page;
-    }
-
-    // The saved views, which are also the camera tabs above the view: click one to open its tab, or the bin to
-    // forget it. The open tab's view is purple.
-    private void showViews() {
-        List<SavedView> views = workspace.views.getAll();
-        viewList.show(views.size(), index -> {
-            SavedView view = views.get(index);
-            return Widgets.listRow(Icon.CAMERA, view.getName(), view == workspace.openCamera(),
-                    () -> workspace.showCamera(view), () -> workspace.removeView(view));
-        });
-        viewHint.clearChildren();
-        if (views.isEmpty()) {
-            Widgets.hint(viewHint, "Bookmark the camera, lens and crop");
-            Widgets.hint(viewHint, "to come back to this shot later.");
-        }
-    }
-
-    // The name is typed in a popup window, because keys typed into the dock would also move the camera.
-    private void askViewName() {
-        Widgets.showDialog("Save view", 320f, dialog -> {
-            Widgets.hint(dialog, "Name");
-            TextField name = dialog.addChild(new TextField(workspace.views.nextName()));
-            Container buttons = dialog.addChild(Widgets.evenRow());
-            buttons.setInsets(new Insets3f(14, 0, 0, 0));
-            Button cancel = buttons.addChild(Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE));
-            cancel.addClickCommands(source -> GuiGlobals.getInstance().getPopupState().closePopup(dialog));
-            Button save = buttons.addChild(Widgets.button(Icon.CHECK, "Save view", StudioStyle.PRIMARY));
-            save.addClickCommands(source -> {
-                GuiGlobals.getInstance().getPopupState().closePopup(dialog);
-                workspace.saveView(name.getText());
-                showViews();
-            });
-            GuiGlobals.getInstance().requestFocus(name);
-        });
     }
 
     private void showTripod() {
@@ -440,7 +394,6 @@ final class InspectorDock {
             tone[control.ordinal()].show(workspace.post.getTone(control));
         }
         showTripod();
-        showViews();
         showEffects();
     }
 
@@ -616,7 +569,6 @@ final class InspectorDock {
         }
         sceneList.update();
         layerList.update();
-        viewList.update();
         readItemScrubbers();
         // The letters follow the text box as the user types (blank text is ignored until something is typed).
         if (textEdits != null && textEdits.update() && workspace.selected() instanceof Prop prop) {
