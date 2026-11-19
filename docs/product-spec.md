@@ -37,7 +37,8 @@ Goals:
 
 Non-goals for version 1:
 
-- 3D modeling or sculpting. Users bring finished models. This includes painting skin weights by hand.
+- 3D modeling or sculpting. Users bring finished models.
+- Rigging: building or editing a model's skeleton, automatically or by hand, and painting skin weights. Models without a skeleton can be rigged for free elsewhere (for example Mixamo) and then imported.
 - Animation or video. A still pose taken from a model's skeleton is fine; playback and video export are not.
 - Matching the render quality of Blender or KeyShot. The program competes on ease, not realism.
 - Fully automatic photo matching. Version 1.x uses a guided, semi-automatic method.
@@ -87,11 +88,10 @@ Version 1.0 covers the full core workflow. The four later releases each add one 
 | Shoot planner | Export the diagram and an equipment list as an image | 1.2 |
 | Lessons | Guided lessons that change one light at a time and explain the result | 1.3 |
 | Product presets | Ready-made scenes for sellers: white studio, tabletop, dark and moody | 1.4 |
-| Posing | Pose a rigged model (glTF or GLB with a skeleton, for example from Mixamo) by picking one of its built-in animations and a moment in it; the pose is held still and saved in the scene | Future |
+| Posing | Pose a model that has a skeleton by choosing one of its ready-made poses (the moments in its built-in animations, held still); the chosen pose is saved in the scene. Controls say "Pose", not animation terms | Future |
+| Posing | Built-in posable mannequin body with a few ready-made poses (standing, sitting, three-quarter turn), alongside the mannequin head | Future |
 | Posing | Own pose per camera tab: a tab can switch on its own pose for each model; otherwise it uses the shared pose. "Export every saved view" uses each tab's pose | Future |
 | Posing | Own lighting per camera tab: a tab can switch on its own copy of the lights; otherwise it uses the shared lights | Future |
-| Posing | Automatic rigging for humanoid models without a skeleton: the user drags about 8 markers (chin, wrists, elbows, knees, groin), the program builds a humanoid skeleton and distance-based skin weights, and joints are turned with sliders. The rig is stored in the scene package, not in the model file. Better weights ("bone heat") would need a linear-algebra library | Future |
-| Posing | Manual rigging: add, move, rename and reparent joints in the 3D view, to fix an automatic rig or rig models that are not humanoid; skin weights are still calculated automatically. Painting weights by hand is not planned | Future |
 
 ## Technical approach
 
@@ -165,7 +165,6 @@ The biggest risk is scope: five differentiating ideas on one beginner developer.
 | Scope grows before the core is solid | The project stalls with many half-built features | Finish each release before starting the next; keep the non-goals list |
 | Learning curve of 3D programming | Early progress is slow and discouraging | The prototype milestone is deliberately tiny; follow the engine's beginner tutorials first |
 | Images look less realistic than Blender's | Users compare results directly | Compete on speed and ease; add 360° environment lighting in 1.1 to close part of the gap |
-| Automatic rigging gives poor results | Imported models often have separate parts (clothes, hair, eyes), holes or odd scale, and distance-based weights crease at elbows and knees | Humanoids only, clear messages when a model can't be rigged, and point users to Mixamo for a better rig |
 | Photo matching is harder than expected | It is the main differentiator | Ship the guided version first; treat full automation as research for after 1.4 |
 | Imported models look wrong | Models from the internet vary in scale, orientation and materials | Support glTF first; add auto-scale and a "reset orientation" button |
 | Swing and the engine clash at runtime | A Swing window opened while the studio runs (such as a file picker) works on a different thread from the engine | Hand every scene change from Swing to the engine with app.enqueue(...); keep Swing to the launcher where possible |
