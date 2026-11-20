@@ -93,6 +93,8 @@ Version 1.0 covers the full core workflow. The four later releases each add one 
 | Posing | Own pose per camera tab: a tab can switch on its own pose for each model; otherwise it uses the shared pose. "Export every saved view" uses each tab's pose | Future |
 | Posing | Own lighting per camera tab: a tab can switch on its own copy of the lights; otherwise it uses the shared lights | Future |
 | Desktop | KDE Plasma global menu: the studio's menus (File, Edit, View, Help) shown in Plasma's global menu bar. Linux only; needs a D-Bus library and, under Wayland, either XWayland or native Wayland glue | Future |
+| Sharing | Notes on a scene (title, photographer, copyright, description, also written into exported pictures) and comments signed with a local account: a name, an optional email and a random ID per installation, kept on the computer, with no sign-in | 1.0 (brought forward) |
+| Sharing | Online accounts: sign in so comments are signed with an account others can check, on any computer. See Future: online accounts | Future |
 
 ## Technical approach
 
@@ -155,7 +157,36 @@ Week 2, 23 to 29 November: the 1.0 slice
 
 Cut from the assignment, kept for later: on-screen move handles (use the keyboard, sliders and dragging in the view instead), aperture blur, and everything from 1.1 on.
 
-Brought forward into the assignment on request: saving scenes as `.kitas` packages (scene.json, a thumbnail and copies of imported files), dragging objects and lights in the 3D view, the Swing launcher, installers for every system, more crop shapes with a custom shape, saved views, and undo, redo and keyboard shortcuts. Added beyond the feature list: 3D text props, picture cutouts, and 3D sets (studio sweeps from 1.0, built-in sets and imported environments).
+Brought forward into the assignment on request: saving scenes as `.kitas` packages (scene.json, a thumbnail and copies of imported files), dragging objects and lights in the 3D view, the Swing launcher, installers for every system, more crop shapes with a custom shape, saved views, and undo, redo and keyboard shortcuts. Added beyond the feature list: 3D text props, picture cutouts, and 3D sets (studio sweeps from 1.0, built-in sets and imported environments), and scene notes and comments with a local account.
+
+## Future: online accounts
+
+Not planned for a release yet. This section records how local accounts were built so that online accounts can be added without breaking saved scenes.
+
+**What exists now (local accounts).** Each installation makes a random ID once, written as `local:` followed by the ID, and keeps it in the settings with the name and email from the launcher's Settings page. Every comment stores that ID as `authorId`, plus the name and email as plain text. The program decides whether a comment is yours by comparing IDs only; names and emails are only shown. Anyone who edits the file can change any of these, so a local account tells comments apart but proves nothing.
+
+**What online accounts add.** A server that says who someone is, so a comment can be checked on another computer and cannot be passed off as someone else's.
+
+- The ID keeps its form, with a prefix for where it comes from: `kita:` for an account on a Kita Studio server, or the sign-in provider (for example a Google or GitHub login through OpenID Connect, written as the provider and its user ID). Local and online IDs live side by side in the same file, so older scenes keep working.
+- Signing in on a computer can claim its local ID, so comments written before signing in still count as yours.
+
+**The main choice: where comments live.**
+
+| | Comments stay in the `.kitas` file | Comments live on a server |
+| --- | --- | --- |
+| Works offline and when the file is sent by email or USB | Yes | Read-only, or not at all |
+| Proving who wrote a comment | Each account has a key pair; the public key is registered with the server, and each comment carries a signature the program checks | The server knows who posted |
+| Stopping changes to other people's comments | Changes can be detected (the signature breaks) but not prevented | The server refuses them |
+| What has to be run | An account and key directory | A full backend: storage, sync, backups, moderation |
+
+The first fits how the program works today (offline, files passed around) and is the preferred direction. Comments would gain an optional `signature` field, and a comment shows as verified only when its signature checks out against the server's key for its `authorId`. The second turns comments into an online feature and starts down the road to shared editing, which is not a goal.
+
+**Before starting.**
+
+- Online accounts collect personal data (names, emails, sign-in records). That brings duties under privacy law, such as Indonesia's personal data protection law (UU PDP) and the GDPR for users in Europe: a privacy notice, a way to delete an account, and secure storage.
+- Someone has to run and pay for the server. Using an existing sign-in provider (OpenID Connect) avoids storing passwords.
+- Losing a key or moving to a new computer must not lose the account: keys need a recovery or re-registration path.
+- The program must keep working fully offline and without an account, as it does now.
 
 ## Risks and open questions
 
