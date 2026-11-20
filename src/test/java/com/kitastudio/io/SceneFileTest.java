@@ -85,6 +85,64 @@ class SceneFileTest {
     }
 
     @Test
+    void keepsNotesAndCommentsWhenSaved() throws IOException {
+        SceneData scene = new SceneData();
+        scene.title = "Morning portrait";
+        scene.copyright = "© 2026 Siti";
+        SceneData.CommentItem comment = new SceneData.CommentItem();
+        comment.author = "Pak Budi";
+        comment.email = "budi@example.com";
+        comment.written = "2026-11-19T14:05";
+        comment.text = "Lower the key light";
+        scene.comments.add(comment);
+        File file = folder.resolve("noted.kitas").toFile();
+
+        SceneFile.save(scene, null, file);
+        SceneData back = SceneFile.load(file);
+
+        assertEquals("Morning portrait", back.title);
+        assertEquals("© 2026 Siti", back.copyright);
+        assertEquals(1, back.comments.size());
+        assertEquals("Pak Budi", back.comments.get(0).author);
+        assertEquals("budi@example.com", back.comments.get(0).email);
+        assertEquals("Lower the key light", back.comments.get(0).text);
+    }
+
+    @Test
+    void storesAModelUsedSeveralTimesOnce() throws IOException {
+        Path model = Files.writeString(folder.resolve("chair.gltf"),
+                "{\"buffers\": [{\"uri\": \"chair.bin\"}], \"images\": [{\"uri\": \"wood.png\"}]}");
+        Files.write(folder.resolve("chair.bin"), new byte[4096]);
+        Files.write(folder.resolve("wood.png"), new byte[4096]);
+        Path picture = Files.write(folder.resolve("cat.png"), new byte[4096]);
+        SceneData scene = new SceneData();
+        for (int i = 0; i < 3; i++) {
+            SceneData.Item chair = new SceneData.Item();
+            chair.file = model.toString();
+            chair.x = i;
+            scene.objects.add(chair);
+        }
+        for (int i = 0; i < 2; i++) {
+            SceneData.Item cutout = new SceneData.Item();
+            cutout.kind = "CUTOUT";
+            cutout.file = picture.toString();
+            scene.objects.add(cutout);
+        }
+        File file = folder.resolve("chairs.kitas").toFile();
+
+        SceneFile.save(scene, null, file);
+
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(file)) {
+            assertEquals(4, zip.stream().filter(entry -> entry.getName().startsWith("assets/")).count());
+        }
+        SceneData back = SceneFile.load(file);
+        assertEquals(5, back.objects.size());
+        assertEquals(back.objects.get(0).file, back.objects.get(2).file);
+        assertEquals(back.objects.get(3).file, back.objects.get(4).file);
+        assertEquals(2f, back.objects.get(2).x);
+    }
+
+    @Test
     void carriesLutsSoTheSceneOpensWithoutTheOriginal() throws IOException {
         Path original = Files.writeString(folder.resolve("Film.cube"), "LUT_3D_SIZE 2\n");
         SceneData scene = new SceneData();

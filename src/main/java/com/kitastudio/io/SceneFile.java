@@ -56,23 +56,33 @@ public final class SceneFile {
         Path partial = target.toPath().resolveSibling(target.getName() + ".part");
         // A ".part" planted as a link in a shared folder would otherwise redirect the write.
         Files.deleteIfExists(partial);
+        // Counts what is written, so a save never makes a package that load would refuse.
+        Budget budget = new Budget();
         try (ZipOutputStream zip = new ZipOutputStream(
                 Files.newOutputStream(partial, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE))) {
             writeMimeType(zip);
-            for (int i = 0; i < packed.objects.size(); i++) {
-                SceneData.Item item = packed.objects.get(i);
+            budget.add(MIME_TYPE.length());
+            // One copy per model or cutout file, however many objects use it.
+            Map<Path, String> models = new HashMap<>();
+            for (SceneData.Item item : packed.objects) {
                 if (item.file != null) {
-                    item.file = packModel(zip, new File(item.file), "assets/models/" + i + "/");
+                    Path source = new File(item.file).toPath().toAbsolutePath().normalize();
+                    String entry = models.get(source);
+                    if (entry == null) {
+                        entry = packModel(zip, budget, source.toFile(), "assets/models/" + models.size() + "/");
+                        models.put(source, entry);
+                    }
+                    item.file = entry;
                 }
             }
             if (packed.backdropFile != null) {
                 File picture = new File(packed.backdropFile);
                 String entry = "assets/backdrops/0/" + picture.getName();
-                writeFile(zip, entry, picture.toPath());
+                writeFile(zip, budget, entry, picture.toPath());
                 packed.backdropFile = entry;
             }
             if (packed.setFile != null) {
-                packed.setFile = packModel(zip, new File(packed.setFile), "assets/set/");
+                packed.setFile = packModel(zip, budget, new File(packed.setFile), "assets/set/");
             }
             // One copy per file, however many layers use it.
             Map<String, String> luts = new HashMap<>();
@@ -83,21 +93,36 @@ public final class SceneFile {
                     if (entry == null) {
                         File table = new File(source);
                         entry = "assets/luts/" + luts.size() + "/" + table.getName();
-                        writeFile(zip, entry, table.toPath());
+                        writeFile(zip, budget, entry, table.toPath());
                         luts.put(source, entry);
                     }
                     layer.lut = entry;
                 }
             }
-            writeBytes(zip, SCENE, SceneJson.write(packed).getBytes(StandardCharsets.UTF_8));
+            writeBytes(zip, budget, SCENE, SceneJson.write(packed).getBytes(StandardCharsets.UTF_8));
             if (preview != null) {
-                writeBytes(zip, THUMBNAIL, png(shrink(preview)));
+                writeBytes(zip, budget, THUMBNAIL, png(shrink(preview)));
             }
         } catch (IOException e) {
             Files.deleteIfExists(partial);
             throw e;
         }
         moveIntoPlace(partial, target.toPath());
+    }
+
+    /** The same limits load() applies, checked before each entry is written. */
+    private static final class Budget {
+        private long bytes;
+        private int entries;
+
+        void add(long size) throws IOException {
+            bytes += size;
+            entries++;
+            if (bytes > MAX_UNPACKED_BYTES || entries > MAX_ENTRIES) {
+                throw new IOException("The scene is too big to save: its imported files come to more than "
+                        + MAX_UNPACKED_BYTES / (1024 * 1024 * 1024) + " GB or " + MAX_ENTRIES + " files.");
+            }
+        }
     }
 
     /** Unpacks into a temporary folder; packed paths point into it. */
@@ -179,20 +204,24 @@ public final class SceneFile {
     }
 
     // Returns the model's path inside the package.
-    private static String packModel(ZipOutputStream zip, File model, String folder) throws IOException {
+    private static String packModel(ZipOutputStream zip, Budget budget, File model, String folder)
+            throws IOException {
         for (String relative : SceneAssets.filesFor(model)) {
-            writeFile(zip, folder + relative, model.toPath().resolveSibling(relative));
+            writeFile(zip, budget, folder + relative, model.toPath().resolveSibling(relative));
         }
         return folder + model.getName();
     }
 
-    private static void writeFile(ZipOutputStream zip, String entry, Path file) throws IOException {
+    private static void writeFile(ZipOutputStream zip, Budget budget, String entry, Path file) throws IOException {
+        budget.add(Files.size(file));
         zip.putNextEntry(new ZipEntry(entry));
         Files.copy(file, zip);
         zip.closeEntry();
     }
 
-    private static void writeBytes(ZipOutputStream zip, String entry, byte[] bytes) throws IOException {
+    private static void writeBytes(ZipOutputStream zip, Budget budget, String entry, byte[] bytes)
+            throws IOException {
+        budget.add(bytes.length);
         zip.putNextEntry(new ZipEntry(entry));
         zip.write(bytes);
         zip.closeEntry();

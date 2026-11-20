@@ -11,7 +11,7 @@ Like a Word `.docx`, a `.kitas` file is really a zip archive with a fixed layout
 | `mimetype` | The text `application/vnd.kitastudio.scene+zip`. It is the first entry and is stored uncompressed, so any program can tell what the file is by reading its first bytes. |
 | `scene.json` | The scene: camera, framing, backdrop, 3D set, objects, lights and effects. |
 | `thumbnail.png` | A small preview (320 pixels wide), shown next to recent scenes in the launch window. Optional. |
-| `assets/models/N/...` | A copy of each imported model (and every file it uses) or cutout picture; N is the object's position in the object list. |
+| `assets/models/N/...` | A copy of each imported model (and every file it uses) or cutout picture, once per file however many objects use it; N counts the files in the order their first object appears in the object list. |
 | `assets/backdrops/0/...` | A copy of the imported backdrop picture that is showing. |
 | `assets/set/...` | A copy of an imported 3D environment and the files it uses. |
 | `assets/luts/N/...` | A copy of each LUT a layer uses, once per file however many layers use it. |
@@ -23,6 +23,7 @@ Because imported files travel inside the scene, a scene opens on another compute
 - The studio notes the scene down straight away (`SceneSession.capture`), takes a thumbnail from the next frame with the light markers hidden, and writes the package on a separate thread (see [Architecture](architecture.md#threads)).
 - The file is first written beside the target as `<name>.kitas.part` and then moved into place (atomically where the system allows), so a failed save never leaves a half-written scene.
 - The `mimetype` entry is stored rather than compressed, which means its size and checksum must be written before its contents.
+- The save stops with a message if the package would break the limits for opening (2 GB, 10,000 files), so it never writes a scene that cannot be opened again; the old file is left as it was.
 
 ### Opening
 
