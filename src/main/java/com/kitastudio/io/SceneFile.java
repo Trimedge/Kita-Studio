@@ -257,6 +257,12 @@ public final class SceneFile {
             copy.layers.add(layer.copy());
         }
         copy.views.addAll(scene.views);
+        // Packing never changes these, so sharing them is safe, as with lights and views.
+        copy.title = scene.title;
+        copy.photographer = scene.photographer;
+        copy.copyright = scene.copyright;
+        copy.description = scene.description;
+        copy.comments.addAll(scene.comments);
         return copy;
     }
 
