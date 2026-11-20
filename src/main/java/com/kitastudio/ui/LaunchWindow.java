@@ -5,6 +5,7 @@ import com.jme3.system.JmeVersion;
 import com.kitastudio.AppInfo;
 import com.kitastudio.camera.AspectRatio;
 import com.kitastudio.camera.Quality;
+import com.kitastudio.io.AppLog;
 import com.kitastudio.io.SceneFile;
 import com.kitastudio.io.SettingsStore;
 import java.awt.BasicStroke;
@@ -402,7 +403,34 @@ public final class LaunchWindow {
                 LaunchStyle.MUTED));
         card.setMaximumSize(new Dimension(560, card.getPreferredSize().height));
         page.add(card);
+        page.add(Box.createVerticalStrut(16));
+        page.add(buildDeveloperCard());
         return page;
+    }
+
+    private JComponent buildDeveloperCard() {
+        JPanel card = verticalPanel(LaunchStyle.CARD);
+        card.add(label("Debug mode", LaunchStyle.medium(13f), LaunchStyle.INK));
+        // Turned on for this run by --debug, whatever the setting says.
+        boolean fromFlag = AppLog.isDebug() && !Workspace.isDebugOn(settings);
+        card.add(options(new String[] {"Off", "On"}, Workspace.isDebugOn(settings) ? 1 : 0, 2, index -> {
+            settings.putBoolean(Workspace.DEBUG_SETTING, index == 1);
+            AppLog.setDebug(index == 1 || fromFlag);
+        }));
+        card.add(label("For developers. Writes more detail to the log, adds Logs to the studio's menu and shows",
+                LaunchStyle.regular(12f), LaunchStyle.MUTED));
+        card.add(label("the technical details in error messages.", LaunchStyle.regular(12f), LaunchStyle.MUTED));
+        card.add(Box.createVerticalStrut(10));
+        JLabel status = label("Logs are kept in " + AppLog.folder(), LaunchStyle.regular(12f), LaunchStyle.MUTED);
+        PillButton folder = new PillButton("Open log folder", PillButton.Look.SOFT);
+        folder.setAlignmentX(Component.LEFT_ALIGNMENT);
+        folder.addActionListener(event -> ErrorWindow.openLogFolder(
+                message -> SwingUtilities.invokeLater(() -> status.setText(message))));
+        card.add(folder);
+        card.add(Box.createVerticalStrut(4));
+        card.add(status);
+        card.setMaximumSize(new Dimension(560, card.getPreferredSize().height));
+        return card;
     }
 
     // Stays on this computer, in the settings file; it signs comments in the studio. No sign-in, no server.
