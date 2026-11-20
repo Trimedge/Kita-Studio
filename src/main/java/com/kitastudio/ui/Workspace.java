@@ -17,6 +17,7 @@ import com.kitastudio.camera.Quality;
 import com.kitastudio.camera.SavedView;
 import com.kitastudio.camera.SavedViews;
 import com.kitastudio.camera.StudioCamera;
+import com.kitastudio.io.AppLog;
 import com.kitastudio.io.CubeFile;
 import com.kitastudio.io.ExportOptions;
 import com.kitastudio.io.PhotoExporter;
@@ -65,6 +66,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /** The studio's interface: top bar, library and inspector docks, status bar and the 3D view (AGENTS.md rule 1). */
 public class Workspace extends BaseAppState {
@@ -95,6 +98,9 @@ public class Workspace extends BaseAppState {
     static final String ACCOUNT_EMAIL_SETTING = "KitaAccountEmail";
     // Made once per installation; the prefix leaves room for online accounts ("kita:", an OIDC issuer) later.
     private static final String ACCOUNT_ID_SETTING = "KitaAccountId";
+    // Debug mode: Kita Studio's own details in the log, stack traces in error messages, Logs in the menu.
+    static final String DEBUG_SETTING = "KitaDebug";
+    private static final Logger LOG = Logger.getLogger(Workspace.class.getName());
     // The launcher sets these too.
     static final String AUTOSAVE_SETTING = "KitaAutosave";
     static final String AUTOSAVE_MINUTES_SETTING = "KitaAutosaveMinutes";
@@ -211,6 +217,7 @@ public class Workspace extends BaseAppState {
     private final UndoHistory history = new UndoHistory();
     private float historyCountdown = -1f;
     private HelpMenu helpMenu;
+    private final ProblemDialogs problemDialogs = new ProblemDialogs(this);
     private PopupLayer popupLayer;
     private final AspectRatio startAspect;
 
@@ -254,6 +261,16 @@ public class Workspace extends BaseAppState {
         gui = ((SimpleApplication) app).getGuiNode();
         // The style (fonts, colours, shapes) must exist before the first element is created.
         StudioStyle.apply(app.getAssetManager());
+        // Errors on other threads (saving, exporting, file dialogs) and in queued tasks are shown here once the
+        // studio is up. A failure while showing one is only logged, so errors cannot set off more errors.
+        AppLog.setUncaughtListener(error -> app.enqueue(() -> {
+            try {
+                showError("Something went wrong", "Kita Studio ran into an unexpected problem. Save your work "
+                        + "under a new name to be safe.", error);
+            } catch (RuntimeException e) {
+                LOG.log(Level.SEVERE, "Could not show an error message", e);
+            }
+        }));
 
         framing = new FramingOverlay(gui);
         gizmo = new MoveGizmo(gui, app.getAssetManager(), camera);
@@ -527,7 +544,7 @@ public class Workspace extends BaseAppState {
             status(problems.isEmpty() ? "Opened " + file.getName()
                     : "Opened " + file.getName() + "; could not restore: " + String.join(", ", problems));
         } catch (IOException e) {
-            status("Could not open " + file.getName() + ": " + e.getMessage());
+            showError("Could not open the scene", "Could not open " + file.getName() + ": " + e.getMessage(), e);
         }
     }
 
@@ -627,8 +644,10 @@ public class Workspace extends BaseAppState {
     private void pictureTaken(PhotoExporter.Outcome outcome) {
         if (outcome.done()) {
             gettingStarted.exported();
+            status(outcome.message());
+        } else {
+            showError("Could not export the picture", outcome.message(), null);
         }
-        status(outcome.message());
     }
 
     void exportSavedViews() {
@@ -666,8 +685,12 @@ public class Workspace extends BaseAppState {
             }
             if (finished[0] == all.size()) {
                 int n = all.size();
-                status(failures.isEmpty() ? "Exported " + n + " views to " + base.getParentFile().getName()
-                        : "Exported " + (n - failures.size()) + " of " + n + " views. " + failures.get(0));
+                if (failures.isEmpty()) {
+                    status("Exported " + n + " views to " + base.getParentFile().getName());
+                } else {
+                    showError("Some views were not exported", "Exported " + (n - failures.size()) + " of " + n
+                            + " views. " + String.join(" ", failures), null);
+                }
             }
         });
     }
@@ -749,7 +772,14 @@ public class Workspace extends BaseAppState {
                 } catch (IOException e) {
                     getApplication().enqueue(() -> {
                         saving = false;
-                        status((auto ? "Could not autosave: " : "Could not save: ") + e.getMessage());
+                        if (auto) {
+                            // Every few minutes: a window each time would get in the way, so only the status bar.
+                            LOG.log(Level.WARNING, "Could not autosave " + file, e);
+                            status("Could not autosave: " + e.getMessage());
+                        } else {
+                            showError("Could not save the scene", "Could not save " + file.getName() + ": "
+                                    + e.getMessage(), e);
+                        }
                     });
                 }
             }, "SceneSave");
@@ -783,7 +813,26 @@ public class Workspace extends BaseAppState {
 
     void status(String message) {
         status.setText(message);
+        // A trail of what the user did, for debug mode.
+        LOG.fine(message);
         noteActivity();
+    }
+
+    /** Logs it and tells the user in a window; {@code error} may be null. Engine thread. */
+    void showError(String headline, String message, Throwable error) {
+        LOG.log(Level.WARNING, message, error);
+        status.setText(message);
+        problemDialogs.showError(headline, message, error);
+    }
+
+    /** Help menu, in debug mode. */
+    void showLogs() {
+        problemDialogs.showLogs();
+    }
+
+    /** Whether the settings ask for debug mode; {@code --debug} also turns it on. */
+    public static boolean isDebugOn(AppSettings settings) {
+        return settings.getBoolean(DEBUG_SETTING);
     }
 
     /** Engine thread. */
@@ -915,7 +964,7 @@ public class Workspace extends BaseAppState {
         try {
             problems = SceneSession.restore(this, SceneJson.fromSnapshot(state));
         } catch (IOException e) {
-            status("Could not undo: " + e.getMessage());
+            showError("Could not undo", "Could not undo: " + e.getMessage(), e);
             return;
         }
         // Undo replaces the saved views with copies; the open tab is found again by name.
@@ -1520,5 +1569,6 @@ public class Workspace extends BaseAppState {
         app.getInputManager().removeRawInputListener(viewDragging);
         app.getInputManager().removeRawInputListener(popupKeyGuard);
         app.getInputManager().removeRawInputListener(shortcuts);
+        AppLog.setUncaughtListener(ErrorWindow::showUnexpected);
     }
 }

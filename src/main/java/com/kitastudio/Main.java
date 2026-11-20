@@ -8,6 +8,7 @@ import com.jme3.math.Vector3f;
 import com.jme3.system.AppSettings;
 import com.jme3.system.lwjgl.LwjglWindow;
 import com.kitastudio.camera.PostProcessing;
+import com.kitastudio.io.AppLog;
 import com.kitastudio.io.SettingsStore;
 import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.io.PhotoExporter;
@@ -19,19 +20,24 @@ import com.kitastudio.scene.Floor;
 import com.kitastudio.scene.StageSet;
 import com.kitastudio.scene.Props;
 import com.kitastudio.ui.CameraKeys;
+import com.kitastudio.ui.ErrorWindow;
 import com.kitastudio.ui.LaunchWindow;
 import com.kitastudio.ui.LoadingWindow;
 import com.kitastudio.ui.LightKeyControls;
 import com.kitastudio.ui.Workspace;
 import com.simsilica.lemur.GuiGlobals;
 import java.io.File;
+import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import org.lwjgl.glfw.GLFW;
 
 /** Starts Kita Studio: shows the launch window, then builds the stage and connects every part. */
 public class Main extends SimpleApplication {
 
     private static final Vector3f SUBJECT_CENTRE = new Vector3f(0, 1, 0);
+    private static final Logger LOG = Logger.getLogger(Main.class.getName());
 
     private LaunchWindow.Launch launch;
     private final CountDownLatch closed = new CountDownLatch(1);
@@ -43,7 +49,13 @@ public class Main extends SimpleApplication {
     // Frames drawn since start-up; the loading window closes once the first has reached the screen.
     private int framesShown;
 
+    /** {@code --debug} turns debug mode on for this run, whatever the setting says. */
     public static void main(String[] args) throws InterruptedException {
+        AppLog.start(Arrays.asList(args).contains("--debug") || Workspace.isDebugOn(SettingsStore.load()));
+        AppLog.setUncaughtListener(ErrorWindow::showUnexpected);
+        LOG.info(AppInfo.NAME + " " + AppInfo.VERSION + " on " + System.getProperty("os.name") + " "
+                + System.getProperty("os.version") + " (" + System.getProperty("os.arch") + "), Java "
+                + System.getProperty("java.version") + (AppLog.isDebug() ? ", debug mode" : ""));
         if (System.getProperty("os.name", "").toLowerCase().startsWith("mac")) {
             // macOS: the 3D window must own the first thread, so skip the Swing launcher; closing quits.
             runStudio(new LaunchWindow.Launch(SettingsStore.load(), null, AspectRatio.FREE), null);
@@ -89,11 +101,15 @@ public class Main extends SimpleApplication {
         workspace.requestClose();
     }
 
-    // Before the engine's error window, which the loading window would otherwise cover.
+    // The engine stops after any error it catches; tell the user why instead of just vanishing.
     @Override
     public void handleError(String errMsg, Throwable t) {
         closeLoading();
-        super.handleError(errMsg, t);
+        LOG.log(Level.SEVERE, errMsg, t);
+        ErrorWindow.showAndWait("Kita Studio has to close",
+                "Something went wrong and the studio could not carry on. Scenes you saved are safe; changes since "
+                        + "the last save or autosave are lost.", t);
+        stop();
     }
 
     // Engine thread. The latch must open even if shutdown fails, or main waits forever.

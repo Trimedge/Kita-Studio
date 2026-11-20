@@ -6,6 +6,7 @@ import com.jme3.system.JmeVersion;
 import com.jme3.texture.Texture2D;
 import com.jme3.texture.plugins.AWTLoader;
 import com.kitastudio.AppInfo;
+import com.kitastudio.io.AppLog;
 import com.simsilica.lemur.Axis;
 import com.simsilica.lemur.Button;
 import com.simsilica.lemur.Container;
@@ -48,6 +49,9 @@ final class HelpMenu {
         addItem(menu, Icon.CAMERA, "Controls and tips", this::showControls);
         addItem(menu, Icon.KEYBOARD, "Keyboard shortcuts  (F1)", this::showShortcuts);
         addItem(menu, Icon.BUG, "Report a bug\u2026", this::showBugReport);
+        if (AppLog.isDebug()) {
+            addItem(menu, Icon.SLIDERS, "Logs", workspace::showLogs);
+        }
         addItem(menu, Icon.HEART, "Credits", this::showCredits);
         addItem(menu, Icon.INFO, "About " + AppInfo.NAME, this::showAbout);
 

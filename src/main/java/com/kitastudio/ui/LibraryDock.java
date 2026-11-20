@@ -196,7 +196,8 @@ final class LibraryDock {
         try {
             propAdded(workspace.props.addCutout(file, ImageImporter.load(file)));
         } catch (IOException e) {
-            workspace.status("Could not open: " + e.getMessage());
+            workspace.showError("Could not add the cutout", "Could not open " + file.getName() + ": "
+                    + e.getMessage(), e);
         }
     }
 
@@ -211,7 +212,7 @@ final class LibraryDock {
         try {
             propAdded(workspace.props.importFile(file));
         } catch (IOException e) {
-            workspace.status(e.getMessage());
+            workspace.showError("Could not import the model", e.getMessage(), e);
         }
     }
 
@@ -312,7 +313,8 @@ final class LibraryDock {
             importedBackdrops.scrollTo(workspace.backdrop.getImported().size() - 1);
             workspace.status("Backdrop: " + file.getName());
         } catch (IOException e) {
-            workspace.status("Could not open: " + e.getMessage());
+            workspace.showError("Could not add the backdrop", "Could not open " + file.getName() + ": "
+                    + e.getMessage(), e);
         }
     }
 
@@ -409,7 +411,7 @@ final class LibraryDock {
             workspace.stageSet.importFile(file);
             workspace.status("3D set: " + file.getName());
         } catch (IOException e) {
-            workspace.status(e.getMessage());
+            workspace.showError("Could not import the 3D set", e.getMessage(), e);
         }
         showSets();
     }

@@ -528,7 +528,7 @@ final class InspectorDock {
             showLooks();
             workspace.status((replacing ? "Replaced look " : "Saved look ") + name);
         } catch (IOException e) {
-            workspace.status("Could not save the look: " + e.getMessage());
+            workspace.showError("Could not save the look", "Could not save the look: " + e.getMessage(), e);
         }
     }
 
@@ -548,7 +548,7 @@ final class InspectorDock {
             showLooks();
             workspace.status("Deleted look " + look.name);
         } catch (IOException e) {
-            workspace.status("Could not delete the look: " + e.getMessage());
+            workspace.showError("Could not delete the look", "Could not delete the look: " + e.getMessage(), e);
         }
     }
 
@@ -560,7 +560,8 @@ final class InspectorDock {
             showEffects();
             workspace.status("LUT: " + file.getName());
         } catch (IOException e) {
-            workspace.status("Could not open: " + e.getMessage());
+            workspace.showError("Could not add the LUT", "Could not open " + file.getName() + ": "
+                    + e.getMessage(), e);
         }
     }
 
