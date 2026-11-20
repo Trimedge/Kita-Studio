@@ -7,11 +7,14 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.prefs.BackingStoreException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.prefs.Preferences;
 
 /** Saves and loads the studio settings in Java Preferences; shared by the launcher and the Settings dock. */
 public final class SettingsStore {
 
+    private static final Logger LOG = Logger.getLogger(SettingsStore.class.getName());
     /** The docks and a usable 3D view need at least 1280 x 720. */
     public static final int[][] WINDOW_SIZES = {{1280, 720}, {1600, 900}, {1920, 1080}, {2560, 1440}};
 
@@ -29,7 +32,7 @@ public final class SettingsStore {
         try {
             settings.load(PREFERENCES_KEY);
         } catch (BackingStoreException e) {
-            System.err.println("Could not read settings: " + e.getMessage());
+            LOG.log(Level.WARNING, "Could not read settings", e);
         }
         settings.setTitle("Kita Studio");
         settings.setIcons(com.kitastudio.ui.Logo.windowIcons());
@@ -43,7 +46,7 @@ public final class SettingsStore {
         try {
             settings.save(PREFERENCES_KEY);
         } catch (BackingStoreException e) {
-            System.err.println("Could not save settings: " + e.getMessage());
+            LOG.log(Level.WARNING, "Could not save settings", e);
         }
     }
 
@@ -84,7 +87,7 @@ public final class SettingsStore {
             }
             store.flush();
         } catch (BackingStoreException e) {
-            System.err.println("Could not remember recent scenes: " + e.getMessage());
+            LOG.log(Level.WARNING, "Could not remember recent scenes", e);
         }
     }
 }

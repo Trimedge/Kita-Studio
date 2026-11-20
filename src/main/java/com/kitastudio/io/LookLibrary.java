@@ -18,11 +18,14 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 /** The user's saved looks: one .kitalook (JSON) file each, with copies of their LUTs in a shared luts folder. */
 public final class LookLibrary {
 
+    private static final Logger LOG = Logger.getLogger(LookLibrary.class.getName());
     public static final String EXTENSION = ".kitalook";
     private static final String LUTS = "luts";
     private static final int MAX_NAME = 60;
@@ -69,11 +72,11 @@ public final class LookLibrary {
                 try {
                     looks.add(read(file));
                 } catch (IOException e) {
-                    System.err.println("Skipped look " + file.getFileName() + ": " + e.getMessage());
+                    LOG.log(Level.WARNING, "Skipped look " + file.getFileName(), e);
                 }
             }
         } catch (IOException e) {
-            System.err.println("Could not list looks: " + e.getMessage());
+            LOG.log(Level.WARNING, "Could not list looks", e);
         }
         looks.sort(Comparator.comparing((LookData look) -> look.name, String.CASE_INSENSITIVE_ORDER));
         return looks;

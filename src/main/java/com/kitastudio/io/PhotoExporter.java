@@ -27,6 +27,8 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageTypeSpecifier;
@@ -40,6 +42,8 @@ import org.w3c.dom.Node;
 
 /** Saves or copies the finished picture, read before the interface is drawn; add after post-processing. */
 public class PhotoExporter implements SceneProcessor {
+
+    private static final Logger LOG = Logger.getLogger(PhotoExporter.class.getName());
 
     private static final String PNG_TREE = "javax_imageio_png_1.0";
     private static final String JPG_TREE = "javax_imageio_jpeg_image_1.0";
@@ -162,6 +166,7 @@ public class PhotoExporter implements SceneProcessor {
             writer.setOutput(stream);
             writer.write(null, new IIOImage(picture, null, metadata), param);
         } catch (IOException e) {
+            LOG.log(Level.WARNING, "Could not save " + file, e);
             return new Outcome(false, "Could not save " + file.getName() + ": " + e.getMessage());
         } finally {
             writer.dispose();
@@ -276,6 +281,7 @@ public class PhotoExporter implements SceneProcessor {
             return new Outcome(true, "Copied the picture (" + picture.getWidth() + " \u00D7 "
                     + picture.getHeight() + ")");
         } catch (IllegalStateException | HeadlessException e) {
+            LOG.log(Level.WARNING, "Could not copy the picture", e);
             return new Outcome(false, "Could not copy: " + e.getMessage());
         }
     }
