@@ -7,7 +7,7 @@ How to use Kita Studio, from the launch window to an exported picture. The units
 The launch window opens before the studio, laid out like the home screens of Illustrator and Inkscape. A sidebar on the left holds the main actions (new scene, open) and switches between three pages:
 
 - **Home**: picture shapes to start a new scene from, in a grid of tiles (Free, Square, Portrait, Classic, Four Thirds, Story, Widescreen, Cinema, and Custom), and your recent scenes with their thumbnails.
-- **Settings**: your **Account** (a name and an optional email, kept on this computer only, with no sign-in; comments you write in the studio are signed with it, and an address that does not look like an email gets a warning but is kept), window size, full screen, vertical sync, quality, shadows (on or off), and autosave (on or off, and every 1, 2, 5 or 10 minutes; the same choices as the studio's Autosave button and Settings page). They are remembered once you open the studio.
+- **Settings**: your **Account** (a name and an optional email, kept on this computer only, with no sign-in; comments you write in the studio are signed with it, and an address that does not look like an email gets a warning but is kept), window size, full screen, vertical sync, quality, shadows (on or off), autosave (on or off, and every 1, 2, 5 or 10 minutes; the same choices as the studio's Autosave button and Settings page), and **Debug mode** with an **Open log folder** button (see [When something goes wrong](#when-something-goes-wrong)). They are remembered once you open the studio.
 - **About**: the version, the engine and Java versions, a link to the project page, and the credits.
 
 The **Custom** tile asks for a width and a height (any units, such as 7 and 5, or 2.39 and 1). If the shape is too thin or out of range, a warning explains why and the question appears again.
@@ -202,3 +202,11 @@ Save and open `.kitas` scenes from the top bar. A scene file carries copies of i
 ## Reporting a bug
 
 The menu (☰), then **Report a bug**, opens a new GitHub issue in your browser with the details filled in. Nothing is sent until you submit it there. You can also copy the report; if no browser can start, the report is copied so it is not lost.
+
+## When something goes wrong
+
+- **A window explains it.** When opening, saving, exporting or importing fails, a window says what failed and why. **Copy details** copies the message, the program and system versions and the technical details, ready to paste into a bug report; **Log folder** opens the folder with the log files. Autosave failures only show in the status bar, so a full disk does not open a window every few minutes.
+- **Unexpected problems** (an error nobody planned for) open a "Something went wrong" window, and the studio carries on. Saving under a new name is the safe next step.
+- **If the studio cannot carry on**, a "Kita Studio has to close" window appears before it closes, with the same buttons. Saved scenes are safe; changes since the last save or autosave are lost.
+- **Log files.** Every run writes a log: `%APPDATA%\Kita Studio\logs` on Windows, `~/Library/Application Support/Kita Studio/logs` on macOS, otherwise `~/.local/share/kita-studio/logs`. `kita-studio-0.log` is the current run, `-1` and `-2` the two before; each file stops growing at 2 MB.
+- **Debug mode**, for developers: turn it on in the launcher's Settings (it applies straight away and is remembered), or start the program with `--debug` for one run (for example `./gradlew run --args=--debug`). The log then also records everything the status bar says, error windows show the first lines of the stack trace, and the menu (☰) gains **Logs**, which shows this run's latest log lines with **Copy log** (everything kept in memory, up to 1,000 lines), **Open log folder** and **Refresh**.

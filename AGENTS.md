@@ -68,4 +68,5 @@ Out of scope until after the deadline: everything from version 1.1 onward (photo
 - Standard Java naming; one public class per file.
 - Short methods with clear names over clever code.
 - Comment why, not what, and keep comments short: a one-line class summary and brief notes on non-obvious reasons, warnings and thread rules. Longer explanations (how parts fit together, file formats, photography background) belong in the wiki at [`docs/wiki`](docs/wiki/README.md); update it when behaviour changes.
+- Log with a `java.util.logging.Logger` named after the class, never `System.err` (`io/AppLog` sets up the file, debug mode and the Logs window). A failure the user should know about goes to `Workspace.showError`, which logs it and shows a window; see "Logging and errors" in the wiki's architecture page.
 - Do not add libraries without asking first.
