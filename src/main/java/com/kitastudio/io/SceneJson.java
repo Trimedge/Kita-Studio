@@ -131,7 +131,8 @@ public final class SceneJson {
         for (int i = 0; i < scene.comments.size(); i++) {
             SceneData.CommentItem comment = scene.comments.get(i);
             json.append(i == 0 ? "\n" : ",\n").append("      {")
-                    .append("\"author\": ").append(text(comment.author))
+                    .append("\"authorId\": ").append(text(comment.authorId))
+                    .append(", \"author\": ").append(text(comment.author))
                     .append(", \"email\": ").append(text(comment.email))
                     .append(", \"written\": ").append(text(comment.written))
                     .append(", \"text\": ").append(text(comment.text)).append("}");
@@ -247,6 +248,7 @@ public final class SceneJson {
             scene.description = text(notes, "description", null);
             for (JsonObject object : objects(notes, "comments")) {
                 SceneData.CommentItem comment = new SceneData.CommentItem();
+                comment.authorId = text(object, "authorId", null);
                 comment.author = text(object, "author", null);
                 comment.email = text(object, "email", null);
                 comment.written = text(object, "written", null);

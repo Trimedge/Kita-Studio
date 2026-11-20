@@ -150,6 +150,7 @@ final class SceneSession {
         scene.description = notes.getDescription();
         for (SceneNotes.Comment comment : notes.getComments()) {
             SceneData.CommentItem item = new SceneData.CommentItem();
+            item.authorId = comment.authorId();
             item.author = comment.author();
             item.email = comment.email();
             item.written = comment.written();
@@ -341,8 +342,9 @@ final class SceneSession {
         notes.setDescription(scene.description);
         List<SceneNotes.Comment> comments = new ArrayList<>();
         for (SceneData.CommentItem item : scene.comments) {
-            comments.add(new SceneNotes.Comment(item.author == null ? "" : item.author,
-                    item.email == null ? "" : item.email, item.written == null ? "" : item.written, item.text));
+            comments.add(new SceneNotes.Comment(item.authorId == null ? "" : item.authorId,
+                    item.author == null ? "" : item.author, item.email == null ? "" : item.email,
+                    item.written == null ? "" : item.written, item.text));
         }
         notes.setComments(comments);
     }

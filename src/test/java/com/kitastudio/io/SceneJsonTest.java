@@ -179,6 +179,7 @@ class SceneJsonTest {
         scene.photographer = "Siti";
         scene.description = "Two lines\nof text";
         SceneData.CommentItem comment = new SceneData.CommentItem();
+        comment.authorId = "local:3f2a9c1e-0000-4000-8000-000000000001";
         comment.author = "Pak Budi";
         comment.email = "budi@example.com";
         comment.written = "2026-11-19T14:05";
@@ -191,6 +192,7 @@ class SceneJsonTest {
         assertNull(back.copyright);
         assertEquals("Two lines\nof text", back.description);
         assertEquals(1, back.comments.size());
+        assertEquals("local:3f2a9c1e-0000-4000-8000-000000000001", back.comments.get(0).authorId);
         assertEquals("Pak Budi", back.comments.get(0).author);
         assertEquals("budi@example.com", back.comments.get(0).email);
         assertEquals("2026-11-19T14:05", back.comments.get(0).written);
@@ -198,6 +200,7 @@ class SceneJsonTest {
 
         SceneData older = read("{\"notes\": {\"comments\": [{\"author\": \"A\", \"text\": \"Hi\"}]}}");
         assertNull(older.comments.get(0).email);
+        assertNull(older.comments.get(0).authorId);
         older = read("{\"views\": []}");
         assertNull(older.title);
         assertTrue(older.comments.isEmpty());

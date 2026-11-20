@@ -10,10 +10,12 @@ import java.util.List;
 public final class SceneNotes {
 
     /**
+     * {@code authorId} says which account wrote it, such as "local:" and a random ID per installation; empty for
+     * comments saved before there were IDs. {@code author} and {@code email} are only shown, never trusted.
      * {@code email} is empty when the writer set none. {@code written} is local time such as "2026-11-19T14:05",
      * kept as text so an odd value in a file still loads.
      */
-    public record Comment(String author, String email, String written, String text) {
+    public record Comment(String authorId, String author, String email, String written, String text) {
     }
 
     private String title = "";
@@ -60,11 +62,11 @@ public final class SceneNotes {
     }
 
     /** Null, and nothing added, when the text is blank. */
-    public Comment addComment(String author, String email, String text, LocalDateTime when) {
+    public Comment addComment(String authorId, String author, String email, String text, LocalDateTime when) {
         if (text == null || text.isBlank()) {
             return null;
         }
-        Comment comment = new Comment(orEmpty(author).strip(), orEmpty(email).strip(),
+        Comment comment = new Comment(orEmpty(authorId), orEmpty(author).strip(), orEmpty(email).strip(),
                 when.truncatedTo(ChronoUnit.MINUTES).toString(), text.strip());
         comments.add(comment);
         return comment;

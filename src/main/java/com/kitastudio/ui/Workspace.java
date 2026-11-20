@@ -63,6 +63,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /** The studio's interface: top bar, library and inspector docks, status bar and the 3D view (AGENTS.md rule 1). */
@@ -92,6 +93,8 @@ public class Workspace extends BaseAppState {
     // The local account, set on the launcher's Settings page; it signs comments.
     static final String ACCOUNT_NAME_SETTING = "KitaAccountName";
     static final String ACCOUNT_EMAIL_SETTING = "KitaAccountEmail";
+    // Made once per installation; the prefix leaves room for online accounts ("kita:", an OIDC issuer) later.
+    private static final String ACCOUNT_ID_SETTING = "KitaAccountId";
     // The launcher sets these too.
     static final String AUTOSAVE_SETTING = "KitaAutosave";
     static final String AUTOSAVE_MINUTES_SETTING = "KitaAutosaveMinutes";
@@ -1170,6 +1173,17 @@ public class Workspace extends BaseAppState {
     String accountEmail() {
         String saved = settings.getString(ACCOUNT_EMAIL_SETTING);
         return saved == null ? "" : saved.strip();
+    }
+
+    /** Which account comments belong to: "local:" and a random ID, made on first use and kept in the settings. */
+    String accountId() {
+        String saved = settings.getString(ACCOUNT_ID_SETTING);
+        if (saved == null || saved.isBlank()) {
+            saved = "local:" + UUID.randomUUID();
+            settings.putString(ACCOUNT_ID_SETTING, saved);
+            SettingsStore.save(settings);
+        }
+        return saved;
     }
 
     boolean areRailLabelsShown() {

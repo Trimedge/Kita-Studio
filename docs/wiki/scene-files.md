@@ -114,7 +114,7 @@ Paths are kept relative to the model's folder. Files outside that folder (paths 
     "copyright": "",
     "description": "Window light from the left",
     "comments": [
-      {"author": "Pak Budi", "email": "budi@example.com", "written": "2026-11-19T14:05", "text": "Lower the key light a little"}
+      {"authorId": "local:3f2a9c1e-5b7d-4e21-9a0c-6d8e2f41b7a3", "author": "Pak Budi", "email": "budi@example.com", "written": "2026-11-19T14:05", "text": "Lower the key light a little"}
     ]
   }
 }
@@ -174,7 +174,7 @@ The saved views, in the order they were saved. Each has a `name` and the same ca
 
 ### Notes
 
-The Notes and Comments tabs: `title`, `photographer`, `copyright` and `description` (empty when not filled in), and `comments`, oldest first, each with `author`, `email` (empty when the writer set none; missing in comments saved before it existed), `written` (local time as `2026-11-19T14:05`, kept as text, so another format is shown as it is) and `text`. A comment with no text is skipped. Missing in older scenes, which open with empty notes.
+The Notes and Comments tabs: `title`, `photographer`, `copyright` and `description` (empty when not filled in), and `comments`, oldest first, each with `authorId` (which account wrote it, `local:` and a random ID per installation; empty or missing in comments saved before there were IDs), `author` and `email` (shown only, never used to decide anything; `email` is empty when the writer set none and missing in comments saved before it existed), `written` (local time as `2026-11-19T14:05`, kept as text, so another format is shown as it is) and `text`. A comment with no text is skipped. Missing in older scenes, which open with empty notes.
 
 ## Compatibility rules
 

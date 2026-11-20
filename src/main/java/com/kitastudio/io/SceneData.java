@@ -74,6 +74,8 @@ public class SceneData {
 
     /** A comment on the Comments tab; {@code written} is local time such as "2026-11-19T14:05". */
     public static class CommentItem {
+        /** Which account wrote it ("local:<random ID>"); missing (null) in comments saved before there were IDs. */
+        public String authorId;
         public String author;
         /** Missing (null) in comments written before accounts had one. */
         public String email;
