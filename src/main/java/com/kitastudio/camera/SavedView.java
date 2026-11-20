@@ -2,8 +2,10 @@ package com.kitastudio.camera;
 
 import com.jme3.math.Quaternion;
 import com.jme3.math.Vector3f;
+import com.kitastudio.lights.LightSettings;
+import java.util.List;
 
-/** A named camera bookmark: position, rotation, lens and crop shape. */
+/** A named camera bookmark: position, rotation, lens, crop shape and, if it has them, its own lights. */
 public final class SavedView {
 
     private final String name;
@@ -11,13 +13,17 @@ public final class SavedView {
     private final Quaternion rotation;
     private final float focalLength;
     private final AspectRatio aspect;
+    private final List<LightSettings> lights;
 
-    public SavedView(String name, Vector3f position, Quaternion rotation, float focalLength, AspectRatio aspect) {
+    /** Null lights: the view uses the shared lights. */
+    public SavedView(String name, Vector3f position, Quaternion rotation, float focalLength, AspectRatio aspect,
+                     List<LightSettings> lights) {
         this.name = name;
         this.position = position.clone();
         this.rotation = rotation.clone();
         this.focalLength = focalLength;
         this.aspect = aspect;
+        this.lights = lights == null ? null : List.copyOf(lights);
     }
 
     public String getName() {
@@ -38,5 +44,10 @@ public final class SavedView {
 
     public AspectRatio getAspect() {
         return aspect;
+    }
+
+    /** Null when the view uses the shared lights. */
+    public List<LightSettings> getLights() {
+        return lights;
     }
 }

@@ -14,6 +14,7 @@ import com.kitastudio.io.ImageImporter;
 import com.kitastudio.io.LookData;
 import com.kitastudio.io.SceneData;
 import com.kitastudio.lights.Equipment;
+import com.kitastudio.lights.LightSettings;
 import com.kitastudio.lights.ReflectorSurface;
 import com.kitastudio.lights.StudioLight;
 import com.kitastudio.scene.BackdropImage;
@@ -115,20 +116,8 @@ final class SceneSession {
             item.locked = prop.isLocked();
             scene.objects.add(item);
         }
-        for (StudioLight light : workspace.lights.getAll()) {
-            SceneData.LightItem item = new SceneData.LightItem();
-            item.equipment = light.getEquipment().name();
-            item.shadows = light.castsShadows();
-            item.angle = light.getAngle();
-            item.height = light.getHeight();
-            item.distance = light.getDistance();
-            item.stops = light.getStops();
-            item.kelvin = light.getKelvin();
-            item.size = light.getSize();
-            item.surface = light.getEquipment().isReflector() ? light.getSurface().name() : null;
-            item.locked = light.isLocked();
-            scene.lights.add(item);
-        }
+        scene.lights.addAll(lightItems(workspace.sharedLights != null
+                ? workspace.sharedLights : workspace.lights.captureAll()));
         scene.layers.addAll(captureLayers(workspace));
         for (SavedView view : workspace.views.getAll()) {
             SceneData.ViewItem item = new SceneData.ViewItem();
@@ -141,6 +130,12 @@ final class SceneSession {
             item.aspect = view.getAspect().getId();
             item.aspectWidth = view.getAspect().getWidth();
             item.aspectHeight = view.getAspect().getHeight();
+            // The open tab's own lights are the ones shown; its saved copy may be behind.
+            if (view == workspace.openCamera() && workspace.sharedLights != null) {
+                item.lights = lightItems(workspace.lights.captureAll());
+            } else if (view.getLights() != null) {
+                item.lights = lightItems(view.getLights());
+            }
             scene.views.add(item);
         }
         SceneNotes notes = workspace.notes;
@@ -253,7 +248,7 @@ final class SceneSession {
     static List<String> apply(Workspace workspace, SceneData scene) {
         List<String> problems = new ArrayList<>();
         applyProps(workspace, scene, problems);
-        applyLights(workspace, scene, problems);
+        applyLights(workspace, scene.lights, problems);
 
         workspace.backdrop.clear();
         if (scene.premadeBackdrop != null) {
@@ -298,19 +293,22 @@ final class SceneSession {
             applyProps(workspace, scene, problems);
         }
 
-        if (sameLights(workspace.lights.getAll(), scene.lights)) {
-            for (int i = 0; i < scene.lights.size(); i++) {
-                StudioLight light = workspace.lights.getAll().get(i);
-                SceneData.LightItem item = scene.lights.get(i);
-                workspace.lights.setPlacement(light, item.angle, item.height, item.distance);
-                workspace.lights.setPower(light, item.stops);
-                workspace.lights.setKelvin(light, item.kelvin);
-                workspace.lights.setSize(light, item.size);
-                applySurface(workspace, light, item, problems);
-                workspace.lights.setLocked(light, item.locked);
+        // The open tab may show its own lights; the shared ones are then kept aside.
+        SavedView open = workspace.openCamera();
+        List<SceneData.LightItem> shown = scene.lights;
+        for (SceneData.ViewItem view : scene.views) {
+            if (open != null && open.getName().equals(view.name) && view.lights != null) {
+                shown = view.lights;
+            }
+        }
+        workspace.sharedLights = shown == scene.lights ? null : lightSettings(scene.lights, problems);
+        List<LightSettings> wanted = lightSettings(shown, problems);
+        if (sameLights(workspace.lights.getAll(), wanted)) {
+            for (int i = 0; i < wanted.size(); i++) {
+                workspace.lights.setAll(workspace.lights.getAll().get(i), wanted.get(i));
             }
         } else {
-            applyLights(workspace, scene, problems);
+            workspace.lights.replaceAll(wanted);
         }
 
         restoreBackdrop(workspace, scene, problems);
@@ -365,32 +363,46 @@ final class SceneSession {
         }
     }
 
-    private static void applyLights(Workspace workspace, SceneData scene, List<String> problems) {
-        workspace.lights.clear();
-        for (SceneData.LightItem item : scene.lights) {
+    private static void applyLights(Workspace workspace, List<SceneData.LightItem> items, List<String> problems) {
+        workspace.lights.replaceAll(lightSettings(items, problems));
+    }
+
+    private static List<SceneData.LightItem> lightItems(List<LightSettings> lights) {
+        List<SceneData.LightItem> items = new ArrayList<>(lights.size());
+        for (LightSettings light : lights) {
+            SceneData.LightItem item = new SceneData.LightItem();
+            item.equipment = light.equipment().name();
+            item.shadows = light.castsShadows();
+            item.angle = light.angle();
+            item.height = light.height();
+            item.distance = light.distance();
+            item.stops = light.stops();
+            item.kelvin = light.kelvin();
+            item.size = light.size();
+            item.surface = light.equipment().isReflector() ? light.surface().name() : null;
+            item.locked = light.locked();
+            items.add(item);
+        }
+        return items;
+    }
+
+    // Unknown equipment is left out. Older scenes and lights have no surface; a reflector then stays White.
+    private static List<LightSettings> lightSettings(List<SceneData.LightItem> items, List<String> problems) {
+        List<LightSettings> lights = new ArrayList<>(items.size());
+        for (SceneData.LightItem item : items) {
             Equipment equipment = enumValue(Equipment.class, item.equipment, problems);
             if (equipment == null) {
                 continue;
             }
-            StudioLight light = workspace.lights.add(equipment, item.angle, item.height, item.distance,
-                    item.stops, item.shadows);
-            workspace.lights.setKelvin(light, item.kelvin);
-            workspace.lights.setSize(light, item.size);
-            applySurface(workspace, light, item, problems);
-            workspace.lights.setLocked(light, item.locked);
+            ReflectorSurface surface = ReflectorSurface.WHITE;
+            if (equipment.isReflector() && item.surface != null) {
+                ReflectorSurface read = enumValue(ReflectorSurface.class, item.surface, problems);
+                surface = read == null ? ReflectorSurface.WHITE : read;
+            }
+            lights.add(new LightSettings(equipment, item.shadows, item.angle, item.height, item.distance,
+                    item.stops, item.kelvin, item.size, surface, item.locked));
         }
-    }
-
-    // Older scenes and lights have no surface; a reflector then stays White.
-    private static void applySurface(Workspace workspace, StudioLight light, SceneData.LightItem item,
-                                     List<String> problems) {
-        if (!light.getEquipment().isReflector() || item.surface == null) {
-            return;
-        }
-        ReflectorSurface surface = enumValue(ReflectorSurface.class, item.surface, problems);
-        if (surface != null) {
-            workspace.lights.setSurface(light, surface);
-        }
+        return lights;
     }
 
     private static boolean sameProps(List<Prop> props, List<SceneData.Item> items) {
@@ -410,14 +422,14 @@ final class SceneSession {
     }
 
     // Shadow setting included: it is fixed when a light is made.
-    private static boolean sameLights(List<StudioLight> lights, List<SceneData.LightItem> items) {
-        if (lights.size() != items.size()) {
+    private static boolean sameLights(List<StudioLight> lights, List<LightSettings> settings) {
+        if (lights.size() != settings.size()) {
             return false;
         }
-        for (int i = 0; i < items.size(); i++) {
+        for (int i = 0; i < settings.size(); i++) {
             StudioLight light = lights.get(i);
-            SceneData.LightItem item = items.get(i);
-            if (!light.getEquipment().name().equals(item.equipment) || light.castsShadows() != item.shadows) {
+            LightSettings wanted = settings.get(i);
+            if (light.getEquipment() != wanted.equipment() || light.castsShadows() != wanted.castsShadows()) {
                 return false;
             }
         }
@@ -472,7 +484,8 @@ final class SceneSession {
             String name = item.name == null ? workspace.views.nextName() : item.name;
             workspace.views.add(new SavedView(name, new Vector3f(item.position[0], item.position[1], item.position[2]),
                     new Quaternion(item.rotation[0], item.rotation[1], item.rotation[2], item.rotation[3]),
-                    item.focalLength, aspectFrom(item.aspect, item.aspectWidth, item.aspectHeight, problems)));
+                    item.focalLength, aspectFrom(item.aspect, item.aspectWidth, item.aspectHeight, problems),
+                    item.lights == null ? null : lightSettings(item.lights, problems)));
         }
     }
 

@@ -155,7 +155,9 @@ Selecting something in the 3D view while the Camera or Effects tab is open switc
 
 A row of tabs runs across the top of the 3D view, one per camera, like the cameras of a 3D program. **Main** is the scene's own camera; every saved view is another tab, and **+** adds a new camera ("View 1", "View 2"…) where the current one stands, ready to move to a new angle. Each tab is its own camera: move, zoom or change the crop while a tab is open and that tab keeps it, so switching back and forth shows each angle as you left it. The open tab is purple: click its name again to rename it (names are unique, up to 30 characters), or its cross to remove it and go back to Main (Main cannot be renamed or removed). Tabs switch even with the tripod locked. Keys 0 (Main) and 1 to 9 open tabs from the keyboard.
 
-A saved view is that same camera seen as a bookmark: where it stands, where it points, its focal length and the crop shape. Exposure, white balance, lights and objects are shared by all cameras. Saved views are stored in the scene file, and the scene's own camera is always Main's, whichever tab was open when it was saved. Only one camera is shown at a time, so extra cameras cost nothing to draw.
+A saved view is that same camera seen as a bookmark: where it stands, where it points, its focal length and the crop shape. Exposure, white balance and objects are shared by all cameras, and so are the lights unless a view has its own (below). Saved views are stored in the scene file, and the scene's own camera is always Main's, whichever tab was open when it was saved. Only one camera is shown at a time, so extra cameras cost nothing to draw.
+
+A saved view can also have its own lights. Open its tab and, on the Camera tab under **Lights for this camera**, pick **Own**: the view starts with a copy of the shared lights, and from then on moving, adding or removing lights, or picking a Classic setup, changes only that view's copy. Main and every view left on **Shared** keep the shared lights. Tabs with their own lights show a lightbulb instead of a camera, and opening one says "with its own lights". Picking **Shared** again drops the view's own lights; Undo brings them back. Own lights are saved in the scene file.
 
 ## Lights
 
@@ -189,9 +191,9 @@ Then pick what to do with the picture, from the buttons at the bottom (the × at
 
 - **Export** asks for a file name and saves the picture.
 - **Copy** copies the picture at the chosen size, ready to paste into another program.
-- **All views (N)** (or Ctrl+Shift+E) saves one picture per saved view (camera tab). Pick a base name such as `set.png`; each file adds the view's name (`set - Front.png`, `set - Side.png`), with (2), (3) … when two views share a name. Each view uses its own lens and crop, and the camera goes back to where it was when the batch ends.
+- **All views (N)** (or Ctrl+Shift+E) saves one picture per saved view (camera tab). Pick a base name such as `set.png`; each file adds the view's name (`set - Front.png`, `set - Side.png`), with (2), (3) … when two views share a name. Each view uses its own lens and crop, and its own lights if it has them; the camera and lights go back to how they were when the batch ends.
 
-Exports always use High quality, and panels and light shapes are never in the picture. While an export runs, saving the scene and jumping to saved views wait until it has finished.
+Exports always use High quality, and panels and light shapes are never in the picture. While an export runs, saving the scene, undo and redo, and jumping to saved views wait until it has finished.
 
 ## Saving and opening scenes
 

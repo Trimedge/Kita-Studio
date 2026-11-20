@@ -28,6 +28,7 @@ import com.kitastudio.io.SceneJson;
 import com.kitastudio.io.SceneFile;
 import com.kitastudio.io.SettingsStore;
 import com.kitastudio.lights.Lights;
+import com.kitastudio.lights.LightSettings;
 import com.kitastudio.lights.StudioLight;
 import com.kitastudio.scene.Backdrop;
 import com.kitastudio.scene.Floor;
@@ -127,6 +128,8 @@ public class Workspace extends BaseAppState {
     final Floor floor;
     final StageSet stageSet;
     final SavedViews views = new SavedViews();
+    // Set only while the open tab shows its own lights: the lights Main and every other tab use.
+    List<LightSettings> sharedLights;
     final SceneNotes notes = new SceneNotes();
     private final PhotoExporter exporter;
     private final AppSettings settings;
@@ -672,11 +675,19 @@ public class Workspace extends BaseAppState {
     private void exportViews(List<SavedView> all, File base) {
         takingPicture = true;
         SavedView start = new SavedView("", camera.getPosition(), camera.getRotation(), camera.getFocalLength(),
-                aspect());
+                aspect(), null);
+        // Views with their own lights swap them in for their picture; the open tab's lights come back after.
+        List<LightSettings> startLights = lights.captureAll();
+        boolean swap = sharedLights != null || all.stream().anyMatch(view -> view.getLights() != null);
+        List<LightSettings> shared = !swap ? null : sharedLights != null ? sharedLights : startLights;
+        if (swap && selected instanceof StudioLight) {
+            // Its light is rebuilt for every view.
+            select(null);
+        }
         Set<String> taken = new HashSet<>();
         int[] finished = {0};
         List<String> failures = new ArrayList<>();
-        exportView(all, 0, base, start, taken, outcome -> {
+        exportView(all, 0, base, start, shared, startLights, taken, outcome -> {
             finished[0]++;
             if (outcome.done()) {
                 gettingStarted.exported();
@@ -695,25 +706,33 @@ public class Workspace extends BaseAppState {
         });
     }
 
-    // One at a time: the exporter holds a single request.
-    private void exportView(List<SavedView> all, int index, File base, SavedView start, Set<String> taken,
-                            Consumer<PhotoExporter.Outcome> tally) {
+    // One at a time: the exporter holds a single request. Null shared: every view uses the lights shown.
+    private void exportView(List<SavedView> all, int index, File base, SavedView start, List<LightSettings> shared,
+                            List<LightSettings> startLights, Set<String> taken, Consumer<PhotoExporter.Outcome> tally) {
         if (index == all.size()) {
             views.moveCamera(start, camera);
             setAspect(start.getAspect());
+            if (shared != null) {
+                lights.replaceAll(startLights);
+                inspector.showSceneItems();
+            }
             inspector.refresh();
             takingPicture = false;
             return;
         }
         SavedView view = all.get(index);
         views.moveCamera(view, camera);
+        if (shared != null) {
+            lights.replaceAll(view.getLights() == null ? shared : view.getLights());
+            inspector.showSceneItems();
+        }
         // Also lays the view out again, so the crop below is the view's own.
         setAspect(view.getAspect());
         status("Exporting view " + (index + 1) + " of " + all.size() + "\u2026");
         File file = exportOptions.format().fileForView(base, view.getName(), taken);
         takePicture((crop, onCaptured) -> exporter.export(file, exportOptions, pictureDetails(), crop, onCaptured,
                         outcome -> getApplication().enqueue(() -> tally.accept(outcome))),
-                () -> exportView(all, index + 1, base, start, taken, tally));
+                () -> exportView(all, index + 1, base, start, shared, startLights, taken, tally));
     }
 
     // Exports and copies change quality and view for a frame.
@@ -798,6 +817,7 @@ public class Workspace extends BaseAppState {
         historyCountdown = -1f;
         sceneNumber++;
         openCamera = null;
+        sharedLights = null;
         mainCamera = null;
         cameraTabs.refresh();
         savedState = SceneJson.snapshot(fileCapture());
@@ -906,6 +926,10 @@ public class Workspace extends BaseAppState {
     }
 
     void undo() {
+        // An export batch swaps views' lights in and out; undo would restore into the middle of it.
+        if (busy()) {
+            return;
+        }
         // An action from just now may not be recorded yet.
         recordHistory();
         String state = history.undo();
@@ -917,6 +941,9 @@ public class Workspace extends BaseAppState {
     }
 
     void redo() {
+        if (busy()) {
+            return;
+        }
         recordHistory();
         String state = history.redo();
         if (state == null) {
@@ -1029,11 +1056,12 @@ public class Workspace extends BaseAppState {
         }
         if (openCamera == null) {
             mainCamera = new SavedView("Main", camera.getPosition(), camera.getRotation(), camera.getFocalLength(),
-                    aspect());
+                    aspect(), null);
         } else {
             syncOpenCamera();
         }
         openCamera = view;
+        showLightsOf(view);
         SavedView destination = view == null ? mainCamera : view;
         if (destination != null) {
             views.moveCamera(destination, camera);
@@ -1041,7 +1069,8 @@ public class Workspace extends BaseAppState {
         }
         cameraTabs.refresh();
         inspector.refresh();
-        status("Camera \u201C" + (view == null ? "Main" : view.getName()) + "\u201D");
+        status("Camera \u201C" + (view == null ? "Main" : view.getName()) + "\u201D"
+                + (sharedLights != null ? ", with its own lights" : ""));
     }
 
     void newCamera() {
@@ -1051,9 +1080,10 @@ public class Workspace extends BaseAppState {
         syncOpenCamera();
         if (openCamera == null) {
             mainCamera = new SavedView("Main", camera.getPosition(), camera.getRotation(), camera.getFocalLength(),
-                    aspect());
+                    aspect(), null);
         }
         openCamera = views.save(null, camera, aspect());
+        showLightsOf(openCamera);
         cameraTabs.refresh();
         inspector.refresh();
         status("New camera \u201C" + openCamera.getName() + "\u201D: move it to set up its angle");
@@ -1065,6 +1095,7 @@ public class Workspace extends BaseAppState {
         }
         SavedView removed = openCamera;
         openCamera = null;
+        showLightsOf(null);
         if (mainCamera != null) {
             views.moveCamera(mainCamera, camera);
             setAspect(mainCamera.getAspect());
@@ -1089,10 +1120,61 @@ public class Workspace extends BaseAppState {
         status("Renamed camera to \u201C" + renamed.getName() + "\u201D");
     }
 
+    /** Gives the open saved view its own copy of the lights, or drops it to use the shared lights again. */
+    void setOwnLights(boolean own) {
+        if (openCamera == null || own == (sharedLights != null)) {
+            return;
+        }
+        if (busy()) {
+            inspector.refresh();
+            return;
+        }
+        String name = openCamera.getName();
+        if (own) {
+            sharedLights = lights.captureAll();
+            openCamera = views.setLights(openCamera, sharedLights);
+            status("\u201C" + name + "\u201D has its own lights now: changing them leaves the other cameras alone");
+        } else {
+            openCamera = views.setLights(openCamera, null);
+            replaceLights(sharedLights);
+            sharedLights = null;
+            status("\u201C" + name + "\u201D uses the shared lights again");
+        }
+        cameraTabs.refresh();
+        inspector.refresh();
+    }
+
     private void syncOpenCamera() {
         if (openCamera != null) {
             openCamera = views.update(openCamera, camera, aspect());
+            if (sharedLights != null) {
+                openCamera = views.setLights(openCamera, lights.captureAll());
+            }
         }
+    }
+
+    // Call after openCamera changed; the tab left must already be synced.
+    private void showLightsOf(SavedView view) {
+        List<LightSettings> own = view == null ? null : view.getLights();
+        if (own != null) {
+            if (sharedLights == null) {
+                sharedLights = lights.captureAll();
+            }
+            replaceLights(own);
+        } else if (sharedLights != null) {
+            replaceLights(sharedLights);
+            sharedLights = null;
+        }
+    }
+
+    // A selected light stays selected by its place in the list, as undo does.
+    private void replaceLights(List<LightSettings> settings) {
+        int lightIndex = selected instanceof StudioLight light ? lights.getAll().indexOf(light) : -1;
+        lights.replaceAll(settings);
+        if (lightIndex >= 0) {
+            selected = lightIndex < lights.getAll().size() ? lights.getAll().get(lightIndex) : null;
+        }
+        inspector.showSceneItems();
     }
 
     // Main is always saved as the scene's own camera, whichever tab is open.
@@ -1414,7 +1496,8 @@ public class Workspace extends BaseAppState {
         }
         exportDialog.update();
         popupLayer.update(tpf);
-        if (historyCountdown >= 0f) {
+        // Mid-export the lights may be another view's; record once the batch is done.
+        if (historyCountdown >= 0f && !takingPicture) {
             historyCountdown -= tpf;
             if (historyCountdown < 0f) {
                 recordHistory();

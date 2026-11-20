@@ -7,6 +7,7 @@ import com.kitastudio.camera.Effect;
 import com.kitastudio.camera.EffectLayer;
 import com.kitastudio.camera.EffectSetting;
 import com.kitastudio.camera.PostProcessing;
+import com.kitastudio.camera.SavedView;
 import com.kitastudio.camera.StudioCamera;
 import com.kitastudio.camera.ToneControl;
 import com.kitastudio.io.LookData;
@@ -95,6 +96,7 @@ final class InspectorDock {
     private static final ToneControl[] TONES = ToneControl.values();
     private final Scrubber[] tone = new Scrubber[TONES.length];
     private Container tripodChoice;
+    private Container viewLights;
 
     private ScrollingList layerList;
     private Container layerDetail;
@@ -168,6 +170,12 @@ final class InspectorDock {
         if (workspace.selected() != null && (tab == Tab.CAMERA || tab == Tab.EFFECTS)) {
             showTab(Tab.SCENE);
         }
+    }
+
+    /** After the lights were swapped for another camera's: redraws the list without leaving the open tab. */
+    void showSceneItems() {
+        showSceneList();
+        buildProperties();
     }
 
     private void showSceneList() {
@@ -368,12 +376,31 @@ final class InspectorDock {
         tripodChoice = Widgets.optionsTrack(tripod);
         showTripod();
         Widgets.hint(tripod, "When locked, the keys and mouse won't move the camera.");
+
+        Container lightsCard = Widgets.card(page, "Lights for this camera");
+        viewLights = lightsCard.addChild(new Container());
+        showViewLights();
         return page;
     }
 
     private void showTripod() {
         Widgets.options(tripodChoice, new String[] {"Free to move", "Locked"}, workspace.camera.isLocked() ? 1 : 0,
                 index -> workspace.camera.setLocked(index == 1));
+    }
+
+    // Cleared inside its own click: fine, as the options track already rebuilds itself on a click.
+    private void showViewLights() {
+        viewLights.clearChildren();
+        SavedView open = workspace.openCamera();
+        if (open == null) {
+            Widgets.hint(viewLights, "Main uses the shared lights. Open a saved view's tab to give that camera "
+                    + "lights of its own.");
+            return;
+        }
+        Widgets.options(Widgets.optionsTrack(viewLights), new String[] {"Shared", "Own"},
+                open.getLights() == null ? 0 : 1, index -> workspace.setOwnLights(index == 1));
+        Widgets.hint(viewLights, "Own: changing lights here leaves the other cameras alone. Going back to Shared "
+                + "drops them; Undo brings them back.");
     }
 
     void refresh() {
@@ -386,6 +413,7 @@ final class InspectorDock {
             tone[control.ordinal()].show(workspace.post.getTone(control));
         }
         showTripod();
+        showViewLights();
         showEffects();
         notesPage.refresh();
         commentsPage.refresh();

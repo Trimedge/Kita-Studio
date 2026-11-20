@@ -62,7 +62,7 @@ final class CameraTabs {
     private void addTab(SavedView view, String name, boolean open, float tabWidth) {
         boolean removable = open && view != null;
         if (!removable) {
-            Button tab = strip.addChild(Widgets.button(Icon.CAMERA, name,
+            Button tab = strip.addChild(Widgets.button(tabIcon(view), name,
                     open ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
             tab.addClickCommands(source -> workspace.showCamera(view));
             Widgets.shorten(tab, tabWidth);
@@ -70,7 +70,7 @@ final class CameraTabs {
         }
         Container card = strip.addChild(new Container(
                 new SpringGridLayout(Axis.X, Axis.Y, FillMode.First, FillMode.Even), StudioStyle.CHOSEN));
-        Button tab = card.addChild(Widgets.button(Icon.CAMERA, name, StudioStyle.CHOSEN));
+        Button tab = card.addChild(Widgets.button(tabIcon(view), name, StudioStyle.CHOSEN));
         tab.addClickCommands(source -> askName());
         tab.setBackground(null);
         // The card already pads; the parts' insets would push the name off centre.
@@ -81,6 +81,11 @@ final class CameraTabs {
         // Read on click: saving replaces the open view without rebuilding the tabs.
         remove.addClickCommands(source -> workspace.removeOpenCamera());
         Widgets.shorten(tab, tabWidth - remove.getPreferredSize().x);
+    }
+
+    // A lightbulb marks views with their own lights.
+    private static Icon tabIcon(SavedView view) {
+        return view != null && view.getLights() != null ? Icon.LIGHTBULB : Icon.CAMERA;
     }
 
     private void askName() {

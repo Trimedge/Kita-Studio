@@ -70,6 +70,8 @@ public class SceneData {
         public String aspect = "FREE";
         public float aspectWidth;
         public float aspectHeight;
+        /** The view's own lights; null: it uses the scene's shared lights (and in older scenes). */
+        public List<LightItem> lights;
     }
 
     /** A comment on the Comments tab; {@code written} is local time such as "2026-11-19T14:05". */

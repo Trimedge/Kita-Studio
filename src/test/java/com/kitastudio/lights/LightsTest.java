@@ -53,6 +53,22 @@ class LightsTest {
     }
 
     @Test
+    void replacingLightsBuildsTheSameLightsAndShadows() {
+        StudioLight key = lights.add(Equipment.SOFTBOX, -45, 3.5f, 4, 1, true);
+        lights.setKelvin(key, 3200);
+        StudioLight reflector = lights.add(Equipment.REFLECTOR, 50, 1, 1.5f, 0, false);
+        lights.setSurface(reflector, ReflectorSurface.GOLD);
+        lights.setLocked(reflector, true);
+        List<LightSettings> before = lights.captureAll();
+
+        lights.replaceAll(List.of());
+        lights.replaceAll(before);
+
+        assertEquals(before, lights.captureAll());
+        assertEquals(1, shown.size());
+    }
+
+    @Test
     void closerAndBiggerReflectorsBounceMore() {
         lights.add(Equipment.SOFTBOX, -45, 3.5f, 4, 0, false);
         StudioLight reflector = lights.add(Equipment.REFLECTOR, 50, 1, 1.0f, 0, false);

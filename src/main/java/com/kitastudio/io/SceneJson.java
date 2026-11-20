@@ -90,18 +90,7 @@ public final class SceneJson {
 
         json.append("  \"lights\": [");
         for (int i = 0; i < scene.lights.size(); i++) {
-            SceneData.LightItem light = scene.lights.get(i);
-            json.append(i == 0 ? "\n" : ",\n").append("    {")
-                    .append("\"equipment\": ").append(text(light.equipment))
-                    .append(", \"shadows\": ").append(light.shadows)
-                    .append(", \"angle\": ").append(number(light.angle))
-                    .append(", \"height\": ").append(number(light.height))
-                    .append(", \"distance\": ").append(number(light.distance))
-                    .append(", \"stops\": ").append(number(light.stops))
-                    .append(", \"kelvin\": ").append(number(light.kelvin))
-                    .append(", \"size\": ").append(number(light.size))
-                    .append(", \"surface\": ").append(text(light.surface))
-                    .append(", \"locked\": ").append(light.locked).append("}");
+            json.append(i == 0 ? "\n" : ",\n").append("    ").append(lightJson(scene.lights.get(i)));
         }
         json.append(scene.lights.isEmpty() ? "],\n" : "\n  ],\n");
 
@@ -118,7 +107,15 @@ public final class SceneJson {
                     .append(", \"focalLength\": ").append(number(view.focalLength))
                     .append(", \"aspect\": ").append(text(view.aspect))
                     .append(", \"aspectWidth\": ").append(number(view.aspectWidth))
-                    .append(", \"aspectHeight\": ").append(number(view.aspectHeight)).append("}");
+                    .append(", \"aspectHeight\": ").append(number(view.aspectHeight));
+            if (view.lights != null) {
+                json.append(", \"lights\": [");
+                for (int j = 0; j < view.lights.size(); j++) {
+                    json.append(j == 0 ? "" : ", ").append(lightJson(view.lights.get(j)));
+                }
+                json.append("]");
+            }
+            json.append("}");
         }
         json.append(scene.views.isEmpty() ? "],\n" : "\n  ],\n");
 
@@ -142,6 +139,19 @@ public final class SceneJson {
         json.append("}\n");
 
         return json.toString();
+    }
+
+    private static String lightJson(SceneData.LightItem light) {
+        return "{\"equipment\": " + text(light.equipment)
+                + ", \"shadows\": " + light.shadows
+                + ", \"angle\": " + number(light.angle)
+                + ", \"height\": " + number(light.height)
+                + ", \"distance\": " + number(light.distance)
+                + ", \"stops\": " + number(light.stops)
+                + ", \"kelvin\": " + number(light.kelvin)
+                + ", \"size\": " + number(light.size)
+                + ", \"surface\": " + text(light.surface)
+                + ", \"locked\": " + light.locked + "}";
     }
 
     // Scene files can come from anyone: any malformed value is reported as an unreadable file.
@@ -215,18 +225,7 @@ public final class SceneJson {
             scene.objects.add(item);
         }
         for (JsonObject object : objects(root, "lights")) {
-            SceneData.LightItem light = new SceneData.LightItem();
-            light.equipment = text(object, "equipment", "SOFTBOX");
-            light.shadows = flag(object, "shadows", true);
-            light.angle = number(object, "angle", -45);
-            light.height = number(object, "height", 3);
-            light.distance = number(object, "distance", 4);
-            light.stops = number(object, "stops", 0);
-            light.kelvin = number(object, "kelvin", 5500);
-            light.size = number(object, "size", 1);
-            light.surface = text(object, "surface", null);
-            light.locked = flag(object, "locked", false);
-            scene.lights.add(light);
+            scene.lights.add(readLight(object));
         }
         scene.layers.addAll(readLayers(root));
         for (JsonObject object : objects(root, "views")) {
@@ -238,6 +237,13 @@ public final class SceneJson {
             view.aspect = text(object, "aspect", view.aspect);
             view.aspectWidth = number(object, "aspectWidth", 0);
             view.aspectHeight = number(object, "aspectHeight", 0);
+            // Missing: the view uses the shared lights; an empty list is own lights, none of them.
+            if (object.has("lights")) {
+                view.lights = new java.util.ArrayList<>();
+                for (JsonObject light : objects(object, "lights")) {
+                    view.lights.add(readLight(light));
+                }
+            }
             scene.views.add(view);
         }
         JsonObject notes = root.getAsJsonObject("notes");
@@ -259,6 +265,21 @@ public final class SceneJson {
             }
         }
         return scene;
+    }
+
+    private static SceneData.LightItem readLight(JsonObject object) {
+        SceneData.LightItem light = new SceneData.LightItem();
+        light.equipment = text(object, "equipment", "SOFTBOX");
+        light.shadows = flag(object, "shadows", true);
+        light.angle = number(object, "angle", -45);
+        light.height = number(object, "height", 3);
+        light.distance = number(object, "distance", 4);
+        light.stops = number(object, "stops", 0);
+        light.kelvin = number(object, "kelvin", 5500);
+        light.size = number(object, "size", 1);
+        light.surface = text(object, "surface", null);
+        light.locked = flag(object, "locked", false);
+        return light;
     }
 
     static String writeLook(LookData look) {

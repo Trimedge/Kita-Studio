@@ -205,4 +205,35 @@ class SceneJsonTest {
         assertNull(older.title);
         assertTrue(older.comments.isEmpty());
     }
+
+    @Test
+    void keepsAViewsOwnLightsAndReadsOtherViewsAsShared() throws IOException {
+        SceneData scene = new SceneData();
+        SceneData.LightItem spot = new SceneData.LightItem();
+        spot.equipment = "SPOTLIGHT";
+        spot.stops = 1.5f;
+        spot.kelvin = 3200;
+        SceneData.ViewItem own = new SceneData.ViewItem();
+        own.name = "Own";
+        own.lights = new java.util.ArrayList<>(java.util.List.of(spot));
+        SceneData.ViewItem shared = new SceneData.ViewItem();
+        shared.name = "Shared";
+        SceneData.ViewItem none = new SceneData.ViewItem();
+        none.name = "Dark";
+        none.lights = new java.util.ArrayList<>();
+        scene.views.add(own);
+        scene.views.add(shared);
+        scene.views.add(none);
+
+        SceneData back = read(SceneJson.write(scene));
+        assertEquals(1, back.views.get(0).lights.size());
+        SceneData.LightItem light = back.views.get(0).lights.get(0);
+        assertEquals("SPOTLIGHT", light.equipment);
+        assertEquals(1.5f, light.stops);
+        assertEquals(3200f, light.kelvin);
+        assertNull(back.views.get(1).lights);
+        assertTrue(back.views.get(2).lights.isEmpty());
+
+        assertNull(read("{\"views\": [{\"name\": \"Front\"}]}").views.get(0).lights);
+    }
 }

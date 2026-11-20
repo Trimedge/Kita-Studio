@@ -172,6 +172,8 @@ The effect stack, bottom layer first. Each is an effect, a colour filter or a LU
 
 The saved views, in the order they were saved. Each has a `name` and the same camera fields as the camera block: `position`, `rotation`, `focalLength`, and the crop as `aspect`, `aspectWidth` and `aspectHeight` (same rules). A view with a broken crop opens as Free and is reported.
 
+A view with its own lights also has a `lights` array, written like the top-level one; the top-level `lights` are then the shared lights that Main and every other view use. A view without the key uses the shared lights (older scenes have none). An empty array means the view has its own lights, and they are no lights at all.
+
 ### Notes
 
 The Notes and Comments tabs: `title`, `photographer`, `copyright` and `description` (empty when not filled in), and `comments`, oldest first, each with `authorId` (which account wrote it, `local:` and a random ID per installation; empty or missing in comments saved before there were IDs), `author` and `email` (shown only, never used to decide anything; `email` is empty when the writer set none and missing in comments saved before it existed), `written` (local time as `2026-11-19T14:05`, kept as text, so another format is shown as it is) and `text`. A comment with no text is skipped. Missing in older scenes, which open with empty notes.

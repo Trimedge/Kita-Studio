@@ -1,5 +1,6 @@
 package com.kitastudio.camera;
 
+import com.kitastudio.lights.LightSettings;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -18,7 +19,7 @@ public final class SavedViews {
     /** A blank name gets the next free "View N". */
     public SavedView save(String name, StudioCamera camera, AspectRatio aspect) {
         SavedView view = new SavedView(cleanName(name), camera.getPosition(), camera.getRotation(),
-                camera.getFocalLength(), aspect);
+                camera.getFocalLength(), aspect, null);
         views.add(view);
         return view;
     }
@@ -38,7 +39,7 @@ public final class SavedViews {
             return view;
         }
         SavedView updated = new SavedView(view.getName(), camera.getPosition(), camera.getRotation(),
-                camera.getFocalLength(), aspect);
+                camera.getFocalLength(), aspect, view.getLights());
         views.set(index, updated);
         return updated;
     }
@@ -52,9 +53,21 @@ public final class SavedViews {
             return view;
         }
         SavedView renamed = new SavedView(clean, view.getPosition(), view.getRotation(), view.getFocalLength(),
-                view.getAspect());
+                view.getAspect(), view.getLights());
         views.set(index, renamed);
         return renamed;
+    }
+
+    /** Null lights: the view uses the shared lights. Returns {@code view} unchanged if it is no longer saved. */
+    public SavedView setLights(SavedView view, List<LightSettings> lights) {
+        int index = views.indexOf(view);
+        if (index < 0) {
+            return view;
+        }
+        SavedView changed = new SavedView(view.getName(), view.getPosition(), view.getRotation(),
+                view.getFocalLength(), view.getAspect(), lights);
+        views.set(index, changed);
+        return changed;
     }
 
     public SavedView find(String name) {

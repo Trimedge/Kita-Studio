@@ -116,6 +116,41 @@ public class Lights {
         return Collections.unmodifiableList(lights);
     }
 
+    public List<LightSettings> captureAll() {
+        List<LightSettings> all = new ArrayList<>(lights.size());
+        for (StudioLight light : lights) {
+            all.add(new LightSettings(light.getEquipment(), light.castsShadows(), light.getAngle(),
+                    light.getHeight(), light.getDistance(), light.getStops(), light.getKelvin(),
+                    light.getSize(), light.getSurface(), light.isLocked()));
+        }
+        return List.copyOf(all);
+    }
+
+    /** Equipment and shadows stay as they are: both are fixed when a light is made. */
+    public void setAll(StudioLight light, LightSettings settings) {
+        setPlacement(light, settings.angle(), settings.height(), settings.distance());
+        setPower(light, settings.stops());
+        setKelvin(light, settings.kelvin());
+        setSize(light, settings.size());
+        setSurface(light, settings.surface());
+        setLocked(light, settings.locked());
+    }
+
+    public StudioLight add(LightSettings settings) {
+        StudioLight light = add(settings.equipment(), settings.angle(), settings.height(), settings.distance(),
+                settings.stops(), settings.castsShadows());
+        setAll(light, settings);
+        return light;
+    }
+
+    /** Names are made again ("Softbox 1"…), as when a scene is opened. */
+    public void replaceAll(List<LightSettings> settings) {
+        clear();
+        for (LightSettings each : settings) {
+            add(each);
+        }
+    }
+
     public void move(StudioLight light, int steps) {
         int from = lights.indexOf(light);
         int to = Math.max(0, Math.min(lights.size() - 1, from + steps));
