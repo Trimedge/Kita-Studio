@@ -95,6 +95,8 @@ Version 1.0 covers the full core workflow. The four later releases each add one 
 | Desktop | KDE Plasma global menu: the studio's menus (File, Edit, View, Help) shown in Plasma's global menu bar. Linux only; needs a D-Bus library and, under Wayland, either XWayland or native Wayland glue | Future |
 | Sharing | Notes on a scene (title, photographer, copyright, description, also written into exported pictures) and comments signed with a local account: a name, an optional email and a random ID per installation, kept on the computer, with no sign-in | 1.0 (brought forward) |
 | Sharing | Online accounts: sign in so comments are signed with an account others can check, on any computer. See Future: online accounts | Future |
+| Extending | Content packs: a `.kitapack` file adds models, backdrops, 3D sets, lighting setups and looks to the library. Files only, no code. A pack maker window (launcher and studio) builds packs without writing JSON | 1.0 (brought forward) |
+| Extending | Code plugins: Java plugins loaded from a plugins folder through a small public API (for example new light types, effects or library pages). Needs a stable, versioned API kept working across releases, and a clear warning that plugins run with the user's full rights (Java 21 has no sandbox). Only after content packs prove what users want that data cannot do | Future |
 
 ## Technical approach
 

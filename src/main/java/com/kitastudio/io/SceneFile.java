@@ -132,7 +132,7 @@ public final class SceneFile {
         SceneData scene;
         try (ZipFile zip = new ZipFile(file)) {
             checkMimeType(zip, file);
-            unpack(zip, folder);
+            unpack(zip, folder, "scene");
             try (InputStream in = Files.newInputStream(folder.resolve(SCENE))) {
                 scene = SceneJson.read(in);
             }
@@ -327,8 +327,8 @@ public final class SceneFile {
         }
     }
 
-    // Entries are checked so a tampered archive cannot write outside the folder ("../..").
-    private static void unpack(ZipFile zip, Path folder) throws IOException {
+    // Entries are checked so a tampered archive cannot write outside the folder ("../.."). {@code what}: "scene", "pack".
+    static void unpack(ZipFile zip, Path folder, String what) throws IOException {
         Enumeration<? extends ZipEntry> entries = zip.entries();
         long unpacked = 0;
         int count = 0;
@@ -336,11 +336,11 @@ public final class SceneFile {
         while (entries.hasMoreElements()) {
             ZipEntry entry = entries.nextElement();
             if (++count > MAX_ENTRIES) {
-                throw new IOException("The scene holds too many files");
+                throw new IOException("The " + what + " holds too many files");
             }
             Path destination = folder.resolve(entry.getName()).normalize();
             if (!destination.startsWith(folder)) {
-                throw new IOException("The scene contains a file with an unsafe name: " + entry.getName());
+                throw new IOException("The " + what + " contains a file with an unsafe name: " + entry.getName());
             }
             if (entry.isDirectory()) {
                 Files.createDirectories(destination);
@@ -353,7 +353,7 @@ public final class SceneFile {
                 while ((read = in.read(buffer)) > 0) {
                     unpacked += read;
                     if (unpacked > MAX_UNPACKED_BYTES) {
-                        throw new IOException("The scene unpacks to more than 2 GB");
+                        throw new IOException("The " + what + " unpacks to more than 2 GB");
                     }
                     out.write(buffer, 0, read);
                 }
@@ -361,7 +361,7 @@ public final class SceneFile {
         }
     }
 
-    private static void deleteFolder(Path folder) {
+    static void deleteFolder(Path folder) {
         try (Stream<Path> paths = Files.walk(folder)) {
             paths.sorted(Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
         } catch (IOException e) {

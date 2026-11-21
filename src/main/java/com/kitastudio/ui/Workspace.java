@@ -23,6 +23,7 @@ import com.kitastudio.io.ExportOptions;
 import com.kitastudio.io.PhotoExporter;
 import com.kitastudio.io.PictureDetails;
 import com.kitastudio.io.PictureFormat;
+import com.kitastudio.io.LookData;
 import com.kitastudio.io.SceneData;
 import com.kitastudio.io.SceneJson;
 import com.kitastudio.io.SceneFile;
@@ -981,6 +982,11 @@ public class Workspace extends BaseAppState {
     /** Help menu. */
     void showGettingStarted() {
         gettingStarted.open();
+    }
+
+    /** A look from outside the Effects tab, such as a pack's. */
+    void useLook(LookData look) {
+        inspector.useLook(look);
     }
 
     private void restore(String state, String done) {

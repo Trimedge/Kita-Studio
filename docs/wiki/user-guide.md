@@ -4,7 +4,7 @@ How to use Kita Studio, from the launch window to an exported picture. The units
 
 ## Launch window
 
-The launch window opens before the studio, laid out like the home screens of Illustrator and Inkscape. A sidebar on the left holds the main actions (new scene, open) and switches between three pages:
+The launch window opens before the studio, laid out like the home screens of Illustrator and Inkscape. A sidebar on the left holds the main actions (new scene, open, **Make a pack…**, which opens the [pack maker](#pack-maker)) and switches between three pages:
 
 - **Home**: picture shapes to start a new scene from, in a grid of tiles (Free, Square, Portrait, Classic, Four Thirds, Story, Widescreen, Cinema, and Custom), and your recent scenes with their thumbnails.
 - **Settings**: your **Account** (a name and an optional email, kept on this computer only, with no sign-in; comments you write in the studio are signed with it, and an address that does not look like an email gets a warning but is kept), window size, full screen, vertical sync, quality, shadows (on or off), autosave (on or off, and every 1, 2, 5 or 10 minutes; the same choices as the studio's Autosave button and Settings page), and **Debug mode** with an **Open log folder** button (see [When something goes wrong](#when-something-goes-wrong)). They are remembered once you open the studio.
@@ -120,7 +120,21 @@ When a dock's page is taller than the space for it (more so in a small window), 
 - **Backdrops**: premade studio paper and places, imported pictures, and a "Stage" card with "No backdrop" and the floor switch.
 - **3D sets**: studio sweeps (white, grey, black or a custom colour), ready-made sets (room corner, tabletop) and imported environments, plus sliders to place the set.
 - **Lighting**: light equipment to add, and classic lighting setups that replace the lights in the scene.
+- **Packs**: content packs you have added. **Add pack…** takes a `.kitapack` (or `.zip`) file; each pack gets a card listing what it holds, and a click uses that item: a model is added to the scene, a backdrop or 3D set is shown, a lighting setup replaces the lights (only the open camera's, if it has its own), and a look replaces the effect layers and tone sliders. Adding a pack with the same name again updates it. **Remove pack…** asks first, and is refused while anything from the pack is in the open scene or in Your pictures. Packs hold files only, never programs, so a pack cannot harm your computer. **Make a pack…** opens the [pack maker](#pack-maker); to write `pack.json` by hand, see [Scene files](scene-files.md#content-packs).
 - **Settings**: preview quality (shadow detail and edge smoothing; exports always use High), shadows on or off for the preview (off is fastest on laptops; exports always have shadows; remembered for next time), window size, full screen, vertical sync (applied with "Apply window settings"), what right-drag does in the view (**Look around**, or **Orbit selected**, remembered for next time), names under the sidebar icons (**Icons only** or **With names**, remembered for next time), how often autosave saves (1, 2, 5 or 10 minutes; 5 to start with), and the frame rate counter (shown at the right end of the status bar, updated twice a second; off each time the studio opens).
+
+### Pack maker
+
+The pack maker is a window for making a content pack without writing any JSON. Open it from **Make a pack…** in the launcher's sidebar or on the studio's Packs page; only one is open at a time.
+
+- **Start from**: a new, empty pack, or one of the packs you have added, to change it.
+- **About the pack**: the name (needed), author and description.
+- **Models**, **Backdrops** and **3D sets**: add files from anywhere on your computer (several at once); each gets a name you can change. Textures and other files a model needs come along.
+- **Lighting setups**: **Add the lights in the studio now** copies the lights the studio shows (the open camera's) as a new setup and asks for its name. Only when opened from the studio; the launcher has no scene.
+- **Looks**: pick any look you saved on the Effects tab; its LUTs come along.
+- **Save pack file…** writes a `.kitapack` to share. **Add to my packs** adds it straight to the Packs page (the studio's list updates when it was opened from there; otherwise the next time the studio opens). Adding a pack you changed updates it; a renamed pack is added as a new one beside the old.
+
+Writing copies every file, so big packs take a moment; the window says when it is done. Closing it with unsaved changes asks first.
 
 ### What each kind of object is
 

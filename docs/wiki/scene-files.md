@@ -191,6 +191,34 @@ The Notes and Comments tabs: `title`, `photographer`, `copyright` and `descripti
 - LUTs are copied into `looks/luts/`, named by the start of their SHA-256 hash and their file name, so the look keeps working after the original file is moved, and a LUT shared by several looks is stored once. A copy no look uses any more is deleted when a look is saved or deleted.
 - A look's `lut` paths are relative (`luts/…`) and must stay inside `looks/luts/`; anything else is treated as missing and reported when the look is used. An unreadable look file is skipped, so it cannot hide the others.
 
+## Content packs
+
+`PackLibrary` keeps installed packs in a `packs` folder in the same per-user data folder, one folder per pack, named after the pack like a look file. A pack holds files only: no code is ever loaded from one. `PackWriter` writes packs for the pack maker: each model or set goes into its own folder under `models/` or `sets/` with the files `SceneAssets` finds it needs, pictures into `backdrops/`, looks into `looks/` and their LUTs (each stored once) into `luts/`, with " 2", " 3"… added to clashing names. It writes beside the target first and refuses a pack without a name, with a missing file or with a look whose LUT is missing.
+
+- A pack file (`.kitapack`, a zip; `.zip` works too) has `pack.json` at its root, or inside one folder at its root, as zipping a folder gives. It is unpacked into a `.adding-…` folder with the same checks as a scene (no entry outside the folder, 2 GB and file-count limits), read, and only then moved into place, replacing a pack with the same name. A broken pack leaves nothing behind.
+- `pack.json`:
+
+  ```json
+  {
+    "format": 1,
+    "name": "Moody portraits",
+    "author": "Siti",
+    "description": "Dark sets and low-key light",
+    "models": [{"name": "Chair", "file": "models/chair.glb"}],
+    "backdrops": [{"name": "Brick wall", "file": "backdrops/brick.jpg"}],
+    "sets": [{"name": "Loft", "file": "sets/loft.glb"}],
+    "lightingSetups": [{"name": "Low key", "description": "One hard light from the side",
+                        "lights": [{"equipment": "SPOTLIGHT", "angle": -90, "height": 2, "distance": 3, "stops": 0}]}],
+    "looks": [{"file": "looks/teal.kitalook"}]
+  }
+  ```
+
+- Only `name` matters for every pack; every list may be left out. Paths are relative to the pack and use `/`. A missing item `name` becomes the file name.
+- Models and sets must be `.gltf`, `.glb` or `.obj` (textures beside them load too), backdrops `.jpg`, `.jpeg` or `.png`, looks `.kitalook` files as the studio saves them, with `lut` paths relative to the pack. Light objects are written like a scene's lights, with the same defaults.
+- A file that is missing, of the wrong type or outside the pack (`../`, absolute paths) is left out and logged, so a pack can never point at the user's own files. A LUT outside the pack is treated as missing and reported when the look is used.
+- `format` above 1 is refused as made for a newer Kita Studio. A pack folder that cannot be read is named on the Packs page and logged; the others still load.
+- Scenes using a pack's model, backdrop, set or LUT save copies in the `.kitas` like any import, so they open without the pack.
+
 ## Settings and recent scenes
 
 `SettingsStore` saves the settings between runs: window size, full screen, vertical sync and quality. The launch window and the studio's Settings page both use it, so they always agree. The studio also keeps its own choices there: orbiting, and autosave's switch and interval (`KitaAutosave`, `KitaAutosaveMinutes`).

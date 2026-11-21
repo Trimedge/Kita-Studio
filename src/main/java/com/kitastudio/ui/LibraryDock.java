@@ -8,6 +8,10 @@ import com.jme3.texture.plugins.AWTLoader;
 import com.kitastudio.camera.Quality;
 import com.kitastudio.io.ImageImporter;
 import com.kitastudio.io.SettingsStore;
+import com.kitastudio.io.LookData;
+import com.kitastudio.io.PackData;
+import com.kitastudio.io.PackLibrary;
+import com.kitastudio.io.SceneData;
 import com.kitastudio.lights.Equipment;
 import com.kitastudio.lights.LightingSetup;
 import com.kitastudio.lights.StudioLight;
@@ -24,15 +28,18 @@ import com.simsilica.lemur.Container;
 import com.simsilica.lemur.FillMode;
 import com.simsilica.lemur.HAlignment;
 import com.simsilica.lemur.Label;
+import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.component.IconComponent;
 import com.simsilica.lemur.component.SpringGridLayout;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import javax.swing.SwingUtilities;
 
-/** The left dock: Objects, Backdrops, 3D sets, Lighting and Settings pages, opened from the icon rail. */
+/** The left dock: Objects, Backdrops, 3D sets, Lighting, Packs and Settings pages, opened from the icon rail. */
 final class LibraryDock {
 
     private enum Page {
@@ -40,6 +47,7 @@ final class LibraryDock {
         BACKDROPS("Backdrops", Icon.IMAGE),
         SETS("3D sets", Icon.ARMCHAIR),
         LIGHTING("Lighting", Icon.LIGHTBULB),
+        PACKS("Packs", Icon.PACKAGE_PLUS),
         SETTINGS("Settings", Icon.SETTINGS);
 
         final String title;
@@ -74,6 +82,12 @@ final class LibraryDock {
     private Container sizeChoice;
     private Container setsPage;
     private final List<Scrubber> setScrubbers = new java.util.ArrayList<>();
+    private final PackLibrary packLibrary = PackLibrary.forUser();
+    private List<PackData> packs = List.of();
+    private final List<String> unreadablePacks = new ArrayList<>();
+    private Container packsPage;
+    // One pack at a time: they unpack on their own thread.
+    private boolean addingPack;
 
     LibraryDock(Workspace workspace) {
         this.workspace = workspace;
@@ -90,6 +104,7 @@ final class LibraryDock {
         pages.put(Page.BACKDROPS, buildBackdrops());
         pages.put(Page.SETS, buildSets());
         pages.put(Page.LIGHTING, buildLighting());
+        pages.put(Page.PACKS, buildPacks());
         pages.put(Page.SETTINGS, buildSettings());
         showPage(Page.OBJECTS);
     }
@@ -447,6 +462,211 @@ final class LibraryDock {
             });
         }
         return lighting;
+    }
+
+    private Container buildPacks() {
+        packsPage = new Container();
+        readPacks();
+        showPacks();
+        return packsPage;
+    }
+
+    private void readPacks() {
+        unreadablePacks.clear();
+        packs = packLibrary.list(unreadablePacks);
+    }
+
+    private void showPacks() {
+        packsPage.clearChildren();
+        Container add = Widgets.card(packsPage, "Content packs");
+        Button addPack = add.addChild(Widgets.button(Icon.PACKAGE_PLUS, addingPack ? "Adding\u2026" : "Add pack\u2026",
+                StudioStyle.BUTTON));
+        addPack.addClickCommands(source -> {
+            if (!addingPack) {
+                workspace.files.openPack(this::addPack);
+            }
+        });
+        Button makePack = add.addChild(Widgets.button(Icon.WAND, "Make a pack\u2026", StudioStyle.CHOICE));
+        makePack.addClickCommands(source -> openPackMaker());
+        Widgets.hint(add, "Packs add models, backdrops, 3D sets, lighting setups and looks. They hold files only, "
+                + "never programs.");
+        if (!unreadablePacks.isEmpty()) {
+            Widgets.hint(add, "Could not read: " + String.join(", ", unreadablePacks) + ". The log says why.");
+        }
+        for (PackData pack : packs) {
+            showPack(pack);
+        }
+    }
+
+    // The pack maker is a Swing window: it asks for the lights through enqueue, and is opened on Swing's thread.
+    private void openPackMaker() {
+        PackMaker.LightSource lights = reply -> workspace.getApplication().enqueue(() -> {
+            List<SceneData.LightItem> items = SceneSession.lightItems(workspace.lights.captureAll());
+            SwingUtilities.invokeLater(() -> reply.accept(items));
+        });
+        Runnable added = () -> workspace.getApplication().enqueue(() -> {
+            readPacks();
+            showPacks();
+        });
+        SwingUtilities.invokeLater(() -> PackMaker.open(lights, added));
+        workspace.status("The pack maker opens in its own window.");
+    }
+
+    private void showPack(PackData pack) {
+        Container card = Widgets.card(packsPage, pack.name);
+        if (pack.author != null) {
+            Widgets.hint(card, "By " + pack.author);
+        }
+        if (pack.description != null) {
+            Widgets.hint(card, pack.description);
+        }
+        if (pack.isEmpty()) {
+            Widgets.hint(card, "Nothing in this pack could be used.");
+        }
+        for (PackData.Item model : pack.models) {
+            packButton(card, Icon.BOX, model.name, () -> addPackModel(model));
+        }
+        for (PackData.Item backdrop : pack.backdrops) {
+            packButton(card, Icon.IMAGE, backdrop.name, () -> showPackBackdrop(backdrop));
+        }
+        for (PackData.Item set : pack.sets) {
+            packButton(card, Icon.ARMCHAIR, set.name, () -> importSet(new File(set.file)));
+        }
+        for (PackData.Setup setup : pack.setups) {
+            packButton(card, Icon.WAND, setup.name, () -> applyPackSetup(setup));
+        }
+        for (LookData look : pack.looks) {
+            packButton(card, Icon.SPARKLES, look.name, () -> workspace.useLook(look));
+        }
+        Button remove = card.addChild(Widgets.button(Icon.TRASH, "Remove pack\u2026", StudioStyle.CHOICE));
+        remove.addClickCommands(source -> askRemovePack(pack));
+    }
+
+    private static void packButton(Container card, Icon icon, String name, Runnable onClick) {
+        Button button = card.addChild(Widgets.button(icon, name, StudioStyle.CHOICE));
+        Widgets.shorten(button, Widgets.CARD_TEXT_WIDTH);
+        button.addClickCommands(source -> onClick.run());
+    }
+
+    // Engine thread; the unpacking runs on its own thread so a big pack does not freeze the studio.
+    private void addPack(File file) {
+        addingPack = true;
+        showPacks();
+        workspace.status("Adding the pack " + file.getName() + "\u2026");
+        Thread worker = new Thread(() -> {
+            PackData added = null;
+            IOException failure = null;
+            try {
+                added = packLibrary.install(file);
+            } catch (IOException e) {
+                failure = e;
+            }
+            PackData pack = added;
+            IOException error = failure;
+            workspace.getApplication().enqueue(() -> packAdded(file, pack, error));
+        }, "PackInstall");
+        worker.start();
+    }
+
+    private void packAdded(File file, PackData pack, IOException error) {
+        addingPack = false;
+        readPacks();
+        showPacks();
+        if (error != null) {
+            workspace.showError("Could not add the pack", "Could not add " + file.getName() + ": "
+                    + error.getMessage(), error);
+            return;
+        }
+        workspace.status("Added the pack \u201C" + pack.name + "\u201D"
+                + (pack.isEmpty() ? ", but nothing in it could be used" : ""));
+    }
+
+    private void addPackModel(PackData.Item model) {
+        try {
+            propAdded(workspace.props.importFile(new File(model.file)));
+        } catch (IOException e) {
+            workspace.showError("Could not add the model", e.getMessage(), e);
+        }
+    }
+
+    // Shown again rather than added twice to Your pictures.
+    private void showPackBackdrop(PackData.Item backdrop) {
+        File file = new File(backdrop.file);
+        for (BackdropImage image : workspace.backdrop.getImported()) {
+            if (image.getFile().equals(file)) {
+                workspace.backdrop.show(image);
+                showBackdrops();
+                workspace.status("Backdrop: " + backdrop.name);
+                return;
+            }
+        }
+        importBackdrop(file);
+    }
+
+    private void applyPackSetup(PackData.Setup setup) {
+        List<String> problems = new ArrayList<>();
+        workspace.lights.replaceAll(SceneSession.lightSettings(setup.lights, problems));
+        workspace.sceneChanged();
+        workspace.select(workspace.lights.getAll().isEmpty() ? null : workspace.lights.getAll().get(0));
+        workspace.status(setup.name + " lighting" + (setup.description == null ? "" : ": " + setup.description)
+                + (problems.isEmpty() ? "" : "; left out: " + String.join(", ", problems)));
+    }
+
+    private void askRemovePack(PackData pack) {
+        if (packInUse(pack)) {
+            workspace.status("\u201C" + pack.name + "\u201D is in use: take its models, pictures, set and LUTs "
+                    + "out of this scene first");
+            return;
+        }
+        float width = 420f;
+        Container[] dialog = new Container[1];
+        dialog[0] = Widgets.showDialog("Remove \u201C" + pack.name + "\u201D?", width, box -> {
+            Label question = box.addChild(new Label("Its models, backdrops, sets, lighting setups and looks leave "
+                    + "the library. Scenes you saved keep their own copies.", StudioStyle.HINT));
+            question.setMaxWidth(width - 2 * Widgets.DIALOG_PADDING);
+            Button cancel = Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE);
+            cancel.addClickCommands(source -> GuiGlobals.getInstance().getPopupState().closePopup(dialog[0]));
+            Button remove = Widgets.button(Icon.TRASH, "Remove", StudioStyle.PRIMARY);
+            remove.addClickCommands(source -> {
+                GuiGlobals.getInstance().getPopupState().closePopup(dialog[0]);
+                removePack(pack);
+            });
+            Widgets.buttonRow(box, width, cancel, remove);
+        });
+    }
+
+    // Saving copies every file the scene uses, so none may vanish while it is open.
+    private boolean packInUse(PackData pack) {
+        SceneData scene = SceneSession.capture(workspace);
+        List<String> files = new ArrayList<>();
+        for (SceneData.Item item : scene.objects) {
+            files.add(item.file);
+        }
+        for (SceneData.LayerItem layer : scene.layers) {
+            files.add(layer.lut);
+        }
+        files.add(scene.setFile);
+        for (BackdropImage image : workspace.backdrop.getImported()) {
+            files.add(image.getFile().getPath());
+        }
+        for (String file : files) {
+            if (file != null && !file.isEmpty() && PackLibrary.contains(pack, new File(file))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void removePack(PackData pack) {
+        try {
+            packLibrary.remove(pack);
+            workspace.status("Removed the pack \u201C" + pack.name + "\u201D");
+        } catch (IOException e) {
+            workspace.showError("Could not remove the pack", "Could not remove " + pack.name + ": "
+                    + e.getMessage(), e);
+        }
+        readPacks();
+        showPacks();
     }
 
     private Container buildSettings() {

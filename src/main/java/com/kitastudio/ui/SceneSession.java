@@ -367,7 +367,7 @@ final class SceneSession {
         workspace.lights.replaceAll(lightSettings(items, problems));
     }
 
-    private static List<SceneData.LightItem> lightItems(List<LightSettings> lights) {
+    static List<SceneData.LightItem> lightItems(List<LightSettings> lights) {
         List<SceneData.LightItem> items = new ArrayList<>(lights.size());
         for (LightSettings light : lights) {
             SceneData.LightItem item = new SceneData.LightItem();
@@ -387,7 +387,7 @@ final class SceneSession {
     }
 
     // Unknown equipment is left out. Older scenes and lights have no surface; a reflector then stays White.
-    private static List<LightSettings> lightSettings(List<SceneData.LightItem> items, List<String> problems) {
+    static List<LightSettings> lightSettings(List<SceneData.LightItem> items, List<String> problems) {
         List<LightSettings> lights = new ArrayList<>(items.size());
         for (SceneData.LightItem item : items) {
             Equipment equipment = enumValue(Equipment.class, item.equipment, problems);

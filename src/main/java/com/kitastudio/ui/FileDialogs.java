@@ -2,6 +2,7 @@ package com.kitastudio.ui;
 
 import com.jme3.app.Application;
 import com.kitastudio.io.PictureFormat;
+import com.kitastudio.io.PackLibrary;
 import java.awt.Dimension;
 import com.kitastudio.io.SceneFile;
 import java.io.File;
@@ -35,6 +36,11 @@ class FileDialogs {
 
     void openLut(Consumer<File> onChosen) {
         open("Import a LUT", "3D LUTs (.cube)", onChosen, "cube");
+    }
+
+    void openPack(Consumer<File> onChosen) {
+        open("Add a content pack", "Kita Studio packs (.kitapack, .zip)", onChosen,
+                PackLibrary.EXTENSION.substring(1), "zip");
     }
 
     void openScene(Consumer<File> onChosen) {

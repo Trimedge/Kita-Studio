@@ -15,6 +15,8 @@ import java.util.Locale;
 public final class SceneJson {
 
     private static final int VERSION = 1;
+    // Version of pack.json; packs with a higher number are refused, not half read.
+    private static final int PACK_FORMAT = 1;
 
     private SceneJson() {
     }
@@ -317,6 +319,98 @@ public final class SceneJson {
         } catch (RuntimeException e) {
             throw new IOException(fallbackName + " is not a readable look", e);
         }
+    }
+
+    /** File paths stay as written (relative to the pack); {@code PackLibrary} checks and resolves them. */
+    static PackData readPack(InputStream in, String fallbackName) throws IOException {
+        try {
+            JsonObject root = Json.create().parse(in);
+            int format = Math.round(number(root, "format", PACK_FORMAT));
+            if (format > PACK_FORMAT) {
+                throw new IOException(fallbackName + " was made for a newer Kita Studio");
+            }
+            PackData pack = new PackData();
+            pack.name = text(root, "name", fallbackName);
+            pack.author = text(root, "author", null);
+            pack.description = text(root, "description", null);
+            readPackItems(root, "models", "Model", pack.models);
+            readPackItems(root, "backdrops", "Backdrop", pack.backdrops);
+            readPackItems(root, "sets", "3D set", pack.sets);
+            for (JsonObject object : objects(root, "lightingSetups")) {
+                PackData.Setup setup = new PackData.Setup();
+                setup.name = text(object, "name", "Lighting setup");
+                setup.description = text(object, "description", null);
+                for (JsonObject light : objects(object, "lights")) {
+                    setup.lights.add(readLight(light));
+                }
+                pack.setups.add(setup);
+            }
+            for (JsonObject object : objects(root, "looks")) {
+                String file = text(object, "file", null);
+                if (file != null) {
+                    pack.lookFiles.add(file);
+                }
+            }
+            return pack;
+        } catch (RuntimeException e) {
+            throw new IOException(fallbackName + ": pack.json is not readable", e);
+        }
+    }
+
+    // Entries without a file are left out; a missing name becomes the file's name.
+    private static void readPackItems(JsonObject root, String key, String fallbackName,
+                                      java.util.List<PackData.Item> items) {
+        for (JsonObject object : objects(root, key)) {
+            PackData.Item item = new PackData.Item();
+            item.file = text(object, "file", null);
+            if (item.file == null) {
+                continue;
+            }
+            String fileName = item.file.substring(item.file.lastIndexOf('/') + 1);
+            item.name = text(object, "name", fileName.isEmpty() ? fallbackName : fileName);
+            items.add(item);
+        }
+    }
+
+    /** {@code pack}'s files and look files must already be paths inside the pack. */
+    static String writePack(PackData pack) {
+        StringBuilder json = new StringBuilder("{\n");
+        json.append("  \"format\": ").append(PACK_FORMAT).append(",\n");
+        json.append("  \"name\": ").append(text(pack.name)).append(",\n");
+        json.append("  \"author\": ").append(text(pack.author)).append(",\n");
+        json.append("  \"description\": ").append(text(pack.description)).append(",\n");
+        appendPackItems(json, "models", pack.models);
+        appendPackItems(json, "backdrops", pack.backdrops);
+        appendPackItems(json, "sets", pack.sets);
+        json.append("  \"lightingSetups\": [");
+        for (int i = 0; i < pack.setups.size(); i++) {
+            PackData.Setup setup = pack.setups.get(i);
+            json.append(i == 0 ? "\n" : ",\n").append("    {\"name\": ").append(text(setup.name))
+                    .append(", \"description\": ").append(text(setup.description)).append(", \"lights\": [");
+            for (int j = 0; j < setup.lights.size(); j++) {
+                json.append(j == 0 ? "" : ", ").append(lightJson(setup.lights.get(j)));
+            }
+            json.append("]}");
+        }
+        json.append(pack.setups.isEmpty() ? "],\n" : "\n  ],\n");
+        json.append("  \"looks\": [");
+        for (int i = 0; i < pack.lookFiles.size(); i++) {
+            json.append(i == 0 ? "\n" : ",\n").append("    {\"file\": ").append(text(pack.lookFiles.get(i)))
+                    .append("}");
+        }
+        json.append(pack.lookFiles.isEmpty() ? "]\n" : "\n  ]\n");
+        json.append("}\n");
+        return json.toString();
+    }
+
+    private static void appendPackItems(StringBuilder json, String key, java.util.List<PackData.Item> items) {
+        json.append("  \"").append(key).append("\": [");
+        for (int i = 0; i < items.size(); i++) {
+            PackData.Item item = items.get(i);
+            json.append(i == 0 ? "\n" : ",\n").append("    {\"name\": ").append(text(item.name))
+                    .append(", \"file\": ").append(text(item.file)).append("}");
+        }
+        json.append(items.isEmpty() ? "],\n" : "\n  ],\n");
     }
 
     // Without a line break after the closing bracket.

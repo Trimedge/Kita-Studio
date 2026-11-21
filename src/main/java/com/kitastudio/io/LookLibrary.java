@@ -122,15 +122,20 @@ public final class LookLibrary {
     }
 
     static String fileName(String name) {
+        return safeStem(name, "_look") + EXTENSION;
+    }
+
+    /** A lower-case name usable as a file name on every system; {@code suffix} rescues blank and reserved names. */
+    static String safeStem(String name, String suffix) {
         String stem = name.strip().replaceAll("[^\\p{L}\\p{N} _-]", "_");
         if (stem.length() > MAX_NAME) {
             stem = stem.substring(0, MAX_NAME);
         }
         stem = stem.strip();
         if (stem.isEmpty() || WINDOWS_RESERVED.contains(stem.toLowerCase(Locale.ROOT))) {
-            stem = stem + "_look";
+            stem = stem + suffix;
         }
-        return stem.toLowerCase(Locale.ROOT) + EXTENSION;
+        return stem.toLowerCase(Locale.ROOT);
     }
 
     private LookData read(Path file) throws IOException {

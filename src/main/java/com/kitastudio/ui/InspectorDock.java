@@ -560,7 +560,7 @@ final class InspectorDock {
         }
     }
 
-    private void useLook(LookData look) {
+    void useLook(LookData look) {
         List<String> problems = SceneSession.applyLook(workspace, look);
         chosenLayer = null;
         pickingEffect = false;

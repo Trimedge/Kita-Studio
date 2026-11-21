@@ -155,6 +155,11 @@ public final class LaunchWindow {
         PillButton open = fullWidth(new PillButton("Open\u2026", PillButton.Look.SOFT));
         open.addActionListener(event -> browseForScene());
         sidebar.add(open);
+        sidebar.add(Box.createVerticalStrut(8));
+        PillButton makePack = fullWidth(new PillButton("Make a pack\u2026", PillButton.Look.SOFT));
+        // Packs added here are read when the studio opens.
+        makePack.addActionListener(event -> PackMaker.open(null, () -> { }));
+        sidebar.add(makePack);
         sidebar.add(Box.createVerticalStrut(24));
 
         PillButton home = fullWidth(new PillButton("Home", PillButton.Look.CHOSEN));
@@ -466,7 +471,7 @@ public final class LaunchWindow {
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
 
     // Tells onChange the whole text after every edit, and once at the start.
-    private static JTextField textField(String start, Consumer<String> onChange) {
+    static JTextField textField(String start, Consumer<String> onChange) {
         JTextField field = new JTextField(start);
         field.setFont(LaunchStyle.regular(13f));
         field.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -575,7 +580,7 @@ public final class LaunchWindow {
         return group;
     }
 
-    private static JComponent scrolling(JComponent page) {
+    static JComponent scrolling(JComponent page) {
         page.setBorder(BorderFactory.createEmptyBorder(32, 32, 32, 32));
         JScrollPane scroll = new JScrollPane(page, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
@@ -587,7 +592,7 @@ public final class LaunchWindow {
         return scroll;
     }
 
-    private static JPanel verticalPanel(Color cardColour) {
+    static JPanel verticalPanel(Color cardColour) {
         JPanel panel = cardColour == null ? new JPanel() : new RoundedPanel(null, cardColour);
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.setOpaque(false);
@@ -595,7 +600,7 @@ public final class LaunchWindow {
         return panel;
     }
 
-    private static <T extends JComponent> T fixedHeight(T component) {
+    static <T extends JComponent> T fixedHeight(T component) {
         component.setMaximumSize(new Dimension(Integer.MAX_VALUE, component.getPreferredSize().height));
         return component;
     }
@@ -606,7 +611,7 @@ public final class LaunchWindow {
         return button;
     }
 
-    private static JLabel label(String text, Font font, Color colour) {
+    static JLabel label(String text, Font font, Color colour) {
         JLabel label = new JLabel(text);
         label.setFont(font);
         label.setForeground(colour);
