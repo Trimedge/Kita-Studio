@@ -84,8 +84,8 @@ Version 1.0 covers the full core workflow. The four later releases each add one 
 | Photo match | Object casts its shadow onto the photo | 1.1 |
 | Photo match | Light color taken from the photo's overall tint | 1.1 |
 | Photo match | 360° environment images that light the scene | 1.1 |
-| Shoot planner | Top-down lighting diagram with distances, heights and angles | 1.2 |
-| Shoot planner | Export the diagram and an equipment list as an image | 1.2 |
+| Shoot planner | Top-down lighting diagram with distances, heights and angles | 1.2 (brought forward) |
+| Shoot planner | Export the diagram and an equipment list as an image | 1.2 (brought forward) |
 | Lessons | Guided lessons that change one light at a time and explain the result | 1.3 |
 | Product presets | Ready-made scenes for sellers: white studio, tabletop, dark and moody | 1.4 |
 | Posing | Pose a model that has a skeleton by choosing one of its ready-made poses (the moments in its built-in animations, held still); the chosen pose is saved in the scene. Controls say "Pose", not animation terms | Future |
@@ -159,7 +159,7 @@ Week 2, 23 to 29 November: the 1.0 slice
 
 Cut from the assignment, kept for later: on-screen move handles (use the keyboard, sliders and dragging in the view instead), aperture blur, and everything from 1.1 on.
 
-Brought forward into the assignment on request: saving scenes as `.kitas` packages (scene.json, a thumbnail and copies of imported files), dragging objects and lights in the 3D view, the Swing launcher, installers for every system, more crop shapes with a custom shape, saved views, own lights per camera tab, and undo, redo and keyboard shortcuts. Added beyond the feature list: 3D text props, picture cutouts, and 3D sets (studio sweeps from 1.0, built-in sets and imported environments), and scene notes and comments with a local account.
+Brought forward into the assignment on request: saving scenes as `.kitas` packages (scene.json, a thumbnail and copies of imported files), dragging objects and lights in the 3D view, the Swing launcher, installers for every system, more crop shapes with a custom shape, saved views, own lights per camera tab, content packs, undo, redo and keyboard shortcuts, and the 1.2 shoot planner (the top-down lighting diagram and its export with an equipment list). Added beyond the feature list: 3D text props, picture cutouts, and 3D sets (studio sweeps from 1.0, built-in sets and imported environments), and scene notes and comments with a local account.
 
 ## Future: online accounts
 

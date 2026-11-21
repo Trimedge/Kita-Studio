@@ -45,6 +45,7 @@ From left to right:
   - the **crop shape button**, labelled with the current shape (such as "16:9"). It opens a menu of all shapes; a check marks the current one. The last item, "Custom…", opens a window where you type a width and a height. Commas work as decimal points ("2,39"). Each side must be from 0.1 to 100, and the long side at most 10 times the short side; otherwise a message under the boxes explains what to fix.
   - **Guides**: a menu of composition guides drawn over the crop: rule of thirds, golden ratio, diagonals, golden triangles, centre cross and golden spiral (see [Photography units](photography-units.md#composition-guides)). The button shows the guide's name while one is on. For the spiral and triangles, **Turn to the next corner** points them elsewhere.
   - **Lights**: shows or hides the small shapes that mark where lights stand.
+  - **Plan**: opens the studio plan over the 3D view (purple while open); see [Studio plan](#studio-plan).
 - **Export** (opens the export window, see [Export](#export)), and the **menu** (☰) at the far right: Getting started, controls and tips, keyboard shortcuts, bug report, credits and About.
 
 ## Controls and keys
@@ -178,6 +179,19 @@ A saved view can also have its own lights. Open its tab and, on the Camera tab u
 Add softboxes, spotlights, bare bulbs, the sun and reflectors from the Lighting page, or pick a classic setup (three-point, Rembrandt, butterfly, split, loop). Each light shows as a small glowing shape in its own colour: a flat panel for a softbox, a short barrel for a spotlight, a ball for a bulb, a bigger ball for the sun and a disc for a reflector. The shapes cast no shadow and never appear in exported pictures.
 
 A reflector has no Power or Colour. Pick its surface (White, Silver or Gold) in Properties and move it like a light: it bounces the lights that reach it back at the subject as soft fill, brighter when it is bigger or closer, and its disc tilts towards the brightest light. See [Photography units](photography-units.md#reflectors).
+
+### Studio plan
+
+**Plan** in the top bar opens a lighting diagram in the top-right corner of the 3D view: the studio seen from above, as photographers draw it, with the starting camera's side at the bottom. It shows:
+
+- every light as its equipment symbol (a softbox panel, a spotlight with its beam, a bulb, the sun with an arrow, a reflector in its surface colour) facing the subject, with a dashed line to the subject and a label: how far away it stands along the floor, how high it is and its angle around the subject (0° beside the camera, negative on the camera's left), the same numbers as its sliders. The sun's distance only sets its direction, so it shows its angle and how many degrees up it stands instead;
+- every object as its outline from above, turned as it is in the scene;
+- the camera with its lens, aperture, distance and height, and two dashed lines for what the picture takes in side to side (with the crop and focal length). A camera much further away than the lights is pinned to the plan's edge in its direction, so the lights stay big enough to read;
+- a grid with a scale bar (0.1 to 10 m squares, depending on how much the plan shows).
+
+The plan fits itself round the lights and objects, and redraws whenever something changes, whether you use the sliders, drag in the 3D view or move the camera. Scroll over it to zoom in or out around the pointer, from about 60 m across down to a tabletop; while zoomed, the plan keeps that view instead of fitting itself, and a **Fit** button in its header goes back to showing the whole scene. Labels that have no free spot (zoomed far out) are left out until you zoom in, except the selected light's. Click a light or object on the plan to select it, or drag it to move it: lights keep their height and keep facing the subject; objects keep their height, turn and size. Locked items are selected but not moved. Each drag is one undo step. The exported plan always shows the whole scene.
+
+The download button on the plan saves it as a PNG: the diagram, plus a list of the lights (equipment and size, power, colour, distance, height, angle), the camera and the objects, titled with the scene's title from the Notes tab (or its file name). With **Shot details** on in the export window, the Notes tab's details go into the file as they do for exported pictures.
 
 ## Effects
 
