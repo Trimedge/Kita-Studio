@@ -57,6 +57,12 @@ class FileDialogs {
                 file -> withExtension(file, SCENE_TYPE), onChosen, SCENE_TYPE);
     }
 
+    void savePlan(Consumer<File> onChosen) {
+        PictureFormat png = PictureFormat.PNG;
+        save("Export the studio plan", "Pictures (" + png.getDisplayName() + ")", "studio-plan." + png.getExtension(),
+                png::withExtension, onChosen, png.getExtensions());
+    }
+
     private void open(String title, String typeName, Consumer<File> onChosen, String... extensions) {
         SwingUtilities.invokeLater(() -> {
             JFileChooser chooser = chooser(title, typeName, extensions);

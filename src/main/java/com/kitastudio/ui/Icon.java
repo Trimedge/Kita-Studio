@@ -63,7 +63,8 @@ enum Icon {
     REDO("redo-2"),
     NOTES("notebook-pen"),
     COMMENTS("message-square-text"),
-    SEND("send");
+    SEND("send"),
+    MAP("map");
 
     private final String lucideName;
 

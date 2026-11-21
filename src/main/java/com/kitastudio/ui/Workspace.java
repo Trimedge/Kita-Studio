@@ -174,6 +174,8 @@ public class Workspace extends BaseAppState {
         }
     };
     private Container markerSlot;
+    private Container planSlot;
+    private StudioPlan plan;
     private Container autosaveSlot;
     private boolean libraryOpen = true;
     private boolean inspectorOpen = true;
@@ -254,9 +256,9 @@ public class Workspace extends BaseAppState {
         return selected instanceof StudioLight light && !light.isLocked() ? light : null;
     }
 
-    /** True while the mouse moves something in the 3D view or looks around; shortcuts wait until it ends. */
+    /** True while the mouse moves something in the 3D view or on the plan, or looks around; shortcuts wait. */
     boolean isDraggingInView() {
-        return viewDragging.isActive();
+        return viewDragging.isActive() || plan.isDragging();
     }
 
     @Override
@@ -279,6 +281,8 @@ public class Workspace extends BaseAppState {
         framing = new FramingOverlay(gui);
         gizmo = new MoveGizmo(gui, app.getAssetManager(), camera);
         handles = new TurnSizeHandles(gui, app.getAssetManager(), camera);
+        // Before the top bar, whose Plan button shows whether it is open.
+        plan = new StudioPlan(this);
         buildTopBar();
         buildStatusBar();
         cameraTabs = new CameraTabs(this);
@@ -357,6 +361,8 @@ public class Workspace extends BaseAppState {
         showGuideChoice();
         markerSlot = topBar.addChild(new Container());
         showMarkerToggle();
+        planSlot = topBar.addChild(new Container());
+        showPlanToggle();
 
         gap();
         exportDialog = new ExportDialog(this);
@@ -426,6 +432,51 @@ public class Workspace extends BaseAppState {
         Button toggle = markerSlot.addChild(Widgets.button(shown ? Icon.EYE : Icon.EYE_OFF, "Lights",
                 shown ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
         toggle.addClickCommands(source -> toggleLightShapes());
+    }
+
+    private void showPlanToggle() {
+        planSlot.clearChildren();
+        boolean open = plan.isOpen();
+        Button toggle = planSlot.addChild(Widgets.button(Icon.MAP, "Plan",
+                open ? StudioStyle.CHOSEN : StudioStyle.CHOICE));
+        toggle.addClickCommands(source -> setPlanOpen(!plan.isOpen()));
+    }
+
+    void setPlanOpen(boolean open) {
+        plan.setOpen(open);
+        showPlanToggle();
+    }
+
+    /** The crop's share of the 3D view's width, from 0 to 1. */
+    float cropWidthShare() {
+        return framing.getCrop()[2];
+    }
+
+    /** The plan's picture is drawn and written on a background thread from a copy of the scene. */
+    void exportPlan() {
+        // Mid-batch the lights shown may be another view's.
+        if (busy()) {
+            return;
+        }
+        PlanDrawing.Plan snapshot = plan.capture(false);
+        String title = !notes.getTitle().isBlank() ? notes.getTitle()
+                : sceneFile != null ? sceneFile.getName().replace(SceneFile.EXTENSION, "") : "Untitled scene";
+        PictureDetails details = pictureDetails();
+        files.savePlan(file -> {
+            status("Exporting the plan\u2026");
+            Thread writer = new Thread(() -> {
+                PhotoExporter.Outcome outcome = PhotoExporter.write(PlanDrawing.picture(snapshot, title), file,
+                        new ExportOptions(PictureFormat.PNG, 1f), details);
+                getApplication().enqueue(() -> {
+                    if (outcome.done()) {
+                        status(outcome.message());
+                    } else {
+                        showError("Could not export the plan", outcome.message(), null);
+                    }
+                });
+            }, "PlanExport");
+            writer.start();
+        });
     }
 
     // Untitled scenes wait for their first save.
@@ -1351,7 +1402,7 @@ public class Workspace extends BaseAppState {
         float shareX = x / view.getWidth();
         float shareY = y / view.getHeight();
         return shareX >= view.getViewPortLeft() && shareX <= view.getViewPortRight()
-                && shareY >= view.getViewPortBottom() && shareY <= view.getViewPortTop();
+                && shareY >= view.getViewPortBottom() && shareY <= view.getViewPortTop() && !plan.covers(x, y);
     }
 
     MoveGizmo gizmo() {
@@ -1501,6 +1552,10 @@ public class Workspace extends BaseAppState {
             countFrame(tpf);
         }
         exportDialog.update();
+        // An export frame narrows the lens for a moment; the plan would draw that.
+        if (!takingPicture) {
+            plan.update(tpf);
+        }
         popupLayer.update(tpf);
         // Mid-export the lights may be another view's; record once the batch is done.
         if (historyCountdown >= 0f && !takingPicture) {
@@ -1587,6 +1642,7 @@ public class Workspace extends BaseAppState {
         backdrop.fitView();
         framing.layout(viewLeft, STATUS_BAR, viewRight - viewLeft, middleHeight - CameraTabs.HEIGHT);
         gettingStarted.place(gui, viewLeft, STATUS_BAR, DOCK_DEPTH);
+        plan.place(gui, viewLeft, viewRight, STATUS_BAR, height - TOP_BAR - CameraTabs.HEIGHT, DOCK_DEPTH);
     }
 
     // Lemur panels hang down from their top-left corner; y counts up from the bottom of the window.
@@ -1643,6 +1699,7 @@ public class Workspace extends BaseAppState {
         libraryGrip.panel().removeFromParent();
         inspectorGrip.panel().removeFromParent();
         gettingStarted.place(null, 0, 0, 0);
+        plan.place(null, 0, 0, 0, 0, 0);
     }
 
     // Views besides the engine's own need their pieces placed by hand before drawing.
