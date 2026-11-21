@@ -40,7 +40,7 @@ public enum ReflectorSurface {
         return kelvin;
     }
 
-    void markerColour(ColorRGBA store) {
+    public void markerColour(ColorRGBA store) {
         store.set(markerR, markerG, markerB, 1f);
     }
 }

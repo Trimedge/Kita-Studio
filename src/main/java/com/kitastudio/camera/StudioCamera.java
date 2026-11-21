@@ -148,6 +148,21 @@ public class StudioCamera {
         return camera.getLocation().clone();
     }
 
+    public Vector3f getPosition(Vector3f store) {
+        return store.set(camera.getLocation());
+    }
+
+    /** Which way the lens points, as a unit vector. */
+    public Vector3f getDirection(Vector3f store) {
+        return camera.getDirection(store);
+    }
+
+    /** Degrees the picture takes in side to side; {@code widthShare} is the crop's share of the view's width. */
+    public float getHorizontalAngle(float widthShare) {
+        float halfTan = camera.getFrustumRight() / camera.getFrustumNear() * widthShare;
+        return 2f * FastMath.atan(halfTan) * FastMath.RAD_TO_DEG;
+    }
+
     public Quaternion getRotation() {
         return camera.getRotation().clone();
     }

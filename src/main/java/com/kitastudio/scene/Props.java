@@ -38,6 +38,8 @@ public class Props {
     private final AssetManager assetManager;
     private final Node scene;
     private final List<Prop> props = new ArrayList<>();
+    // One read-only view, so code checking the props every frame makes no new objects.
+    private final List<Prop> readOnly = Collections.unmodifiableList(props);
     private final Quaternion rotation = new Quaternion();
     private final CollisionResults hits = new CollisionResults();
     private float pickDistance;
@@ -82,6 +84,7 @@ public class Props {
         }
         Node letters = TextShape.build(assetManager, text, prop.getColour());
         fitToOneMetre(letters);
+        setFootprint(prop, letters);
         letters.setShadowMode(ShadowMode.CastAndReceive);
         prop.holder.detachAllChildren();
         prop.holder.attachChild(letters);
@@ -110,7 +113,7 @@ public class Props {
 
     /** In list order: the order added, unless the user rearranged them. */
     public List<Prop> getAll() {
-        return Collections.unmodifiableList(props);
+        return readOnly;
     }
 
     public void move(Prop prop, int steps) {
@@ -187,10 +190,11 @@ public class Props {
         fitToOneMetre(model);
         model.setShadowMode(ShadowMode.CastAndReceive);
         Node holder = new Node(baseName);
+        Prop prop = new Prop(kind, uniqueName(baseName), holder, builtIn, file);
+        // Before attaching: measuring reads the shape's world bound, which is its own only while it has no parent.
+        setFootprint(prop, model);
         holder.attachChild(model);
         scene.attachChild(holder);
-
-        Prop prop = new Prop(kind, uniqueName(baseName), holder, builtIn, file);
         props.add(prop);
         setPlacement(prop, nextFreeX(), 0, 0, 0, size);
         return prop;
@@ -212,6 +216,12 @@ public class Props {
         Vector3f centre = box.getCenter();
         float bottom = centre.y - box.getYExtent();
         model.move(-centre.x, -bottom, -centre.z);
+    }
+
+    // Measured once the shape is 1 m, so the footprint scales with the prop's size.
+    private static void setFootprint(Prop prop, Spatial shape) {
+        BoundingBox box = measure(shape);
+        prop.setFootprint(2f * box.getXExtent(), 2f * box.getZExtent());
     }
 
     private static float largestSide(BoundingBox box) {

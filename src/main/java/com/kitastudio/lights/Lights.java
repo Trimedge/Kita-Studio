@@ -45,6 +45,8 @@ public class Lights {
     private final ShadowHost shadowHost;
     private final Vector3f subject;
     private final List<StudioLight> lights = new ArrayList<>();
+    // One read-only view, so code checking the lights every frame makes no new objects.
+    private final List<StudioLight> readOnly = Collections.unmodifiableList(lights);
     // One node so all markers can be hidden for exports.
     private final Node markers = new Node("Light markers");
     private boolean markersVisible = true;
@@ -113,7 +115,12 @@ public class Lights {
     }
 
     public List<StudioLight> getAll() {
-        return Collections.unmodifiableList(lights);
+        return readOnly;
+    }
+
+    /** The point every light faces. */
+    public Vector3f getSubject(Vector3f store) {
+        return store.set(subject);
     }
 
     public List<LightSettings> captureAll() {

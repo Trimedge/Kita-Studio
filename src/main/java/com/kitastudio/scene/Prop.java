@@ -25,6 +25,9 @@ public class Prop {
     private float z;
     private float turn;
     private float size;
+    // Of the shape at 1 m, before turning; the footprint grows with size.
+    private float unitWidth;
+    private float unitDepth;
     private boolean locked;
 
     // The shape inside is already scaled to 1 metre and stood on the floor, so the holder alone sets placement.
@@ -85,6 +88,16 @@ public class Prop {
         return size;
     }
 
+    /** Metres side to side from above, before turning, at the current size. */
+    public float getFootprintWidth() {
+        return unitWidth * size;
+    }
+
+    /** Metres front to back from above, before turning, at the current size. */
+    public float getFootprintDepth() {
+        return unitDepth * size;
+    }
+
     public boolean isLocked() {
         return locked;
     }
@@ -103,6 +116,11 @@ public class Prop {
 
     void setColour(ColorRGBA colour) {
         this.colour.set(colour.r, colour.g, colour.b, 1f);
+    }
+
+    void setFootprint(float width, float depth) {
+        this.unitWidth = width;
+        this.unitDepth = depth;
     }
 
     void setPlacement(float x, float y, float z, float turn, float size) {

@@ -152,7 +152,8 @@ public class PhotoExporter implements SceneProcessor {
         writer.start();
     }
 
-    static Outcome write(BufferedImage picture, File file, ExportOptions options, PictureDetails details) {
+    /** Any thread; {@code details} may be null. */
+    public static Outcome write(BufferedImage picture, File file, ExportOptions options, PictureDetails details) {
         ImageWriter writer = ImageIO.getImageWritersByFormatName(options.format().getExtension()).next();
         ImageWriteParam param = writer.getDefaultWriteParam();
         if (options.format() == PictureFormat.JPG) {
