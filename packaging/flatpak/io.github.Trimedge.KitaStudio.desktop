@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Kita Studio
+GenericName=Virtual Photo Studio
+Comment=Light and photograph 3D models with real studio terms
+Exec=kita-studio
+Icon=io.github.Trimedge.KitaStudio
+Terminal=false
+Categories=Graphics;Photography;3DGraphics;
+Keywords=photography;lighting;studio;3D;softbox;

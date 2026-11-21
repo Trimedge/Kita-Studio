@@ -39,6 +39,8 @@ public final class SettingsStore {
         settings.setResizable(true);
         // XWayland on Wayland: more reliable keyboard focus and mouse-look.
         settings.setX11PlatformPreferred(true);
+        // The studio plays no sound, and the Flatpak has no audio device: the engine must not open one.
+        settings.setAudioRenderer(null);
         return settings;
     }
 

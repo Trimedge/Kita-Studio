@@ -1,0 +1,50 @@
+# Flatpak build of Kita Studio, made by the release workflow (.github/workflows/release.yml) and attached to
+# each GitHub release as a .flatpak bundle. Not for Flathub: Flathub does not accept AI-assisted manifests.
+#
+# It packages the program Gradle already built (./gradlew installDist), so build that first. Locally:
+#   ./gradlew installDist
+#   flatpak run org.flatpak.Builder --user --install --force-clean --state-dir="$HOME/.cache/kita-studio-flatpak/state" "$HOME/.cache/kita-studio-flatpak/build" packaging/flatpak/io.github.Trimedge.KitaStudio.yml
+# Both folders stay outside the project: the build folder links to /run, and IDEs that follow it run out of memory.
+app-id: io.github.Trimedge.KitaStudio
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+# Brings Java 21 into the app, so nothing else needs installing.
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.openjdk21
+command: kita-studio
+finish-args:
+  # Swing (launcher, file windows) only draws through X11; on Wayland desktops that is XWayland.
+  - --socket=x11
+  - --share=ipc
+  # The 3D window needs the graphics card.
+  - --device=dri
+  # Swing's file windows cannot use Flatpak's file picker, so models and pictures are read where they are.
+  - --filesystem=home
+modules:
+  - name: openjdk
+    buildsystem: simple
+    build-commands:
+      - /usr/lib/sdk/openjdk21/install.sh
+
+  - name: kita-studio
+    buildsystem: simple
+    sources:
+      - type: dir
+        path: ../../build/install/KitaStudio
+        dest: program
+      - type: file
+        path: kita-studio.sh
+      - type: file
+        path: io.github.Trimedge.KitaStudio.desktop
+      - type: file
+        path: io.github.Trimedge.KitaStudio.metainfo.xml
+      - type: file
+        path: ../KitaStudio.png
+    build-commands:
+      - mkdir -p /app/kita-studio
+      - cp -r program/bin program/lib /app/kita-studio/
+      - install -Dm755 kita-studio.sh /app/bin/kita-studio
+      - install -Dm644 io.github.Trimedge.KitaStudio.desktop /app/share/applications/io.github.Trimedge.KitaStudio.desktop
+      - install -Dm644 io.github.Trimedge.KitaStudio.metainfo.xml /app/share/metainfo/io.github.Trimedge.KitaStudio.metainfo.xml
+      - install -Dm644 KitaStudio.png /app/share/icons/hicolor/512x512/apps/io.github.Trimedge.KitaStudio.png

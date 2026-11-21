@@ -3,7 +3,8 @@
 #
 # The release gets:
 #   - installers that bring their own Java, so nothing else needs installing:
-#     Windows (.exe), macOS (.dmg), Debian/Ubuntu Linux (.deb) and Fedora/openSUSE Linux (.rpm)
+#     Windows (.exe), macOS (.dmg), Debian/Ubuntu Linux (.deb), Fedora/openSUSE Linux (.rpm)
+#     and a Flatpak bundle for any Linux with Flatpak (.flatpak)
 #   - the plain program as a .zip and a .tar, for any system with Java 21: unpack it and run bin/KitaStudio
 #
 # Each installer has to be built on its own system, so they are built side by side, one job each;
@@ -120,9 +121,51 @@ jobs:
           name: installer-${{ matrix.system }}-${{ matrix.type }}
           path: build/installers/*
 
+  # A Flatpak bundle for any Linux with Flatpak: flatpak install --user KitaStudio-<version>-linux.flatpak
+  # Runs in Flathub's builder image; it packages the program Gradle builds here, with its own Java.
+  flatpak:
+    name: Flatpak for Linux
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      # flatpak-builder needs to create its own sandboxes.
+      options: --privileged
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Read the version from the tag
+        id: version
+        run: echo "number=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build the program
+        run: ./gradlew installDist -PappVersion=${{ steps.version.outputs.number }}
+
+      - name: Make the Flatpak
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: packaging/flatpak/io.github.Trimedge.KitaStudio.yml
+          bundle: KitaStudio-${{ steps.version.outputs.number }}-linux.flatpak
+          upload-artifact: false
+
+      - name: Keep the Flatpak for the release
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-linux-flatpak
+          path: KitaStudio-${{ steps.version.outputs.number }}-linux.flatpak
+
   release:
     name: Publish the release
-    needs: installers
+    needs: [installers, flatpak]
     runs-on: ubuntu-latest
     steps:
       - name: Check out the code
