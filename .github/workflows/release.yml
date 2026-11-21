@@ -130,7 +130,19 @@ jobs:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
       # flatpak-builder needs to create its own sandboxes.
       options: --privileged
+      # The runner's disk fills up before the export (SDK, extensions and several copies of the program). Steps run
+      # inside the container, so the host's unused toolchains are mounted here to be emptied by the first step.
+      volumes:
+        - /usr/local/lib/android:/host/android
+        - /usr/share/dotnet:/host/dotnet
+        - /usr/local/.ghcup:/host/ghcup
     steps:
+      - name: Free disk space on the runner
+        run: |
+          df -h /
+          rm -rf /host/android/* /host/dotnet/* /host/ghcup/*
+          df -h /
+
       - name: Check out the code
         uses: actions/checkout@v7
 
