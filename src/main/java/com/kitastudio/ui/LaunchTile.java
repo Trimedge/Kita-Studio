@@ -56,10 +56,10 @@ class LaunchTile extends JButton {
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
 
-        g.setColor(LaunchStyle.CARD);
+        g.setColor(LaunchStyle.card());
         g.fillRoundRect(0, 0, getWidth(), getHeight(), RADIUS * 2, RADIUS * 2);
         if (getModel().isRollover()) {
-            g.setColor(LaunchStyle.ACCENT);
+            g.setColor(LaunchStyle.accent());
             g.setStroke(new BasicStroke(2f));
             g.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, RADIUS * 2, RADIUS * 2);
         }
@@ -69,11 +69,11 @@ class LaunchTile extends JButton {
         int textWidth = getWidth() - PADDING * 2;
         int y = PADDING + pictureHeight + 20;
         g.setFont(getFont());
-        g.setColor(LaunchStyle.INK);
+        g.setColor(LaunchStyle.ink());
         g.drawString(fit(getText(), g.getFontMetrics(), textWidth), PADDING, y);
         if (caption != null) {
             g.setFont(LaunchStyle.regular(12f));
-            g.setColor(LaunchStyle.MUTED);
+            g.setColor(LaunchStyle.muted());
             g.drawString(fit(caption, g.getFontMetrics(), textWidth), PADDING, y + 18);
         }
         g.dispose();
@@ -81,7 +81,7 @@ class LaunchTile extends JButton {
 
     private void paintPicture(Graphics2D g) {
         Shape area = new RoundRectangle2D.Float(PADDING, PADDING, pictureWidth, pictureHeight, 10, 10);
-        g.setColor(LaunchStyle.SOFT);
+        g.setColor(LaunchStyle.soft());
         g.fill(area);
         if (picture == null) {
             return;

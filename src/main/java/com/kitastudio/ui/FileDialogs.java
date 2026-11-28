@@ -23,7 +23,7 @@ class FileDialogs {
     FileDialogs(Application app) {
         this.app = app;
         // The launch window usually sets the look already; this covers starting the studio without it.
-        SwingUtilities.invokeLater(SwingLook::install);
+        SwingUtilities.invokeLater(SwingLook::apply);
     }
 
     void openImage(Consumer<File> onChosen) {

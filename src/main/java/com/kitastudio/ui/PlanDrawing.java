@@ -86,6 +86,8 @@ final class PlanDrawing {
     private static final float[] GRID_STEPS = {0.1f, 0.25f, 0.5f, 1f, 2f, 5f, 10f};
 
     private static final Color PAPER = Color.WHITE;
+    private static final Color PAPER_INK = new Color(0x141414);
+    private static final Color PAPER_MUTED = new Color(0x7A7A7A);
     private static final Color GRID = new Color(0xEDEDED);
     private static final Color GUIDE = new Color(0xCFCFCF);
     private static final Color PROP_FILL = new Color(0xE4E4E4);
@@ -207,10 +209,10 @@ final class PlanDrawing {
         g.fillRect(0, 0, PICTURE_WIDTH, height);
         float mapHeight = height - MAP_TOP - 24f;
         View view = fit(plan, MAP_LEFT, MAP_TOP, MAP_WIDTH, mapHeight);
-        g.setColor(LaunchStyle.INK);
+        g.setColor(PAPER_INK);
         g.setFont(LaunchStyle.medium(20f));
         g.drawString(title, MAP_LEFT, 44f);
-        g.setColor(LaunchStyle.MUTED);
+        g.setColor(PAPER_MUTED);
         g.setFont(LaunchStyle.regular(12f));
         g.drawString("Studio plan, seen from above \u00B7 grid squares are "
                 + metres(gridStep(view.pixelsPerMetre())) + " \u00B7 made with Kita Studio", MAP_LEFT, 64f);
@@ -269,7 +271,7 @@ final class PlanDrawing {
         float length = step * view.pixelsPerMetre();
         float x = view.left() + 12f;
         float y = view.top() + view.height() - 12f;
-        g.setColor(LaunchStyle.MUTED);
+        g.setColor(PAPER_MUTED);
         g.setStroke(OUTLINE);
         g.draw(new Line2D.Float(x, y, x + length, y));
         g.draw(new Line2D.Float(x, y - 3f, x, y + 3f));
@@ -282,7 +284,7 @@ final class PlanDrawing {
         Shape shape = footprint(view, prop);
         g.setColor(PROP_FILL);
         g.fill(shape);
-        g.setColor(prop.selected() ? LaunchStyle.ACCENT : PROP_EDGE);
+        g.setColor(prop.selected() ? LaunchStyle.accent() : PROP_EDGE);
         g.setStroke(prop.selected() ? CHOSEN : OUTLINE);
         g.draw(shape);
         Rectangle2D bounds = shape.getBounds2D();
@@ -290,7 +292,7 @@ final class PlanDrawing {
         FontMetrics metrics = g.getFontMetrics();
         float textX = (float) bounds.getCenterX() - metrics.stringWidth(prop.name()) / 2f;
         float textY = (float) bounds.getMaxY() + metrics.getAscent() + 3f;
-        g.setColor(prop.selected() ? LaunchStyle.ACCENT : LaunchStyle.MUTED);
+        g.setColor(prop.selected() ? LaunchStyle.accent() : PAPER_MUTED);
         g.drawString(prop.name(), textX, textY);
         // Light labels keep off the name.
         labels.add(new Rectangle2D.Float(textX, textY - metrics.getAscent(), metrics.stringWidth(prop.name()),
@@ -311,7 +313,7 @@ final class PlanDrawing {
     private static void drawSubject(Graphics2D g, View view, Plan plan) {
         float x = view.toX(plan.subjectX());
         float y = view.toY(plan.subjectZ());
-        g.setColor(LaunchStyle.MUTED);
+        g.setColor(PAPER_MUTED);
         g.setStroke(HAIRLINE);
         g.draw(new Line2D.Float(x - 5f, y, x + 5f, y));
         g.draw(new Line2D.Float(x, y - 5f, x, y + 5f));
@@ -348,7 +350,7 @@ final class PlanDrawing {
         AffineTransform old = g.getTransform();
         g.translate(x, y);
         g.rotate(Math.atan2(headingY, headingX));
-        g.setColor(LaunchStyle.INK);
+        g.setColor(PAPER_INK);
         g.fill(new RoundRectangle2D.Float(-9f, -7f, 13f, 14f, 3f, 3f));
         Path2D lens = new Path2D.Float();
         lens.moveTo(4f, -3.5f);
@@ -417,7 +419,7 @@ final class PlanDrawing {
                 box.lineTo(-7f, width / 4f);
                 box.lineTo(-7f, -width / 4f);
                 box.closePath();
-                g.setColor(LaunchStyle.INK);
+                g.setColor(PAPER_INK);
                 g.fill(box);
                 fillAndOutline(g, new Rectangle2D.Float(1f, -width / 2f, 4f, width), glow);
             }
@@ -431,7 +433,7 @@ final class PlanDrawing {
                 cone.closePath();
                 g.setColor(new Color(glow.getRed(), glow.getGreen(), glow.getBlue(), 60));
                 g.fill(cone);
-                g.setColor(LaunchStyle.INK);
+                g.setColor(PAPER_INK);
                 g.fill(new RoundRectangle2D.Float(-8f, -5f, 12f, 10f, 3f, 3f));
                 fillAndOutline(g, new Rectangle2D.Float(3f, -6f, 4f, 12f), glow);
             }
@@ -442,7 +444,7 @@ final class PlanDrawing {
             case SUN -> {
                 drawRays(g, 9f, 14f, 12);
                 fillAndOutline(g, new Ellipse2D.Float(-7.5f, -7.5f, 15f, 15f), glow);
-                g.setColor(LaunchStyle.INK);
+                g.setColor(PAPER_INK);
                 Path2D arrow = new Path2D.Float();
                 arrow.moveTo(26f, 0f);
                 arrow.lineTo(19f, -4f);
@@ -458,14 +460,14 @@ final class PlanDrawing {
         }
         g.setTransform(old);
         if (light.selected()) {
-            g.setColor(LaunchStyle.ACCENT);
+            g.setColor(LaunchStyle.accent());
             g.setStroke(CHOSEN);
             g.draw(new Ellipse2D.Float(x - LIGHT_HIT, y - LIGHT_HIT, 2 * LIGHT_HIT, 2 * LIGHT_HIT));
         }
     }
 
     private static void drawRays(Graphics2D g, float from, float to, int count) {
-        g.setColor(LaunchStyle.INK);
+        g.setColor(PAPER_INK);
         g.setStroke(OUTLINE);
         for (int i = 0; i < count; i++) {
             double a = 2 * Math.PI * i / count;
@@ -478,7 +480,7 @@ final class PlanDrawing {
     private static void fillAndOutline(Graphics2D g, Shape shape, Color fill) {
         g.setColor(fill);
         g.fill(shape);
-        g.setColor(LaunchStyle.INK);
+        g.setColor(PAPER_INK);
         g.setStroke(OUTLINE);
         g.draw(shape);
     }
@@ -554,10 +556,10 @@ final class PlanDrawing {
         g.setColor(LABEL_BACK);
         g.fill(new RoundRectangle2D.Float(box.x, box.y, box.width, box.height, 6f, 6f));
         g.setFont(NAME_FONT);
-        g.setColor(chosen ? LaunchStyle.ACCENT : LaunchStyle.INK);
+        g.setColor(chosen ? LaunchStyle.accent() : PAPER_INK);
         g.drawString(name, box.x + 4f, box.y + 2f + nameMetrics.getAscent());
         g.setFont(DETAIL_FONT);
-        g.setColor(LaunchStyle.MUTED);
+        g.setColor(PAPER_MUTED);
         g.drawString(detail, box.x + 4f, box.y + 2f + lineHeight + detailMetrics.getAscent());
     }
 
@@ -585,13 +587,13 @@ final class PlanDrawing {
             g.setColor(lightColour(light));
             Ellipse2D dot = new Ellipse2D.Float(LIST_LEFT, y - 9f, 10f, 10f);
             g.fill(dot);
-            g.setColor(LaunchStyle.INK);
+            g.setColor(PAPER_INK);
             g.setStroke(HAIRLINE);
             g.draw(dot);
             g.setFont(NAME_FONT);
             g.drawString(light.name(), LIST_LEFT + 16f, y);
             g.setFont(DETAIL_FONT);
-            g.setColor(LaunchStyle.MUTED);
+            g.setColor(PAPER_MUTED);
             String kind = equipmentLine(light);
             g.drawString(kind, LIST_LEFT + LIST_WIDTH - g.getFontMetrics().stringWidth(kind), y);
             y = line(g, settingsLine(light), y + 17f);
@@ -615,7 +617,7 @@ final class PlanDrawing {
     }
 
     private static float heading(Graphics2D g, String text, float y) {
-        g.setColor(LaunchStyle.INK);
+        g.setColor(PAPER_INK);
         g.setFont(LaunchStyle.medium(14f));
         g.drawString(text, LIST_LEFT, y);
         g.setColor(FRAME);
@@ -625,7 +627,7 @@ final class PlanDrawing {
     }
 
     private static float line(Graphics2D g, String text, float y) {
-        g.setColor(LaunchStyle.MUTED);
+        g.setColor(PAPER_MUTED);
         g.setFont(DETAIL_FONT);
         g.drawString(text, LIST_LEFT + 16f, y);
         return y;

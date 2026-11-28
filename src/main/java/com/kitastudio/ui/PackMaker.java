@@ -45,7 +45,7 @@ final class PackMaker {
 
     private final JFrame frame = new JFrame("Pack maker");
     private final JPanel page = LaunchWindow.verticalPanel(null);
-    private final JLabel status = LaunchWindow.label(" ", LaunchStyle.regular(12f), LaunchStyle.MUTED);
+    private final JLabel status = LaunchWindow.label(" ", LaunchStyle.regular(12f), LaunchStyle.muted());
     private final LightSource lights;
     private final Runnable onAdded;
     private final PackLibrary library = PackLibrary.forUser();
@@ -53,6 +53,7 @@ final class PackMaker {
     private File lastFolder = new File(System.getProperty("user.home"));
     private boolean changed;
     private boolean working;
+    private final Runnable themeChange = () -> SwingUtilities.invokeLater(this::retheme);
 
     private PackMaker(LightSource lights, Runnable onAdded) {
         this.lights = lights;
@@ -73,11 +74,6 @@ final class PackMaker {
     }
 
     private void show() {
-        JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(LaunchStyle.CANVAS);
-        root.add(LaunchWindow.scrolling(page), BorderLayout.CENTER);
-        root.add(buildFooter(), BorderLayout.SOUTH);
-        frame.setContentPane(root);
         frame.setIconImages(java.util.Arrays.asList(Logo.windowIcons()));
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
@@ -86,10 +82,32 @@ final class PackMaker {
                 close();
             }
         });
-        rebuild();
+        AppTheme.onChange(themeChange);
+        fillFrame();
         frame.setSize(new Dimension(760, 720));
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+    }
+
+    private void fillFrame() {
+        String statusText = status.getText();
+        status.setForeground(LaunchStyle.muted());
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(LaunchStyle.canvas());
+        root.add(LaunchWindow.scrolling(page), BorderLayout.CENTER);
+        root.add(buildFooter(), BorderLayout.SOUTH);
+        frame.setContentPane(root);
+        rebuild();
+        status.setText(statusText);
+    }
+
+    private void retheme() {
+        if (!frame.isDisplayable()) {
+            return;
+        }
+        fillFrame();
+        frame.revalidate();
+        frame.repaint();
     }
 
     private void close() {
@@ -100,13 +118,14 @@ final class PackMaker {
         if (changed && !ask("Close without saving?", "Your changes to this pack are not saved yet.")) {
             return;
         }
+        AppTheme.removeOnChange(themeChange);
         frame.dispose();
         shown = null;
     }
 
     private JComponent buildFooter() {
         JPanel footer = new JPanel(new BorderLayout(12, 0));
-        footer.setBackground(LaunchStyle.CARD);
+        footer.setBackground(LaunchStyle.card());
         footer.setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 32, 12, 32));
         footer.add(status, BorderLayout.CENTER);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
@@ -124,7 +143,7 @@ final class PackMaker {
     // The whole page is rebuilt after each list change; text edits only update the draft.
     private void rebuild() {
         page.removeAll();
-        page.add(LaunchWindow.label("Make a content pack", LaunchStyle.medium(24f), LaunchStyle.INK));
+        page.add(LaunchWindow.label("Make a content pack", LaunchStyle.medium(24f), LaunchStyle.ink()));
         page.add(Box.createVerticalStrut(4));
         page.add(hint("Bundle models, backdrops, 3D sets, lighting setups and looks to use again or share. "
                 + "Packs hold files only, never programs."));
@@ -236,7 +255,7 @@ final class PackMaker {
         JPanel card = card("Looks");
         card.add(hint("Effect layers and tone sliders you saved on the studio's Effects tab. LUTs come along."));
         for (LookData look : draft.looks) {
-            card.add(row(LaunchWindow.label(look.name, LaunchStyle.regular(13f), LaunchStyle.INK), "",
+            card.add(row(LaunchWindow.label(look.name, LaunchStyle.regular(13f), LaunchStyle.ink()), "",
                     () -> remove(draft.looks, look)));
         }
         card.add(Box.createVerticalStrut(6));
@@ -456,7 +475,7 @@ final class PackMaker {
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         right.setOpaque(false);
         if (!note.isEmpty()) {
-            right.add(LaunchWindow.label(note, LaunchStyle.regular(12f), LaunchStyle.MUTED));
+            right.add(LaunchWindow.label(note, LaunchStyle.regular(12f), LaunchStyle.muted()));
         }
         PillButton remove = new PillButton("Remove", PillButton.Look.QUIET);
         remove.addActionListener(event -> onRemove.run());
@@ -478,8 +497,8 @@ final class PackMaker {
     }
 
     private static JPanel card(String title) {
-        JPanel card = LaunchWindow.verticalPanel(LaunchStyle.CARD);
-        card.add(LaunchWindow.label(title, LaunchStyle.medium(13f), LaunchStyle.INK));
+        JPanel card = LaunchWindow.verticalPanel(LaunchStyle.card());
+        card.add(LaunchWindow.label(title, LaunchStyle.medium(13f), LaunchStyle.ink()));
         card.add(Box.createVerticalStrut(4));
         return card;
     }
@@ -492,11 +511,11 @@ final class PackMaker {
     private static JLabel hint(String text) {
         // HTML so long hints wrap inside the card.
         return LaunchWindow.label("<html><body style='width: " + (CARD_WIDTH - 60) + "px'>" + escape(text)
-                + "</body></html>", LaunchStyle.regular(12f), LaunchStyle.MUTED);
+                + "</body></html>", LaunchStyle.regular(12f), LaunchStyle.muted());
     }
 
     private static JLabel small(String text) {
-        return LaunchWindow.label(text, LaunchStyle.regular(12f), LaunchStyle.MUTED);
+        return LaunchWindow.label(text, LaunchStyle.regular(12f), LaunchStyle.muted());
     }
 
     private static PillButton button(String text, Runnable onClick) {

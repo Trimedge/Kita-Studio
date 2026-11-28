@@ -70,9 +70,9 @@ class PillButton extends JButton {
     private Color fillColour() {
         boolean hover = getModel().isRollover() && isEnabled();
         return switch (look) {
-            case PRIMARY -> hover ? new Color(0x2A2A2A) : LaunchStyle.INK;
-            case SOFT -> hover ? new Color(0xE4E4E4) : LaunchStyle.SOFT;
-            case CHOSEN -> LaunchStyle.ACCENT_TINT;
+            case PRIMARY -> hover ? LaunchStyle.primaryHover() : LaunchStyle.ink();
+            case SOFT -> hover ? LaunchStyle.track() : LaunchStyle.soft();
+            case CHOSEN -> LaunchStyle.accentTint();
             case QUIET -> null;
         };
     }
@@ -82,10 +82,10 @@ class PillButton extends JButton {
             return new Color(0xB5B5B5);
         }
         return switch (look) {
-            case PRIMARY -> Color.WHITE;
-            case CHOSEN -> LaunchStyle.ACCENT;
-            case QUIET -> getModel().isRollover() ? LaunchStyle.INK : LaunchStyle.MUTED;
-            case SOFT -> getModel().isRollover() ? LaunchStyle.ACCENT : LaunchStyle.INK;
+            case PRIMARY -> LaunchStyle.card();
+            case CHOSEN -> LaunchStyle.accent();
+            case QUIET -> getModel().isRollover() ? LaunchStyle.ink() : LaunchStyle.muted();
+            case SOFT -> getModel().isRollover() ? LaunchStyle.accent() : LaunchStyle.ink();
         };
     }
 }

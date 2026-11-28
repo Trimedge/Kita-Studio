@@ -52,24 +52,24 @@ public final class ErrorWindow {
 
     // Modal, so showAndWait's invokeAndWait returns only once it is closed.
     private static void build(String headline, String message, Throwable error) {
-        SwingLook.install();
+        SwingLook.apply();
         JDialog dialog = new JDialog((java.awt.Frame) null, AppInfo.NAME, true);
         dialog.setIconImages(java.util.Arrays.asList(Logo.windowIcons()));
         dialog.setAlwaysOnTop(true);
 
         JPanel content = new JPanel(new BorderLayout(0, 12));
         content.setBorder(BorderFactory.createEmptyBorder(22, 24, 18, 24));
-        content.setBackground(LaunchStyle.CARD);
+        content.setBackground(LaunchStyle.card());
         JPanel text = new JPanel(new BorderLayout(0, 6));
         text.setOpaque(false);
         JLabel title = new JLabel(headline);
         title.setFont(LaunchStyle.medium(16f));
-        title.setForeground(LaunchStyle.INK);
+        title.setForeground(LaunchStyle.ink());
         text.add(title, BorderLayout.NORTH);
         JLabel body = new JLabel("<html><body style='width:" + (WIDTH - 60) + "px'>" + escape(message)
                 + "<br><br>The details are in the log: " + escape(AppLog.currentFile().toString()) + "</body></html>");
         body.setFont(LaunchStyle.regular(13f));
-        body.setForeground(LaunchStyle.MUTED);
+        body.setForeground(LaunchStyle.muted());
         text.add(body, BorderLayout.CENTER);
         content.add(text, BorderLayout.NORTH);
 
@@ -85,7 +85,7 @@ public final class ErrorWindow {
 
         JLabel status = new JLabel(" ");
         status.setFont(LaunchStyle.regular(12f));
-        status.setForeground(LaunchStyle.MUTED);
+        status.setForeground(LaunchStyle.muted());
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
         JButton copy = new JButton("Copy details");

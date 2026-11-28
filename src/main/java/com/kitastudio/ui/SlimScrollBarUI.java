@@ -41,7 +41,7 @@ class SlimScrollBarUI extends BasicScrollBarUI {
         }
         Graphics2D g = (Graphics2D) graphics.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setColor(isThumbRollover() ? LaunchStyle.MUTED : new java.awt.Color(0xC8C8C8));
+        g.setColor(isThumbRollover() ? LaunchStyle.muted() : LaunchStyle.track());
         int inset = 2;
         int width = bounds.width - inset * 2;
         g.fillRoundRect(bounds.x + inset, bounds.y + inset, width, bounds.height - inset * 2, width, width);

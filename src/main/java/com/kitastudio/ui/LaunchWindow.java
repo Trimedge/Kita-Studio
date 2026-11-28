@@ -7,6 +7,7 @@ import com.kitastudio.camera.AspectRatio;
 import com.kitastudio.camera.Quality;
 import com.kitastudio.io.AppLog;
 import com.kitastudio.io.SceneFile;
+import com.kitastudio.io.ThemeLibrary;
 import com.kitastudio.io.SettingsStore;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
@@ -24,6 +25,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.IOException;
 import java.net.URI;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -81,11 +83,14 @@ public final class LaunchWindow {
     private final JFrame frame = new JFrame("Kita Studio");
     private final CardLayout pages = new CardLayout();
     private final JPanel pageArea = new JPanel(pages);
+    private final Runnable themeChange = () -> SwingUtilities.invokeLater(this::retheme);
+    private String currentPage = HOME_PAGE;
 
     private LaunchWindow(CompletableFuture<Launch> result) {
         this.result = result;
         this.settings = SettingsStore.load();
         this.sizes = SettingsStore.windowSizesThatFit();
+        AppTheme.onChange(themeChange);
         build();
     }
 
@@ -95,7 +100,7 @@ public final class LaunchWindow {
         System.setProperty("awt.useSystemAAFontSettings", "on");
         CompletableFuture<Launch> result = new CompletableFuture<>();
         SwingUtilities.invokeLater(() -> {
-            SwingLook.install();
+            SwingLook.apply();
             new LaunchWindow(result).show();
         });
         try {
@@ -112,18 +117,24 @@ public final class LaunchWindow {
         frame.setVisible(true);
     }
 
-    private void build() {
+    // The sidebar and the root keep the colours they were built with, so a theme change builds all of it again.
+    private JComponent buildContent() {
+        pageArea.removeAll();
         pageArea.setOpaque(false);
         pageArea.add(scrolling(buildHomePage()), HOME_PAGE);
         pageArea.add(scrolling(buildSettingsPage()), SETTINGS_PAGE);
         pageArea.add(scrolling(buildAboutPage()), ABOUT_PAGE);
+        pages.show(pageArea, currentPage);
 
         JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(LaunchStyle.CANVAS);
+        root.setBackground(LaunchStyle.canvas());
         root.add(buildSidebar(), BorderLayout.WEST);
         root.add(pageArea, BorderLayout.CENTER);
+        return root;
+    }
 
-        frame.setContentPane(root);
+    private void build() {
+        frame.setContentPane(buildContent());
         frame.setResizable(true);
         frame.setIconImages(java.util.Arrays.asList(Logo.windowIcons()));
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -132,17 +143,22 @@ public final class LaunchWindow {
             public void windowClosing(WindowEvent event) {
                 result.complete(null);
             }
+
+            @Override
+            public void windowClosed(WindowEvent event) {
+                AppTheme.removeOnChange(themeChange);
+            }
         });
     }
 
     private JComponent buildSidebar() {
         JPanel sidebar = new JPanel();
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
-        sidebar.setBackground(LaunchStyle.CARD);
+        sidebar.setBackground(LaunchStyle.card());
         sidebar.setBorder(BorderFactory.createEmptyBorder(24, 18, 18, 18));
         sidebar.setPreferredSize(new Dimension(SIDEBAR_WIDTH, 0));
 
-        JLabel title = label("Kita Studio", LaunchStyle.medium(17f), LaunchStyle.INK);
+        JLabel title = label("Kita Studio", LaunchStyle.medium(17f), LaunchStyle.ink());
         title.setIcon(new ImageIcon(Logo.at(32)));
         title.setIconTextGap(10);
         sidebar.add(title);
@@ -162,9 +178,9 @@ public final class LaunchWindow {
         sidebar.add(makePack);
         sidebar.add(Box.createVerticalStrut(24));
 
-        PillButton home = fullWidth(new PillButton("Home", PillButton.Look.CHOSEN));
-        PillButton settingsLink = fullWidth(new PillButton("Settings", PillButton.Look.QUIET));
-        PillButton about = fullWidth(new PillButton("About", PillButton.Look.QUIET));
+        PillButton home = fullWidth(new PillButton("Home", lookFor(HOME_PAGE)));
+        PillButton settingsLink = fullWidth(new PillButton("Settings", lookFor(SETTINGS_PAGE)));
+        PillButton about = fullWidth(new PillButton("About", lookFor(ABOUT_PAGE)));
         PillButton[] links = {home, settingsLink, about};
         home.addActionListener(event -> showPage(HOME_PAGE, home, links));
         settingsLink.addActionListener(event -> showPage(SETTINGS_PAGE, settingsLink, links));
@@ -188,21 +204,26 @@ public final class LaunchWindow {
     }
 
     private void showPage(String page, PillButton picked, PillButton[] links) {
+        currentPage = page;
         pages.show(pageArea, page);
         for (PillButton link : links) {
             link.setLook(link == picked ? PillButton.Look.CHOSEN : PillButton.Look.QUIET);
         }
     }
 
+    private PillButton.Look lookFor(String page) {
+        return page.equals(currentPage) ? PillButton.Look.CHOSEN : PillButton.Look.QUIET;
+    }
+
     private JComponent buildHomePage() {
         JPanel page = verticalPanel(null);
-        page.add(label("Welcome to Kita Studio", LaunchStyle.medium(24f), LaunchStyle.INK));
+        page.add(label("Welcome to Kita Studio", LaunchStyle.medium(24f), LaunchStyle.ink()));
         page.add(Box.createVerticalStrut(4));
         page.add(label("Start a new scene, or pick up where you left off.", LaunchStyle.regular(14f),
-                LaunchStyle.MUTED));
+                LaunchStyle.muted()));
         page.add(Box.createVerticalStrut(28));
 
-        page.add(label("Start a new scene", LaunchStyle.medium(15f), LaunchStyle.INK));
+        page.add(label("Start a new scene", LaunchStyle.medium(15f), LaunchStyle.ink()));
         page.add(Box.createVerticalStrut(10));
         JPanel shapes = new JPanel(new GridLayout(0, SHAPE_COLUMNS, 12, 12));
         shapes.setOpaque(false);
@@ -218,7 +239,7 @@ public final class LaunchWindow {
         page.add(fixedHeight(holder));
         page.add(Box.createVerticalStrut(28));
 
-        page.add(label("Recent", LaunchStyle.medium(15f), LaunchStyle.INK));
+        page.add(label("Recent", LaunchStyle.medium(15f), LaunchStyle.ink()));
         page.add(Box.createVerticalStrut(10));
         page.add(buildRecent());
         return page;
@@ -249,7 +270,7 @@ public final class LaunchWindow {
         sides.add(new JLabel("Height"));
         sides.add(height);
         JPanel panel = new JPanel(new BorderLayout(0, 10));
-        panel.add(label("Use any units, like 7 and 5, or 2.39 and 1.", LaunchStyle.regular(12f), LaunchStyle.MUTED),
+        panel.add(label("Use any units, like 7 and 5, or 2.39 and 1.", LaunchStyle.regular(12f), LaunchStyle.muted()),
                 BorderLayout.NORTH);
         panel.add(sides, BorderLayout.CENTER);
 
@@ -280,9 +301,9 @@ public final class LaunchWindow {
         int y = Math.round(SHAPE_HEIGHT * 0.19f + frame[1]);
         int width = Math.round(frame[2]);
         int height = Math.round(frame[3]);
-        g.setColor(LaunchStyle.CARD);
+        g.setColor(LaunchStyle.card());
         g.fillRoundRect(x, y, width, height, 6, 6);
-        g.setColor(LaunchStyle.INK);
+        g.setColor(LaunchStyle.ink());
         g.setStroke(aspect.isFree()
                 ? new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[] {4f, 4f}, 0f)
                 : new BasicStroke(1.5f));
@@ -301,11 +322,11 @@ public final class LaunchWindow {
     private JComponent buildRecent() {
         List<File> scenes = SettingsStore.recentScenes();
         if (scenes.isEmpty()) {
-            JPanel empty = verticalPanel(LaunchStyle.CARD);
-            empty.add(label("No saved scenes yet", LaunchStyle.medium(13f), LaunchStyle.INK));
+            JPanel empty = verticalPanel(LaunchStyle.card());
+            empty.add(label("No saved scenes yet", LaunchStyle.medium(13f), LaunchStyle.ink()));
             empty.add(Box.createVerticalStrut(2));
             empty.add(label("Scenes you save in the studio will appear here.", LaunchStyle.regular(12f),
-                    LaunchStyle.MUTED));
+                    LaunchStyle.muted()));
             return fixedHeight(empty);
         }
         JPanel grid = new JPanel(new GridLayout(0, RECENT_COLUMNS, 12, 12));
@@ -337,16 +358,18 @@ public final class LaunchWindow {
 
     private JComponent buildSettingsPage() {
         JPanel page = verticalPanel(null);
-        page.add(label("Settings", LaunchStyle.medium(24f), LaunchStyle.INK));
+        page.add(label("Settings", LaunchStyle.medium(24f), LaunchStyle.ink()));
         page.add(Box.createVerticalStrut(4));
         page.add(label("These are remembered for next time. You can change most of them in the studio too.",
-                LaunchStyle.regular(14f), LaunchStyle.MUTED));
+                LaunchStyle.regular(14f), LaunchStyle.muted()));
         page.add(Box.createVerticalStrut(28));
         page.add(buildAccountCard());
         page.add(Box.createVerticalStrut(16));
+        page.add(buildThemeCard());
+        page.add(Box.createVerticalStrut(16));
 
-        JPanel card = verticalPanel(LaunchStyle.CARD);
-        card.add(label("Window size", LaunchStyle.medium(13f), LaunchStyle.INK));
+        JPanel card = verticalPanel(LaunchStyle.card());
+        card.add(label("Window size", LaunchStyle.medium(13f), LaunchStyle.ink()));
         String[] sizeNames = new String[sizes.size()];
         for (int i = 0; i < sizes.size(); i++) {
             sizeNames[i] = sizes.get(i)[0] + " \u00D7 " + sizes.get(i)[1];
@@ -355,19 +378,19 @@ public final class LaunchWindow {
                 index -> settings.setResolution(sizes.get(index)[0], sizes.get(index)[1])));
         card.add(Box.createVerticalStrut(14));
 
-        card.add(label("Display", LaunchStyle.medium(13f), LaunchStyle.INK));
+        card.add(label("Display", LaunchStyle.medium(13f), LaunchStyle.ink()));
         card.add(options(new String[] {"Window", "Full screen"}, settings.isFullscreen() ? 1 : 0, 2,
                 index -> settings.setFullscreen(index == 1)));
         card.add(Box.createVerticalStrut(14));
 
-        card.add(label("Vertical sync", LaunchStyle.medium(13f), LaunchStyle.INK));
+        card.add(label("Vertical sync", LaunchStyle.medium(13f), LaunchStyle.ink()));
         card.add(options(new String[] {"On", "Off"}, settings.isVSync() ? 0 : 1, 2,
                 index -> settings.setVSync(index == 0)));
         card.add(label("On prevents tearing. Off can feel smoother on fast screens.",
-                LaunchStyle.regular(12f), LaunchStyle.MUTED));
+                LaunchStyle.regular(12f), LaunchStyle.muted()));
         card.add(Box.createVerticalStrut(14));
 
-        card.add(label("Quality", LaunchStyle.medium(13f), LaunchStyle.INK));
+        card.add(label("Quality", LaunchStyle.medium(13f), LaunchStyle.ink()));
         Quality[] qualities = Quality.values();
         String[] qualityNames = new String[qualities.length];
         for (int i = 0; i < qualities.length; i++) {
@@ -376,18 +399,18 @@ public final class LaunchWindow {
         card.add(options(qualityNames, Quality.readFrom(settings).ordinal(), qualities.length,
                 index -> qualities[index].writeTo(settings)));
         card.add(label("Controls shadow detail and smooth edges. Low is best for laptops. Exports always use High.",
-                LaunchStyle.regular(12f), LaunchStyle.MUTED));
+                LaunchStyle.regular(12f), LaunchStyle.muted()));
         card.add(Box.createVerticalStrut(14));
 
-        card.add(label("Shadows", LaunchStyle.medium(13f), LaunchStyle.INK));
+        card.add(label("Shadows", LaunchStyle.medium(13f), LaunchStyle.ink()));
         card.add(options(new String[] {"On", "Off"}, settings.getBoolean(Workspace.SHADOWS_OFF_SETTING) ? 1 : 0, 2,
                 index -> settings.putBoolean(Workspace.SHADOWS_OFF_SETTING, index == 1)));
         card.add(label("Off is fastest on laptops. Exports always have shadows.",
-                LaunchStyle.regular(12f), LaunchStyle.MUTED));
+                LaunchStyle.regular(12f), LaunchStyle.muted()));
         card.add(Box.createVerticalStrut(14));
 
         // The same choices as the studio's Autosave button and Settings page.
-        card.add(label("Autosave", LaunchStyle.medium(13f), LaunchStyle.INK));
+        card.add(label("Autosave", LaunchStyle.medium(13f), LaunchStyle.ink()));
         card.add(options(new String[] {"Off", "On"}, settings.getBoolean(Workspace.AUTOSAVE_SETTING) ? 1 : 0, 2,
                 index -> settings.putBoolean(Workspace.AUTOSAVE_SETTING, index == 1)));
         int[] minutes = Workspace.AUTOSAVE_MINUTES;
@@ -403,9 +426,9 @@ public final class LaunchWindow {
         card.add(options(intervals, pickedInterval, minutes.length,
                 index -> settings.putInteger(Workspace.AUTOSAVE_MINUTES_SETTING, minutes[index])));
         card.add(label("Saves the open scene to its file whenever it has changed.",
-                LaunchStyle.regular(12f), LaunchStyle.MUTED));
+                LaunchStyle.regular(12f), LaunchStyle.muted()));
         card.add(label("New scenes are autosaved after you save them once.", LaunchStyle.regular(12f),
-                LaunchStyle.MUTED));
+                LaunchStyle.muted()));
         card.setMaximumSize(new Dimension(560, card.getPreferredSize().height));
         page.add(card);
         page.add(Box.createVerticalStrut(16));
@@ -414,8 +437,8 @@ public final class LaunchWindow {
     }
 
     private JComponent buildDeveloperCard() {
-        JPanel card = verticalPanel(LaunchStyle.CARD);
-        card.add(label("Debug mode", LaunchStyle.medium(13f), LaunchStyle.INK));
+        JPanel card = verticalPanel(LaunchStyle.card());
+        card.add(label("Debug mode", LaunchStyle.medium(13f), LaunchStyle.ink()));
         // Turned on for this run by --debug, whatever the setting says.
         boolean fromFlag = AppLog.isDebug() && !Workspace.isDebugOn(settings);
         card.add(options(new String[] {"Off", "On"}, Workspace.isDebugOn(settings) ? 1 : 0, 2, index -> {
@@ -423,10 +446,10 @@ public final class LaunchWindow {
             AppLog.setDebug(index == 1 || fromFlag);
         }));
         card.add(label("For developers. Writes more detail to the log, adds Logs to the studio's menu and shows",
-                LaunchStyle.regular(12f), LaunchStyle.MUTED));
-        card.add(label("the technical details in error messages.", LaunchStyle.regular(12f), LaunchStyle.MUTED));
+                LaunchStyle.regular(12f), LaunchStyle.muted()));
+        card.add(label("the technical details in error messages.", LaunchStyle.regular(12f), LaunchStyle.muted()));
         card.add(Box.createVerticalStrut(10));
-        JLabel status = label("Logs are kept in " + AppLog.folder(), LaunchStyle.regular(12f), LaunchStyle.MUTED);
+        JLabel status = label("Logs are kept in " + AppLog.folder(), LaunchStyle.regular(12f), LaunchStyle.muted());
         PillButton folder = new PillButton("Open log folder", PillButton.Look.SOFT);
         folder.setAlignmentX(Component.LEFT_ALIGNMENT);
         folder.addActionListener(event -> ErrorWindow.openLogFolder(
@@ -438,22 +461,162 @@ public final class LaunchWindow {
         return card;
     }
 
+    private void retheme() {
+        SwingLook.apply();
+        frame.setContentPane(buildContent());
+        frame.revalidate();
+        frame.repaint();
+    }
+
+    private JComponent buildThemeCard() {
+        JPanel card = verticalPanel(LaunchStyle.card());
+        card.add(label("Theme", LaunchStyle.medium(13f), LaunchStyle.ink()));
+        card.add(label("Light, Dark and Black come with the program. Themes you make are saved on this computer.",
+                LaunchStyle.regular(12f), LaunchStyle.muted()));
+        String active = AppTheme.currentId();
+        int picked = switch (active) {
+            case "light" -> 0;
+            case "dark" -> 1;
+            case "black" -> 2;
+            default -> -1;
+        };
+        card.add(options(new String[] {"Light", "Dark", "Black"}, picked, 3, index -> {
+            if (index < 0) {
+                return;
+            }
+            String next = new String[] {"light", "dark", "black"}[index];
+            if (!next.equals(AppTheme.currentId())) {
+                AppTheme.useBuiltin(next);
+            }
+        }));
+        for (ThemePalette theme : ThemeLibrary.forUser().list()) {
+            PillButton button = new PillButton(theme.name, theme.id.equals(AppTheme.currentId())
+                    ? PillButton.Look.CHOSEN : PillButton.Look.SOFT);
+            button.setAlignmentX(Component.LEFT_ALIGNMENT);
+            button.addActionListener(event -> {
+                if (!theme.id.equals(AppTheme.currentId())) {
+                    AppTheme.useCustom(theme);
+                }
+            });
+            card.add(Box.createVerticalStrut(6));
+            card.add(button);
+        }
+        card.add(Box.createVerticalStrut(10));
+        PillButton make = new PillButton("New theme\u2026", PillButton.Look.SOFT);
+        make.setAlignmentX(Component.LEFT_ALIGNMENT);
+        make.addActionListener(event -> askTheme(false));
+        card.add(make);
+        if (ThemePalette.builtin(AppTheme.currentId()) == null) {
+            card.add(Box.createVerticalStrut(6));
+            PillButton edit = new PillButton("Edit theme\u2026", PillButton.Look.SOFT);
+            edit.setAlignmentX(Component.LEFT_ALIGNMENT);
+            edit.addActionListener(event -> askTheme(true));
+            card.add(edit);
+        }
+        card.setMaximumSize(new Dimension(560, card.getPreferredSize().height));
+        return card;
+    }
+
+    private void askTheme(boolean edit) {
+        ThemePalette current = AppTheme.current();
+        String previousName = edit ? current.name : null;
+        String previousId = edit ? current.id : null;
+        JTextField name = new JTextField(edit ? current.name : "My theme");
+        JTextField canvas = new JTextField(ThemePalette.hex(current.canvas));
+        JTextField cards = new JTextField(ThemePalette.hex(current.surface));
+        JTextField text = new JTextField(ThemePalette.hex(current.ink));
+        JTextField muted = new JTextField(ThemePalette.hex(current.muted));
+        JTextField buttons = new JTextField(ThemePalette.hex(current.soft));
+        JTextField accent = new JTextField(ThemePalette.hex(current.accent));
+        JPanel form = new JPanel(new GridLayout(0, 1, 0, 4));
+        form.add(new JLabel("Name"));
+        form.add(name);
+        addColour(form, "Canvas", canvas);
+        addColour(form, "Cards", cards);
+        addColour(form, "Text", text);
+        addColour(form, "Muted", muted);
+        addColour(form, "Buttons", buttons);
+        addColour(form, "Accent", accent);
+        form.add(new JLabel("Colours look like #B154F9."));
+        String title = edit ? "Edit theme" : "New theme";
+        while (true) {
+            int choice = JOptionPane.showConfirmDialog(frame, form, title, JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE);
+            if (choice != JOptionPane.OK_OPTION) {
+                return;
+            }
+            String cleaned = name.getText().strip();
+            if (cleaned.isEmpty()) {
+                JOptionPane.showMessageDialog(frame, "A theme needs a name");
+                continue;
+            }
+            if (cleaned.equalsIgnoreCase("Light") || cleaned.equalsIgnoreCase("Dark")
+                    || cleaned.equalsIgnoreCase("Black")) {
+                JOptionPane.showMessageDialog(frame, "Light, Dark and Black are built in");
+                continue;
+            }
+            int canvasColour;
+            int cardColour;
+            int inkColour;
+            int mutedColour;
+            int softColour;
+            int accentColour;
+            try {
+                canvasColour = parseColour(canvas.getText());
+                cardColour = parseColour(cards.getText());
+                inkColour = parseColour(text.getText());
+                mutedColour = parseColour(muted.getText());
+                softColour = parseColour(buttons.getText());
+                accentColour = parseColour(accent.getText());
+            } catch (IllegalArgumentException e) {
+                JOptionPane.showMessageDialog(frame, "Colours look like #B154F9");
+                continue;
+            }
+            ThemePalette theme = ThemePalette.custom(cleaned, canvasColour, cardColour, inkColour, mutedColour,
+                    softColour, accentColour);
+            try {
+                ThemeLibrary library = ThemeLibrary.forUser();
+                library.save(theme);
+                if (previousId != null && !previousId.equals(theme.id)) {
+                    library.delete(previousName);
+                }
+                AppTheme.useCustom(theme);
+            } catch (IOException e) {
+                JOptionPane.showMessageDialog(frame, "Could not save the theme");
+            }
+            return;
+        }
+    }
+
+    private static void addColour(JPanel form, String label, JTextField field) {
+        form.add(new JLabel(label));
+        form.add(field);
+    }
+
+    private static int parseColour(String text) {
+        String trimmed = text.strip();
+        if (!trimmed.matches("#[0-9A-Fa-f]{6}")) {
+            throw new IllegalArgumentException(trimmed);
+        }
+        return Integer.parseInt(trimmed.substring(1), 16);
+    }
+
     // Stays on this computer, in the settings file; it signs comments in the studio. No sign-in, no server.
     private JComponent buildAccountCard() {
-        JPanel card = verticalPanel(LaunchStyle.CARD);
-        card.add(label("Account", LaunchStyle.medium(13f), LaunchStyle.INK));
+        JPanel card = verticalPanel(LaunchStyle.card());
+        card.add(label("Account", LaunchStyle.medium(13f), LaunchStyle.ink()));
         card.add(label("Your name goes on the comments you write. It stays on this computer.",
-                LaunchStyle.regular(12f), LaunchStyle.MUTED));
+                LaunchStyle.regular(12f), LaunchStyle.muted()));
         card.add(Box.createVerticalStrut(10));
 
-        card.add(label("Name", LaunchStyle.regular(12f), LaunchStyle.MUTED));
+        card.add(label("Name", LaunchStyle.regular(12f), LaunchStyle.muted()));
         String savedName = settings.getString(Workspace.ACCOUNT_NAME_SETTING);
         card.add(textField(savedName == null ? System.getProperty("user.name", "") : savedName,
                 text -> settings.putString(Workspace.ACCOUNT_NAME_SETTING, text.strip())));
         card.add(Box.createVerticalStrut(10));
 
-        card.add(label("Email", LaunchStyle.regular(12f), LaunchStyle.MUTED));
-        JLabel emailProblem = label(" ", LaunchStyle.regular(12f), LaunchStyle.MUTED);
+        card.add(label("Email", LaunchStyle.regular(12f), LaunchStyle.muted()));
+        JLabel emailProblem = label(" ", LaunchStyle.regular(12f), LaunchStyle.muted());
         String savedEmail = settings.getString(Workspace.ACCOUNT_EMAIL_SETTING);
         card.add(textField(savedEmail == null ? "" : savedEmail, text -> {
             settings.putString(Workspace.ACCOUNT_EMAIL_SETTING, text.strip());
@@ -463,7 +626,7 @@ public final class LaunchWindow {
         }));
         card.add(emailProblem);
         card.add(label("Optional. People who read your comments can use it to reply.", LaunchStyle.regular(12f),
-                LaunchStyle.MUTED));
+                LaunchStyle.muted()));
         card.setMaximumSize(new Dimension(560, card.getPreferredSize().height));
         return card;
     }
@@ -498,21 +661,21 @@ public final class LaunchWindow {
 
     private JComponent buildAboutPage() {
         JPanel page = verticalPanel(null);
-        JLabel name = label(AppInfo.NAME, LaunchStyle.medium(24f), LaunchStyle.INK);
+        JLabel name = label(AppInfo.NAME, LaunchStyle.medium(24f), LaunchStyle.ink());
         name.setIcon(new ImageIcon(Logo.at(48)));
         name.setIconTextGap(14);
         page.add(name);
         page.add(Box.createVerticalStrut(4));
-        page.add(label("Version " + AppInfo.VERSION, LaunchStyle.regular(14f), LaunchStyle.MUTED));
+        page.add(label("Version " + AppInfo.VERSION, LaunchStyle.regular(14f), LaunchStyle.muted()));
         page.add(Box.createVerticalStrut(28));
 
-        JPanel card = verticalPanel(LaunchStyle.CARD);
-        card.add(label(AppInfo.DESCRIPTION, LaunchStyle.regular(13f), LaunchStyle.INK));
+        JPanel card = verticalPanel(LaunchStyle.card());
+        card.add(label(AppInfo.DESCRIPTION, LaunchStyle.regular(13f), LaunchStyle.ink()));
         card.add(Box.createVerticalStrut(6));
         card.add(label(JmeVersion.FULL_NAME + " \u00B7 Java " + System.getProperty("java.version"),
-                LaunchStyle.regular(12f), LaunchStyle.MUTED));
+                LaunchStyle.regular(12f), LaunchStyle.muted()));
         card.add(Box.createVerticalStrut(14));
-        JLabel status = label(" ", LaunchStyle.regular(12f), LaunchStyle.MUTED);
+        JLabel status = label(" ", LaunchStyle.regular(12f), LaunchStyle.muted());
         PillButton project = new PillButton("Project page", PillButton.Look.SOFT);
         project.setAlignmentX(Component.LEFT_ALIGNMENT);
         project.addActionListener(event -> openProjectPage(status));
@@ -523,15 +686,15 @@ public final class LaunchWindow {
         page.add(card);
         page.add(Box.createVerticalStrut(28));
 
-        page.add(label("Credits", LaunchStyle.medium(15f), LaunchStyle.INK));
+        page.add(label("Credits", LaunchStyle.medium(15f), LaunchStyle.ink()));
         page.add(Box.createVerticalStrut(4));
         page.add(label(AppInfo.NAME + " is built on free and open work by others. Thank you.",
-                LaunchStyle.regular(13f), LaunchStyle.MUTED));
+                LaunchStyle.regular(13f), LaunchStyle.muted()));
         page.add(Box.createVerticalStrut(10));
-        JPanel credits = verticalPanel(LaunchStyle.CARD);
+        JPanel credits = verticalPanel(LaunchStyle.card());
         for (AppInfo.Credit credit : AppInfo.CREDITS) {
-            credits.add(label(credit.name(), LaunchStyle.medium(13f), LaunchStyle.INK));
-            credits.add(label(credit.use(), LaunchStyle.regular(12f), LaunchStyle.MUTED));
+            credits.add(label(credit.name(), LaunchStyle.medium(13f), LaunchStyle.ink()));
+            credits.add(label(credit.use(), LaunchStyle.regular(12f), LaunchStyle.muted()));
             credits.add(Box.createVerticalStrut(8));
         }
         credits.setMaximumSize(new Dimension(560, credits.getPreferredSize().height));
@@ -585,7 +748,7 @@ public final class LaunchWindow {
         JScrollPane scroll = new JScrollPane(page, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(null);
-        scroll.getViewport().setBackground(LaunchStyle.CANVAS);
+        scroll.getViewport().setBackground(LaunchStyle.canvas());
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         scroll.getVerticalScrollBar().setUI(new SlimScrollBarUI());
         scroll.getVerticalScrollBar().setOpaque(false);

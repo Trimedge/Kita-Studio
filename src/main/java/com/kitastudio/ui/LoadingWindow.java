@@ -52,24 +52,24 @@ public final class LoadingWindow {
     }
 
     private void build(String message) {
-        SwingLook.install();
+        SwingLook.apply();
         JPanel content = new JPanel();
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-        content.setBackground(LaunchStyle.CARD);
+        content.setBackground(LaunchStyle.card());
         content.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(LaunchStyle.SOFT),
+                BorderFactory.createLineBorder(LaunchStyle.soft()),
                 BorderFactory.createEmptyBorder(28, 32, 28, 32)));
 
         JLabel logo = centred(new JLabel(new ImageIcon(Logo.at(56))));
         JLabel title = centred(new JLabel("Kita Studio"));
         title.setFont(LaunchStyle.medium(18f));
-        title.setForeground(LaunchStyle.INK);
+        title.setForeground(LaunchStyle.ink());
         status = centred(new JLabel(message));
         status.setFont(LaunchStyle.regular(13f));
-        status.setForeground(LaunchStyle.MUTED);
+        status.setForeground(LaunchStyle.muted());
         JProgressBar bar = new JProgressBar();
         bar.setIndeterminate(true);
-        bar.setForeground(LaunchStyle.ACCENT);
+        bar.setForeground(LaunchStyle.accent());
         bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 6));
         bar.setAlignmentX(Component.CENTER_ALIGNMENT);
 

@@ -1,26 +1,26 @@
 package com.kitastudio.ui;
 
+import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.FlatLightLaf;
 import java.util.Map;
 import javax.swing.UIManager;
 
-/** FlatLaf look for the Swing windows (launcher, file dialogs), in the studio's purple and Inter font. */
+/** FlatLaf look for the Swing windows (launcher, file dialogs), following the active theme. */
 final class SwingLook {
-
-    private static boolean installed;
 
     private SwingLook() {
     }
 
-    /** Sets the look up once; call it on Swing's thread before the first window is made. */
-    static synchronized void install() {
-        if (installed) {
-            return;
+    /** Safe to call again after the theme changes. Call it on Swing's thread before a window is made. */
+    static void apply() {
+        String accent = String.format("#%06X", AppTheme.current().accent);
+        FlatLaf.setGlobalExtraDefaults(Map.of("@accentColor", accent));
+        if (ThemePalette.relativeLuminance(AppTheme.current().canvas) < 0.4) {
+            FlatDarkLaf.setup();
+        } else {
+            FlatLightLaf.setup();
         }
-        installed = true;
-        FlatLaf.setGlobalExtraDefaults(Map.of("@accentColor", "#B154F9"));
-        FlatLightLaf.setup();
 
         UIManager.put("defaultFont", LaunchStyle.regular(13f));
         UIManager.put("Component.arc", 10);
@@ -31,5 +31,6 @@ final class SwingLook {
         UIManager.put("ScrollBar.thumbInsets", new java.awt.Insets(2, 2, 2, 2));
         UIManager.put("ScrollBar.width", 10);
         UIManager.put("ScrollBar.showButtons", false);
+        FlatLaf.updateUI();
     }
 }
