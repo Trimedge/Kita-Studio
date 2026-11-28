@@ -7,6 +7,7 @@ import com.jme3.texture.Texture2D;
 import com.jme3.texture.plugins.AWTLoader;
 import com.kitastudio.camera.Quality;
 import com.kitastudio.io.ImageImporter;
+import com.kitastudio.io.ThemeLibrary;
 import com.kitastudio.io.SettingsStore;
 import com.kitastudio.io.LookData;
 import com.kitastudio.io.PackData;
@@ -28,12 +29,14 @@ import com.simsilica.lemur.Container;
 import com.simsilica.lemur.FillMode;
 import com.simsilica.lemur.HAlignment;
 import com.simsilica.lemur.Label;
+import com.simsilica.lemur.TextField;
 import com.simsilica.lemur.GuiGlobals;
 import com.simsilica.lemur.component.IconComponent;
 import com.simsilica.lemur.component.SpringGridLayout;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.regex.Pattern;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -669,8 +672,23 @@ final class LibraryDock {
         showPacks();
     }
 
+    private Container themeOptions;
+    private ScrollingList themeList;
+    private static final Pattern THEME_COLOUR = Pattern.compile("#[0-9A-Fa-f]{6}");
+
     private Container buildSettings() {
         Container settingsPage = new Container();
+
+        Container theme = Widgets.card(settingsPage, "Theme");
+        themeOptions = Widgets.optionsTrack(theme);
+        showThemeChoices();
+        Widgets.hint(theme, "Light, Dark and Black come with the program. Themes you make are saved on this computer.");
+        themeList = new ScrollingList(theme, 4);
+        showSavedThemes();
+        Button makeTheme = theme.addChild(Widgets.button(Icon.PALETTE, "New theme\u2026", StudioStyle.CHOICE));
+        makeTheme.addClickCommands(source -> themeDialog(false));
+        Button editTheme = theme.addChild(Widgets.button(Icon.PALETTE, "Edit theme\u2026", StudioStyle.CHOICE));
+        editTheme.addClickCommands(source -> themeDialog(true));
 
         Container quality = Widgets.card(settingsPage, "Quality");
         Quality[] qualities = Quality.values();
@@ -730,6 +748,127 @@ final class LibraryDock {
                 workspace.isFrameRateShown() ? 1 : 0, index -> workspace.setFrameRateShown(index == 1));
         Widgets.hint(extras, "Appears at the right end of the status bar.");
         return settingsPage;
+    }
+
+    private void showThemeChoices() {
+        String active = AppTheme.currentId();
+        int picked = switch (active) {
+            case "light" -> 0;
+            case "dark" -> 1;
+            case "black" -> 2;
+            default -> -1;
+        };
+        Widgets.options(themeOptions, new String[] {"Light", "Dark", "Black"}, picked, index -> {
+            AppTheme.useBuiltin(new String[] {"light", "dark", "black"}[index]);
+            workspace.applyTheme();
+            showSavedThemes();
+        });
+    }
+
+    private void showSavedThemes() {
+        List<ThemePalette> saved = ThemeLibrary.forUser().list();
+        String active = AppTheme.currentId();
+        themeList.show(saved.size(), index -> {
+            ThemePalette theme = saved.get(index);
+            return Widgets.listRow(Icon.PALETTE, theme.name, theme.id.equals(active), () -> {
+                AppTheme.useCustom(theme);
+                workspace.applyTheme();
+                showThemeChoices();
+                showSavedThemes();
+            }, () -> deleteTheme(theme));
+        });
+    }
+
+    private void deleteTheme(ThemePalette theme) {
+        try {
+            ThemeLibrary.forUser().delete(theme.name);
+            if (theme.id.equals(AppTheme.currentId())) {
+                AppTheme.useBuiltin("light");
+                workspace.applyTheme();
+            }
+        } catch (IOException e) {
+            workspace.showError("Could not delete the theme", "Could not delete " + theme.name + ": "
+                    + e.getMessage(), e);
+        }
+        showThemeChoices();
+        showSavedThemes();
+    }
+
+    private void themeDialog(boolean edit) {
+        if (edit && ThemePalette.builtin(AppTheme.currentId()) != null) {
+            workspace.status("Pick one of your themes to edit it");
+            return;
+        }
+        ThemePalette current = AppTheme.current();
+        String previousName = edit ? current.name : null;
+        String previousId = edit ? current.id : null;
+        Widgets.showDialog(edit ? "Edit theme" : "New theme", 340, box -> {
+            TextField name = NotesPage.field(box, "Name", 1);
+            name.setText(edit ? current.name : "My theme");
+            TextField canvas = NotesPage.field(box, "Canvas", 1);
+            TextField cards = NotesPage.field(box, "Cards", 1);
+            TextField text = NotesPage.field(box, "Text", 1);
+            TextField muted = NotesPage.field(box, "Muted", 1);
+            TextField buttons = NotesPage.field(box, "Buttons", 1);
+            TextField accent = NotesPage.field(box, "Accent", 1);
+            canvas.setText(ThemePalette.hex(current.canvas));
+            cards.setText(ThemePalette.hex(current.surface));
+            text.setText(ThemePalette.hex(current.ink));
+            muted.setText(ThemePalette.hex(current.muted));
+            buttons.setText(ThemePalette.hex(current.soft));
+            accent.setText(ThemePalette.hex(current.accent));
+            Widgets.hint(box, "Colours look like #B154F9.");
+            Button cancel = Widgets.button(Icon.CLOSE, "Cancel", StudioStyle.CHOICE);
+            Button save = Widgets.button(Icon.PALETTE, "Save", StudioStyle.PRIMARY);
+            Widgets.buttonRow(box, 340, cancel, save);
+            cancel.addClickCommands(source -> GuiGlobals.getInstance().getPopupState().closePopup(box));
+            save.addClickCommands(source -> saveTheme(box, name, canvas, cards, text, muted, buttons, accent,
+                    previousName, previousId));
+        });
+    }
+
+    private void saveTheme(Container dialog, TextField name, TextField canvas, TextField cards, TextField text,
+                           TextField muted, TextField buttons, TextField accent, String previousName,
+                           String previousId) {
+        String cleaned = name.getText().strip();
+        if (cleaned.isEmpty()) {
+            workspace.status("A theme needs a name");
+            return;
+        }
+        if (cleaned.equalsIgnoreCase("Light") || cleaned.equalsIgnoreCase("Dark")
+                || cleaned.equalsIgnoreCase("Black")) {
+            workspace.status("Light, Dark and Black are built in");
+            return;
+        }
+        if (!THEME_COLOUR.matcher(canvas.getText().strip()).matches()
+                || !THEME_COLOUR.matcher(cards.getText().strip()).matches()
+                || !THEME_COLOUR.matcher(text.getText().strip()).matches()
+                || !THEME_COLOUR.matcher(muted.getText().strip()).matches()
+                || !THEME_COLOUR.matcher(buttons.getText().strip()).matches()
+                || !THEME_COLOUR.matcher(accent.getText().strip()).matches()) {
+            workspace.status("Colours look like #B154F9");
+            return;
+        }
+        ThemePalette theme = ThemePalette.custom(cleaned, Integer.parseInt(canvas.getText().strip().substring(1), 16),
+                Integer.parseInt(cards.getText().strip().substring(1), 16),
+                Integer.parseInt(text.getText().strip().substring(1), 16),
+                Integer.parseInt(muted.getText().strip().substring(1), 16),
+                Integer.parseInt(buttons.getText().strip().substring(1), 16),
+                Integer.parseInt(accent.getText().strip().substring(1), 16));
+        try {
+            ThemeLibrary library = ThemeLibrary.forUser();
+            library.save(theme);
+            if (previousId != null && !previousId.equals(theme.id)) {
+                library.delete(previousName);
+            }
+            AppTheme.useCustom(theme);
+            workspace.applyTheme();
+            GuiGlobals.getInstance().getPopupState().closePopup(dialog);
+            showThemeChoices();
+            showSavedThemes();
+        } catch (IOException e) {
+            workspace.showError("Could not save the theme", e.getMessage(), e);
+        }
     }
 
     // Picking a size only stores it; "Apply window settings" applies it.

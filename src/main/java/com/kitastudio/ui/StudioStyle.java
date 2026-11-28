@@ -4,14 +4,23 @@ import com.jme3.asset.AssetManager;
 import com.jme3.font.BitmapFont;
 import com.jme3.math.ColorRGBA;
 import com.jme3.math.Vector3f;
+import com.jme3.scene.Node;
+import com.jme3.scene.Spatial;
+import com.simsilica.lemur.Button;
 import com.simsilica.lemur.GuiGlobals;
+import com.simsilica.lemur.Label;
+import com.simsilica.lemur.Panel;
+import com.simsilica.lemur.TextField;
 import com.simsilica.lemur.HAlignment;
 import com.simsilica.lemur.Insets3f;
 import com.simsilica.lemur.VAlignment;
+import com.simsilica.lemur.component.IconComponent;
 import com.simsilica.lemur.component.QuadBackgroundComponent;
+import com.simsilica.lemur.core.GuiComponent;
 import com.simsilica.lemur.style.Attributes;
 import com.simsilica.lemur.style.ElementId;
 import com.simsilica.lemur.style.Styles;
+import java.util.ArrayList;
 
 /** Lemur styles for the studio, matched by element name; {@link #apply} must run before the interface is built. */
 final class StudioStyle {
@@ -51,29 +60,35 @@ final class StudioStyle {
     /** The vertical slider used as a scroll bar; Lemur names its parts "scroll.slider.range" and so on. */
     static final ElementId SCROLL_BAR = new ElementId("scroll.slider");
 
-    static final ColorRGBA WHITE = rgb(0xFFFFFF);
+    static final ColorRGBA CANVAS = rgb(0xF2F2F2);
+    static final ColorRGBA SURFACE = rgb(0xFFFFFF);
     static final ColorRGBA INK = rgb(0x141414);
     static final ColorRGBA MUTED = rgb(0x7A7A7A);
+    static final ColorRGBA SOFT = rgb(0xEEEEEE);
     static final ColorRGBA ACCENT = rgb(0xB154F9);
-    static final ColorRGBA CANVAS = rgb(0xF2F2F2);
+    static final ColorRGBA TRACK = rgb(0xE4E4E4);
+    static final ColorRGBA ACCENT_TINT = rgb(0xF4E9FE);
+    static final ColorRGBA ACCENT_FILL = rgb(0xD7B0FB);
+    static final ColorRGBA PRIMARY_HOVER_TEXT = rgb(0xD9B3FC);
     static final float DOCK_MARGIN = 12f;
     static final float CARD_PADDING = 14f;
-    private static final ColorRGBA SOFT = rgb(0xEEEEEE);
-    private static final ColorRGBA TRACK = rgb(0xE4E4E4);
-    private static final ColorRGBA ACCENT_TINT = rgb(0xF4E9FE);
-    private static final ColorRGBA ACCENT_FILL = rgb(0xD7B0FB);
     private static final ColorRGBA CLEAR = new ColorRGBA(0, 0, 0, 0);
+    private static BitmapFont mediumFont;
+    private static BitmapFont tinyFont;
 
     private StudioStyle() {
     }
 
     static void apply(AssetManager assetManager) {
+        paint(AppTheme.current());
         BitmapFont body = FontFactory.create(assetManager, "/Fonts/Inter-Regular.ttf", 13);
         BitmapFont small = FontFactory.create(assetManager, "/Fonts/Inter-Regular.ttf", 12);
         BitmapFont tiny = FontFactory.create(assetManager, "/Fonts/Inter-Medium.ttf", 10);
         BitmapFont medium = FontFactory.create(assetManager, "/Fonts/Inter-Medium.ttf", 13);
         BitmapFont heading = FontFactory.create(assetManager, "/Fonts/Inter-Medium.ttf", 15);
         BitmapFont title = FontFactory.create(assetManager, "/Fonts/Inter-Medium.ttf", 18);
+        mediumFont = medium;
+        tinyFont = tiny;
 
         Styles styles = GuiGlobals.getInstance().getStyles();
 
@@ -93,6 +108,81 @@ final class StudioStyle {
         styleSliders(styles);
 
         styles.setDefaultStyle(NAME);
+    }
+
+    /** Writes the palette into the colour objects the styles already point at. */
+    static void paint(ThemePalette palette) {
+        write(CANVAS, palette.canvas);
+        write(SURFACE, palette.surface);
+        write(INK, palette.ink);
+        write(MUTED, palette.muted);
+        write(SOFT, palette.soft);
+        write(ACCENT, palette.accent);
+        write(TRACK, palette.track);
+        write(ACCENT_TINT, palette.accentTint);
+        write(ACCENT_FILL, palette.accentFill);
+        write(PRIMARY_HOVER_TEXT, palette.primaryHoverText);
+    }
+
+    private static int themeVersion;
+
+    /** Counts theme switches; a page cached before a switch is refreshed when it is next shown. */
+    static int themeVersion() {
+        return themeVersion;
+    }
+
+    /** Rebuilds the style attributes from the palette just painted. Call once per switch, before {@link #refreshTree}. */
+    static void rebuildStyles() {
+        Styles styles = GuiGlobals.getInstance().getStyles();
+        stylePanels(styles);
+        styleButtons(styles, mediumFont, tinyFont);
+        styleSliders(styles);
+        themeVersion++;
+    }
+
+    /** Pushes the current palette onto elements already built. Touches colours and backgrounds only, never insets, sizes or fonts. */
+    static void refreshTree(Spatial spatial) {
+        if (spatial instanceof Panel panel) {
+            refreshColours(panel);
+        }
+        if (spatial instanceof Node node) {
+            for (Spatial child : new ArrayList<>(node.getChildren())) {
+                refreshTree(child);
+            }
+        }
+    }
+
+    private static void refreshColours(Panel panel) {
+        if (panel.getElementId() != null) {
+            Attributes attrs = GuiGlobals.getInstance().getStyles().getAttributes(panel.getElementId(), NAME);
+            GuiComponent background = attrs.get("background", GuiComponent.class, false);
+            // A background the code removed (CameraTabs) stays removed.
+            if (background != null && panel.getBackground() != null) {
+                panel.setBackground(background.clone());
+            }
+            if (panel instanceof Label label) {
+                setIfPresent(attrs, "color", true, color -> label.setColor(color.clone()));
+            }
+            if (panel instanceof Button button) {
+                setIfPresent(attrs, "highlightColor", false, color -> button.setHighlightColor(color.clone()));
+                setIfPresent(attrs, "focusColor", false, color -> button.setFocusColor(color.clone()));
+            }
+            if (panel instanceof TextField field) {
+                setIfPresent(attrs, "color", true, color -> field.setColor(color.clone()));
+            }
+        }
+        // Icons hold the shared palette colour objects that paint already changed; setting them again makes the material re-read them.
+        if (panel instanceof Label label && label.getIcon() instanceof IconComponent icon) {
+            icon.setColor(icon.getColor());
+        }
+    }
+
+    private static void setIfPresent(Attributes attrs, String name, boolean lookupDefault,
+                                     java.util.function.Consumer<ColorRGBA> setter) {
+        ColorRGBA color = attrs.get(name, ColorRGBA.class, lookupDefault);
+        if (color != null) {
+            setter.accept(color);
+        }
     }
 
     private static void styleText(Styles styles, BitmapFont title, BitmapFont heading, BitmapFont medium,
@@ -127,14 +217,14 @@ final class StudioStyle {
     }
 
     private static void stylePanels(Styles styles) {
-        styles.getSelector(TOP_BAR.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 14, 10));
-        styles.getSelector(STATUS_BAR.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 14, 4));
-        styles.getSelector(RAIL.getId(), NAME).set("background", new QuadBackgroundComponent(WHITE, 8, 10));
+        styles.getSelector(TOP_BAR.getId(), NAME).set("background", new QuadBackgroundComponent(SURFACE, 14, 10));
+        styles.getSelector(STATUS_BAR.getId(), NAME).set("background", new QuadBackgroundComponent(SURFACE, 14, 4));
+        styles.getSelector(RAIL.getId(), NAME).set("background", new QuadBackgroundComponent(SURFACE, 8, 10));
         styles.getSelector(DOCK.getId(), NAME).set("background",
                 new QuadBackgroundComponent(CANVAS, DOCK_MARGIN, DOCK_MARGIN));
 
         Attributes card = styles.getSelector(CARD.getId(), NAME);
-        card.set("background", RoundedShapes.filled(WHITE, 14, CARD_PADDING, 12));
+        card.set("background", RoundedShapes.filled(SURFACE, 14, CARD_PADDING, 12));
         card.set("insets", new Insets3f(0, 0, 10, 0));
 
         Attributes track = styles.getSelector(TAB_BAR.getId(), NAME);
@@ -143,8 +233,8 @@ final class StudioStyle {
 
         styles.getSelector(SCRUBBER.getId(), NAME).set("insets", new Insets3f(0, 0, 8, 0));
 
-        styles.getSelector(DIALOG.getId(), NAME).set("background", RoundedShapes.filled(WHITE, 18, 22, 18));
-        styles.getSelector(MENU.getId(), NAME).set("background", RoundedShapes.filled(WHITE, 12, 6, 6));
+        styles.getSelector(DIALOG.getId(), NAME).set("background", RoundedShapes.filled(SURFACE, 18, 22, 18));
+        styles.getSelector(MENU.getId(), NAME).set("background", RoundedShapes.filled(SURFACE, 12, 6, 6));
 
         Attributes field = styles.getSelector("textField", NAME);
         field.set("background", RoundedShapes.filled(SOFT, 8, 10, 8));
@@ -163,9 +253,9 @@ final class StudioStyle {
 
         Attributes primary = styles.getSelector(PRIMARY.getId(), NAME);
         primary.set("background", RoundedShapes.filled(INK, 16, 16, 8));
-        primary.set("color", WHITE);
-        primary.set("highlightColor", rgb(0xD9B3FC));
-        primary.set("focusColor", WHITE);
+        primary.set("color", SURFACE);
+        primary.set("highlightColor", PRIMARY_HOVER_TEXT);
+        primary.set("focusColor", SURFACE);
 
         styles.getSelector(CHOICE.getId(), NAME).set("background", RoundedShapes.filled(SOFT, 10, 10, 7));
         Attributes chosen = styles.getSelector(CHOSEN.getId(), NAME);
@@ -180,7 +270,7 @@ final class StudioStyle {
         segment.set("textHAlignment", HAlignment.Center);
         segment.set("insets", new Insets3f(0, 0, 0, 0));
         Attributes chosenSegment = styles.getSelector(CHOSEN_SEGMENT.getId(), NAME);
-        chosenSegment.set("background", RoundedShapes.filled(WHITE, 8, 9, 5));
+        chosenSegment.set("background", RoundedShapes.filled(SURFACE, 8, 9, 5));
         chosenSegment.set("color", INK);
         chosenSegment.set("focusColor", INK);
 
@@ -238,5 +328,9 @@ final class StudioStyle {
     static ColorRGBA rgb(int hex) {
         return new ColorRGBA().setAsSrgb(
                 ((hex >> 16) & 0xFF) / 255f, ((hex >> 8) & 0xFF) / 255f, (hex & 0xFF) / 255f, 1f);
+    }
+
+    private static void write(ColorRGBA color, int hex) {
+        color.setAsSrgb(((hex >> 16) & 0xFF) / 255f, ((hex >> 8) & 0xFF) / 255f, (hex & 0xFF) / 255f, 1f);
     }
 }

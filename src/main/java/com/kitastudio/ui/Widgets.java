@@ -122,7 +122,7 @@ final class Widgets {
         return dialog;
     }
 
-    // Matches the dialog background's side padding (StudioStyle: RoundedShapes.filled(WHITE, 18, 22, 18)).
+    // Matches the dialog background's side padding (StudioStyle: RoundedShapes.filled(SURFACE, 18, 22, 18)).
     static final float DIALOG_PADDING = 22f;
     private static final float DIALOG_BUTTON_GAP = 8f;
 
@@ -151,7 +151,7 @@ final class Widgets {
 
     static Button button(Icon icon, String text, ElementId look) {
         Button button = new Button(text, look);
-        button.setIcon(Icons.component(icon, look == StudioStyle.PRIMARY ? StudioStyle.WHITE
+        button.setIcon(Icons.component(icon, look == StudioStyle.PRIMARY ? StudioStyle.SURFACE
                 : look == StudioStyle.CHOSEN ? StudioStyle.ACCENT : StudioStyle.INK));
         return button;
     }

@@ -883,6 +883,18 @@ public class Workspace extends BaseAppState {
         title.setText("Kita Studio  \u00B7  " + name);
     }
 
+    /** Repaints the open studio from the palette just chosen. Engine thread. */
+    void applyTheme() {
+        StudioStyle.paint(AppTheme.current());
+        StudioStyle.rebuildStyles();
+        StudioStyle.refreshTree(gui);
+        Node popupNode = GuiGlobals.getInstance().getPopupState().getGuiNode();
+        if (popupNode != null && popupNode != gui) {
+            StudioStyle.refreshTree(popupNode);
+        }
+        ScrollingPage.refreshAll();
+    }
+
     void status(String message) {
         status.setText(message);
         // A trail of what the user did, for debug mode.

@@ -15,8 +15,6 @@ final class DockGrip {
     /** Straddles the dock's edge. */
     static final float WIDTH = 8f;
     private static final ColorRGBA HIDDEN = new ColorRGBA(0f, 0f, 0f, 0f);
-    private static final ColorRGBA SHOWN = new ColorRGBA(StudioStyle.ACCENT.r, StudioStyle.ACCENT.g,
-            StudioStyle.ACCENT.b, 0.6f);
 
     interface Drag {
         void to(float x);
@@ -24,6 +22,7 @@ final class DockGrip {
 
     private final Panel strip = new Panel();
     private final QuadBackgroundComponent look = new QuadBackgroundComponent(HIDDEN.clone());
+    private final ColorRGBA shown = new ColorRGBA();
     private boolean hovered;
     private boolean dragging;
 
@@ -67,7 +66,13 @@ final class DockGrip {
     }
 
     private void showState() {
-        look.setColor(hovered || dragging ? SHOWN : HIDDEN);
+        if (hovered || dragging) {
+            shown.set(StudioStyle.ACCENT);
+            shown.a = 0.6f;
+            look.setColor(shown);
+        } else {
+            look.setColor(HIDDEN);
+        }
     }
 
     Panel panel() {

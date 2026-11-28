@@ -24,6 +24,10 @@ import com.simsilica.lemur.event.MouseAppState;
 import com.simsilica.lemur.event.MouseEventControl;
 import com.simsilica.lemur.event.MouseListener;
 import com.simsilica.lemur.event.PickState;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /** A dock page that scrolls; Lemur cannot clip, so it is drawn by its own view cut to the space. */
 final class ScrollingPage {
@@ -35,6 +39,7 @@ final class ScrollingPage {
     private static final float WHEEL_UNITS_PER_CLICK = 120f;
     // The camera looks down at the page from this height; the page's layers sit just above z = 0.
     private static final float CAMERA_HEIGHT = 500f;
+    private static final List<ScrollingPage> LIVE = new CopyOnWriteArrayList<>();
 
     private final Camera camera;
     private final Camera screen;
@@ -53,6 +58,7 @@ final class ScrollingPage {
     // Lemur keeps the vector given as a preferred size, so each part needs its own.
     private final Vector3f barSize = new Vector3f();
     private final Vector3f strutSize = new Vector3f();
+    private final Map<Panel, Integer> pageVersions = new WeakHashMap<>();
 
     private Panel page;
     private float strutWidth = -1f;
@@ -65,6 +71,7 @@ final class ScrollingPage {
 
     /** Create every ScrollingPage before {@link PopupLayer}: views draw in the order they are made. */
     ScrollingPage(Application app) {
+        LIVE.add(this);
         camera = new Camera(1, 1);
         camera.setParallelProjection(true);
         camera.lookAtDirection(new Vector3f(0, 0, -1), Vector3f.UNIT_Y);
@@ -77,7 +84,8 @@ final class ScrollingPage {
         view.attachScene(root);
         view.setEnabled(false);
 
-        // A background in the dock's colour, so the gaps between cards also catch the wheel.
+        // A background in the dock's colour, so the gaps between cards also catch the wheel. {@link #refresh}
+        // replaces it when the theme changes.
         holder.setBackground(new QuadBackgroundComponent(StudioStyle.CANVAS));
         holder.addChild(strut);
         MouseEventControl.addListenersToSpatial(holder, new PageListener());
@@ -85,11 +93,32 @@ final class ScrollingPage {
         app.getStateManager().getState(MouseAppState.class).addCollisionRoot(root, view, PickState.PICK_LAYER_GUI);
     }
 
+    static void refreshAll() {
+        for (ScrollingPage each : LIVE) {
+            each.refresh();
+        }
+    }
+
+    private void refresh() {
+        view.setBackgroundColor(StudioStyle.CANVAS);
+        holder.setBackground(new QuadBackgroundComponent(StudioStyle.CANVAS));
+        StudioStyle.refreshTree(holder);      // holder is detached while the dock is closed, so go there directly
+        StudioStyle.refreshTree(scrollBar);   // detached while nothing scrolls
+        if (page != null) {
+            pageVersions.put(page, StudioStyle.themeVersion());
+        }
+    }
+
     void show(Panel newPage) {
         if (page != null) {
             holder.removeChild(page);
         }
         page = newPage;
+        int version = StudioStyle.themeVersion();
+        if (pageVersions.getOrDefault(newPage, 0) != version) {
+            StudioStyle.refreshTree(newPage);   // built before a theme switch and not shown since
+        }
+        pageVersions.put(newPage, version);
         holder.addChild(page);
         scroll = 0f;
         syncScrollBar();
