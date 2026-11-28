@@ -126,7 +126,7 @@ public final class LookLibrary {
     }
 
     /** A lower-case name usable as a file name on every system; {@code suffix} rescues blank and reserved names. */
-    static String safeStem(String name, String suffix) {
+    public static String safeStem(String name, String suffix) {
         String stem = name.strip().replaceAll("[^\\p{L}\\p{N} _-]", "_");
         if (stem.length() > MAX_NAME) {
             stem = stem.substring(0, MAX_NAME);

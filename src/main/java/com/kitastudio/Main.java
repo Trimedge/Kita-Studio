@@ -19,6 +19,7 @@ import com.kitastudio.scene.BuiltInModel;
 import com.kitastudio.scene.Floor;
 import com.kitastudio.scene.StageSet;
 import com.kitastudio.scene.Props;
+import com.kitastudio.ui.AppTheme;
 import com.kitastudio.ui.CameraKeys;
 import com.kitastudio.ui.ErrorWindow;
 import com.kitastudio.ui.LaunchWindow;
@@ -56,6 +57,7 @@ public class Main extends SimpleApplication {
         LOG.info(AppInfo.NAME + " " + AppInfo.VERSION + " on " + System.getProperty("os.name") + " "
                 + System.getProperty("os.version") + " (" + System.getProperty("os.arch") + "), Java "
                 + System.getProperty("java.version") + (AppLog.isDebug() ? ", debug mode" : ""));
+        AppTheme.installFromDisk();
         if (System.getProperty("os.name", "").toLowerCase().startsWith("mac")) {
             // macOS: the 3D window must own the first thread, so skip the Swing launcher; closing quits.
             runStudio(new LaunchWindow.Launch(SettingsStore.load(), null, AspectRatio.FREE), null);
