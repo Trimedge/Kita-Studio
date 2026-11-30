@@ -142,6 +142,9 @@ final class HelpMenu {
             control(dialog, "Tab", "Hide or show both docks");
             control(dialog, "G / H", "Composition guide / light shapes");
             control(dialog, "T", "Lock or free the tripod");
+            control(dialog, "P", "Flat (2D) view / perspective");
+            control(dialog, ", / .", "Roll the camera left / right 5\u00B0");
+            control(dialog, "R", "Level the horizon");
             control(dialog, "0, 1 to 9", "Main camera tab, camera tab 1 to 9");
         });
     }

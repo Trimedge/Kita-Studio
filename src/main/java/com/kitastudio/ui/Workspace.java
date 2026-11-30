@@ -123,6 +123,7 @@ public class Workspace extends BaseAppState {
     private static final float[] SNAPSHOT_ROTATION = {0, 0, 0, 1};
     // The - and = keys step through these, the focal lengths of common prime lenses.
     private static final float[] PRIME_LENSES = {14, 24, 35, 50, 85, 135, 200};
+    static final float ROLL_STEP_DEGREES = 5f;
 
     final Props props;
     final Lights lights;
@@ -582,6 +583,36 @@ public class Workspace extends BaseAppState {
         camera.setLocked(!camera.isLocked());
         inspector.refresh();
         status(camera.isLocked() ? "Tripod locked" : "Tripod free to move");
+    }
+
+    void toggleFlatView() {
+        setFlatView(!camera.isFlat());
+        inspector.refresh();
+    }
+
+    void setFlatView(boolean on) {
+        camera.setFlat(on);
+        status(on ? "Flat view: no perspective. Depth blur, Contact shadows and Haze are off" : "Perspective view");
+    }
+
+    void rollCamera(float degrees) {
+        if (camera.isLocked()) {
+            status("Tripod locked: free it to roll the camera");
+            return;
+        }
+        camera.roll((float) Math.toRadians(degrees));
+        float now = (float) Math.toDegrees(camera.getRoll());
+        status(Math.abs(now) < 0.5f ? "Camera level"
+                : String.format(Locale.ROOT, "Camera rolled %.0f\u00B0 %s", Math.abs(now), now > 0 ? "right" : "left"));
+    }
+
+    void levelCamera() {
+        if (camera.isLocked()) {
+            status("Tripod locked: free it to level the camera");
+            return;
+        }
+        camera.levelHorizon();
+        status("Camera level");
     }
 
     void showShortcuts() {

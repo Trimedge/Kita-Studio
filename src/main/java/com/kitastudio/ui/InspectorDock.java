@@ -96,6 +96,7 @@ final class InspectorDock {
     private static final ToneControl[] TONES = ToneControl.values();
     private final Scrubber[] tone = new Scrubber[TONES.length];
     private Container tripodChoice;
+    private Container flatChoice;
     private Container viewLights;
 
     private ScrollingList layerList;
@@ -359,6 +360,24 @@ final class InspectorDock {
         focus.addClickCommands(source -> workspace.focusOnSelected());
         Widgets.hint(lens, "Lower f-numbers blur the background more.");
 
+        Container view = Widgets.card(page, "View");
+        flatChoice = Widgets.optionsTrack(view);
+        showFlat();
+        Widgets.hint(view, "Flat view has no perspective: things keep their size at any distance. Zoom with Focus "
+                + "distance (or the wheel when orbiting). Depth blur, Contact shadows and Haze are off in flat view.");
+
+        Container roll = Widgets.card(page, "Roll");
+        Container turns = roll.addChild(Widgets.evenRow());
+        Button rollLeft = turns.addChild(Widgets.button(Icon.CHEVRON_LEFT, "Left", StudioStyle.CHOICE));
+        Widgets.wrap(rollLeft, Widgets.HALF_CARD_WIDTH);
+        rollLeft.addClickCommands(source -> workspace.rollCamera(-Workspace.ROLL_STEP_DEGREES));
+        Button rollRight = turns.addChild(Widgets.button(Icon.CHEVRON_RIGHT, "Right", StudioStyle.CHOICE));
+        Widgets.wrap(rollRight, Widgets.HALF_CARD_WIDTH);
+        rollRight.addClickCommands(source -> workspace.rollCamera(Workspace.ROLL_STEP_DEGREES));
+        Button level = roll.addChild(Widgets.button(Icon.RESET, "Level horizon", StudioStyle.CHOICE));
+        level.addClickCommands(source -> workspace.levelCamera());
+        Widgets.hint(roll, "Tilts the camera 5\u00B0 a click. Keys: , . and R.");
+
         Container exposureCard = Widgets.card(page, "Exposure");
         exposure = new Scrubber(exposureCard, "Exposure", "%+.1f EV", -3, 3, 0, 0.1);
         whiteBalance = new Scrubber(exposureCard, "White balance", "%.0f K", 2500, 10000,
@@ -388,6 +407,11 @@ final class InspectorDock {
                 index -> workspace.camera.setLocked(index == 1));
     }
 
+    private void showFlat() {
+        Widgets.options(flatChoice, new String[] {"Perspective", "Flat (2D)"}, workspace.camera.isFlat() ? 1 : 0,
+                index -> workspace.setFlatView(index == 1));
+    }
+
     // Cleared inside its own click: fine, as the options track already rebuilds itself on a click.
     private void showViewLights() {
         viewLights.clearChildren();
@@ -413,6 +437,7 @@ final class InspectorDock {
             tone[control.ordinal()].show(workspace.post.getTone(control));
         }
         showTripod();
+        showFlat();
         showViewLights();
         showEffects();
         notesPage.refresh();

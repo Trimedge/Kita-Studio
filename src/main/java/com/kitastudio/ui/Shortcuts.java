@@ -118,6 +118,10 @@ final class Shortcuts extends DefaultRawInputListener {
             case KeyInput.KEY_G -> workspace.toggleGuide();
             case KeyInput.KEY_H -> workspace.toggleLightShapes();
             case KeyInput.KEY_T -> workspace.toggleTripod();
+            case KeyInput.KEY_P -> workspace.toggleFlatView();
+            case KeyInput.KEY_COMMA -> workspace.rollCamera(-Workspace.ROLL_STEP_DEGREES);
+            case KeyInput.KEY_PERIOD -> workspace.rollCamera(Workspace.ROLL_STEP_DEGREES);
+            case KeyInput.KEY_R -> workspace.levelCamera();
             case KeyInput.KEY_F1 -> workspace.showShortcuts();
             case KeyInput.KEY_F -> workspace.focusOnSelected();
             case KeyInput.KEY_TAB -> workspace.toggleDocks();

@@ -72,6 +72,8 @@ From left to right:
 - The mouse wheel does not zoom the camera: zoom belongs to the focal length slider on the Camera tab. With orbiting on, the wheel moves the camera itself closer (a dolly), which changes the perspective as walking closer does.
 - Orbiting keeps the camera aimed at the middle of the selected object, at the same distance, never over the top and never below the floor.
 - When the tripod is **Locked** (Camera tab), the keys and mouse cannot move or turn the camera, like a camera on a tripod. The focal length can still change, as you can zoom a lens on a tripod.
+- **Flat (2D)** view (Camera tab, View card, or P) drops perspective: things keep their size at any distance. Lights and shadows still work; Depth blur, Contact shadows and Haze are off while it is on (the layers stay and come back in perspective). Focus distance zooms, and so does the wheel with orbiting on. It is a session view mode: not saved in scenes, saved views or undo.
+- **Roll** (Camera tab, or , . and R) tilts the camera around the lens, 5 degrees a step; right-drag, arrows, orbit and the wheel keep the tilt. Saved views and scene files keep it, since they store the full orientation. A locked tripod blocks it.
 - While a menu or window (Help, bug report, custom crop shape) is open, typing does not move the camera or a light.
 - Light keys move at 60 degrees and 2 metres per second while held.
 
@@ -99,6 +101,9 @@ Ctrl is Cmd on a Mac. Shortcuts do nothing while you type in a text box. The men
 | G | Show or hide the composition guide (the last one chosen; thirds at first) |
 | H | Show or hide the light shapes |
 | T | Lock or free the tripod |
+| P | Flat (2D) view or perspective |
+| , and . | Roll the camera 5 degrees left or right |
+| R | Level the horizon |
 | 0 | Open the Main camera tab |
 | 1 to 9 | Open camera tab 1 to 9 (saved views 1 to 9) |
 | F1 | This list |
