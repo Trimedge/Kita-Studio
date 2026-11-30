@@ -5,6 +5,8 @@ import com.kitastudio.io.LookLibrary;
 /** Six colours the user picks, plus the four the program derives. Built-ins keep their own derived colours. */
 public final class ThemePalette {
 
+    private static final double DARK_BELOW = 0.4;
+
     public final String name;
     /** {@code light}, {@code dark}, {@code black}, or the saved file's stem. */
     public final String id;
@@ -15,6 +17,8 @@ public final class ThemePalette {
     public final int soft;
     public final int accent;
     public final int track;
+    /** Fill of the chosen segment on its track. */
+    public final int raised;
     public final int accentTint;
     public final int accentFill;
     public final int primaryHover;
@@ -22,7 +26,8 @@ public final class ThemePalette {
     public final int primaryHoverText;
 
     private ThemePalette(String name, String id, int canvas, int surface, int ink, int muted, int soft, int accent,
-                         int track, int accentTint, int accentFill, int primaryHover, int primaryHoverText) {
+                         int track, int raised, int accentTint, int accentFill, int primaryHover,
+                         int primaryHoverText) {
         this.name = name;
         this.id = id;
         this.canvas = canvas;
@@ -32,6 +37,7 @@ public final class ThemePalette {
         this.soft = soft;
         this.accent = accent;
         this.track = track;
+        this.raised = raised;
         this.accentTint = accentTint;
         this.accentFill = accentFill;
         this.primaryHoverText = primaryHoverText;
@@ -40,7 +46,7 @@ public final class ThemePalette {
 
     public static ThemePalette light() {
         return new ThemePalette("Light", "light", 0xF2F2F2, 0xFFFFFF, 0x141414, 0x7A7A7A, 0xEEEEEE, 0xB154F9,
-                0xE4E4E4, 0xF4E9FE, 0xD7B0FB, 0x2A2A2A, 0xD9B3FC);
+                0xE4E4E4, 0xFFFFFF, 0xF4E9FE, 0xD7B0FB, 0x2A2A2A, 0xD9B3FC);
     }
 
     public static ThemePalette dark() {
@@ -71,11 +77,16 @@ public final class ThemePalette {
 
     /** Same colours, with the stem of the file that actually holds them. */
     public ThemePalette withId(String id) {
-        return new ThemePalette(name, id, canvas, surface, ink, muted, soft, accent, track, accentTint, accentFill,
-                primaryHover, primaryHoverText);
+        return new ThemePalette(name, id, canvas, surface, ink, muted, soft, accent, track, raised, accentTint,
+                accentFill, primaryHover, primaryHoverText);
     }
 
-    /** sRGB relative luminance, 0–1. Dark window chrome is used below 0.4. */
+    /** Dark themes get dark window chrome and a track that sinks into the canvas. */
+    public boolean isDark() {
+        return relativeLuminance(canvas) < DARK_BELOW;
+    }
+
+    /** sRGB relative luminance, 0–1. Dark window chrome is used below {@link #DARK_BELOW}. */
     public static double relativeLuminance(int hex) {
         double red = linear(((hex >> 16) & 0xFF) / 255.0);
         double green = linear(((hex >> 8) & 0xFF) / 255.0);
@@ -89,9 +100,11 @@ public final class ThemePalette {
 
     private static ThemePalette derived(String name, String id, int canvas, int surface, int ink, int muted, int soft,
                                         int accent) {
+        boolean dark = relativeLuminance(canvas) < DARK_BELOW;
+        // On dark themes the track sinks into the canvas and the chosen segment is lifted off it.
         return new ThemePalette(name, id, canvas, surface, ink, muted, soft, accent,
-                mix(soft, ink, 8), mix(surface, accent, 14), mix(surface, accent, 62), mix(ink, surface, 18),
-                mix(surface, accent, 45));
+                dark ? canvas : mix(soft, ink, 8), dark ? soft : surface, mix(surface, accent, 14),
+                mix(surface, accent, 62), mix(ink, surface, 18), mix(surface, accent, 45));
     }
 
     /** Each channel is {@code (a * (100 - percentOfB) + b * percentOfB) / 100}. */

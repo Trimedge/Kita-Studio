@@ -16,7 +16,7 @@ final class SwingLook {
     static void apply() {
         String accent = String.format("#%06X", AppTheme.current().accent);
         FlatLaf.setGlobalExtraDefaults(Map.of("@accentColor", accent));
-        if (ThemePalette.relativeLuminance(AppTheme.current().canvas) < 0.4) {
+        if (AppTheme.current().isDark()) {
             FlatDarkLaf.setup();
         } else {
             FlatLightLaf.setup();

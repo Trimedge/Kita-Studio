@@ -45,4 +45,27 @@ class ThemePaletteTest {
         assertTrue(ThemePalette.relativeLuminance(0xF2F2F2) >= 0.4);
         assertTrue(ThemePalette.relativeLuminance(0x1C1C1E) < 0.4);
     }
+
+    @Test
+    void segmentedSwitchReadsRaisedOnEveryTheme() {
+        for (ThemePalette theme : new ThemePalette[] {ThemePalette.light(), ThemePalette.dark(), ThemePalette.black()}) {
+            double track = ThemePalette.relativeLuminance(theme.track);
+            double label = ThemePalette.relativeLuminance(theme.muted);
+            double contrast = (Math.max(label, track) + 0.05) / (Math.min(label, track) + 0.05);
+            assertTrue(ThemePalette.relativeLuminance(theme.raised) > track, theme.id + " raised");
+            assertTrue(track <= ThemePalette.relativeLuminance(theme.surface), theme.id + " track");
+            assertTrue(contrast >= 3.0, theme.id + " label contrast " + contrast);
+        }
+    }
+
+    @Test
+    void darkThemesSinkTheTrackIntoTheCanvas() {
+        assertEquals(ThemePalette.dark().canvas, ThemePalette.dark().track);
+        assertEquals(ThemePalette.dark().soft, ThemePalette.dark().raised);
+        assertEquals(0x000000, ThemePalette.black().track);
+        assertEquals(0xFFFFFF, ThemePalette.light().raised);
+        assertTrue(ThemePalette.dark().isDark());
+        assertTrue(ThemePalette.black().isDark());
+        assertTrue(!ThemePalette.light().isDark());
+    }
 }

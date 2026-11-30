@@ -67,6 +67,7 @@ final class StudioStyle {
     static final ColorRGBA SOFT = rgb(0xEEEEEE);
     static final ColorRGBA ACCENT = rgb(0xB154F9);
     static final ColorRGBA TRACK = rgb(0xE4E4E4);
+    static final ColorRGBA RAISED = rgb(0xFFFFFF);
     static final ColorRGBA ACCENT_TINT = rgb(0xF4E9FE);
     static final ColorRGBA ACCENT_FILL = rgb(0xD7B0FB);
     static final ColorRGBA PRIMARY_HOVER_TEXT = rgb(0xD9B3FC);
@@ -119,6 +120,7 @@ final class StudioStyle {
         write(SOFT, palette.soft);
         write(ACCENT, palette.accent);
         write(TRACK, palette.track);
+        write(RAISED, palette.raised);
         write(ACCENT_TINT, palette.accentTint);
         write(ACCENT_FILL, palette.accentFill);
         write(PRIMARY_HOVER_TEXT, palette.primaryHoverText);
@@ -270,7 +272,7 @@ final class StudioStyle {
         segment.set("textHAlignment", HAlignment.Center);
         segment.set("insets", new Insets3f(0, 0, 0, 0));
         Attributes chosenSegment = styles.getSelector(CHOSEN_SEGMENT.getId(), NAME);
-        chosenSegment.set("background", RoundedShapes.filled(SURFACE, 8, 9, 5));
+        chosenSegment.set("background", RoundedShapes.filled(RAISED, 8, 9, 5));
         chosenSegment.set("color", INK);
         chosenSegment.set("focusColor", INK);
 
