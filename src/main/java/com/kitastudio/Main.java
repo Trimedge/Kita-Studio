@@ -1,5 +1,6 @@
 package com.kitastudio;
 
+import com.jme3.app.LostFocusBehavior;
 import com.jme3.app.SimpleApplication;
 import com.jme3.light.AmbientLight;
 import com.jme3.math.ColorRGBA;
@@ -25,6 +26,7 @@ import com.kitastudio.ui.ErrorWindow;
 import com.kitastudio.ui.LaunchWindow;
 import com.kitastudio.ui.LoadingWindow;
 import com.kitastudio.ui.LightKeyControls;
+import com.kitastudio.ui.WindowControl;
 import com.kitastudio.ui.Workspace;
 import com.simsilica.lemur.GuiGlobals;
 import java.io.File;
@@ -33,9 +35,10 @@ import java.util.concurrent.CountDownLatch;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWWindowIconifyCallback;
 
 /** Starts Kita Studio: shows the launch window, then builds the stage and connects every part. */
-public class Main extends SimpleApplication {
+public class Main extends SimpleApplication implements WindowControl {
 
     private static final Vector3f SUBJECT_CENTRE = new Vector3f(0, 1, 0);
     private static final Logger LOG = Logger.getLogger(Main.class.getName());
@@ -45,6 +48,9 @@ public class Main extends SimpleApplication {
     // main joins it before starting another studio window.
     private volatile Thread engineThread;
     private Workspace workspace;
+    // Engine thread only.
+    private boolean hidden;
+    private GLFWWindowIconifyCallback iconifyCallback;
     // Null on macOS (no Swing before the 3D window) and once the studio has drawn itself.
     private volatile LoadingWindow loading;
     // Frames drawn since start-up; the loading window closes once the first has reached the screen.
@@ -100,6 +106,12 @@ public class Main extends SimpleApplication {
         if (context instanceof LwjglWindow window) {
             GLFW.glfwSetWindowShouldClose(window.getWindowHandle(), false);
         }
+        if (hidden) {
+            // The OS asked to close while hidden: surface the save question.
+            show();
+        } else if (workspace.hideToTray()) {
+            return;
+        }
         workspace.requestClose();
     }
 
@@ -120,10 +132,48 @@ public class Main extends SimpleApplication {
         engineThread = Thread.currentThread();
         closeLoading();
         try {
+            if (iconifyCallback != null && context instanceof LwjglWindow window) {
+                GLFW.glfwSetWindowIconifyCallback(window.getWindowHandle(), null);
+                iconifyCallback.free();
+                iconifyCallback = null;
+            }
             super.destroy();
         } finally {
             closed.countDown();
         }
+    }
+
+    @Override
+    public void hide() {
+        if (hidden || !(context instanceof LwjglWindow window)) {
+            return;
+        }
+        hidden = true;
+        GLFW.glfwHideWindow(window.getWindowHandle());
+        // Keep updating (autosave, off-screen photos) but skip buffer swaps: 20 fps, no CPU spin.
+        setLostFocusBehavior(LostFocusBehavior.ThrottleOnLostFocus);
+        paused = false;
+        context.setAutoFlushFrames(false);
+    }
+
+    @Override
+    public void show() {
+        if (!hidden || !(context instanceof LwjglWindow window)) {
+            return;
+        }
+        long handle = window.getWindowHandle();
+        // Restore also un-minimises; it does nothing for a window that is not minimised.
+        GLFW.glfwRestoreWindow(handle);
+        GLFW.glfwShowWindow(handle);
+        GLFW.glfwFocusWindow(handle);
+        setLostFocusBehavior(LostFocusBehavior.PauseOnLostFocus);
+        context.setAutoFlushFrames(true);
+        hidden = false;
+    }
+
+    @Override
+    public boolean isHidden() {
+        return hidden;
     }
 
     // The second update means the first frame has been swapped onto the screen.
@@ -169,8 +219,17 @@ public class Main extends SimpleApplication {
         // Must run before any Lemur element is created.
         GuiGlobals.initialize(this);
         workspace = new Workspace(props, lights, studioCamera, post, backdrop, floor, stageSet, exporter,
-                settings, launch.scene(), launch.aspect());
+                settings, this, launch.scene(), launch.aspect());
         stateManager.attach(workspace);
+        if (context instanceof LwjglWindow window) {
+            // Runs inside glfwPollEvents on the engine thread.
+            iconifyCallback = GLFWWindowIconifyCallback.create((handle, iconified) -> {
+                if (iconified) {
+                    workspace.hideToTray();
+                }
+            });
+            GLFW.glfwSetWindowIconifyCallback(window.getWindowHandle(), iconifyCallback);
+        }
         stateManager.attach(new CameraKeys(studioCamera));
         new LightKeyControls(inputManager, lights, workspace::getSelectedLight);
     }

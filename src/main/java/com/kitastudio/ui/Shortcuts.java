@@ -86,6 +86,11 @@ final class Shortcuts extends DefaultRawInputListener {
                     }
                 }
             }
+            case KeyInput.KEY_P -> {
+                if (!repeating) {
+                    workspace.quickPhoto();
+                }
+            }
             case KeyInput.KEY_C -> {
                 // Plain Ctrl+C is left alone: it copies text in a box.
                 if (shift && !repeating) {

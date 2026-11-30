@@ -38,6 +38,8 @@ public final class AppLog {
     // jME's class that runs enqueued tasks. Held here: the logging system keeps loggers only weakly, and a
     // collected logger would lose the handler added to it.
     private static final Logger ENGINE_TASKS = Logger.getLogger("com.jme3.app.AppTask");
+    // Kept in a field, or the logging system forgets its level. dbus-java reports every connection at INFO.
+    private static final Logger DBUS = Logger.getLogger("org.freedesktop.dbus");
     private static volatile boolean debug;
     private static volatile boolean started;
     // Told about errors no code caught, on the thread they happened on; null until the studio sets one.
@@ -72,6 +74,7 @@ public final class AppLog {
         }
         Level own = debugMode ? Level.FINE : Level.INFO;
         OWN.setLevel(own);
+        DBUS.setLevel(Level.WARNING);
         for (Handler handler : root.getHandlers()) {
             handler.setLevel(Level.FINE);
         }

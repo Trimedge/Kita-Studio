@@ -35,6 +35,11 @@ dependencies {
     implementation("com.simsilica:lemur:1.16.0")
     // A modern look for the Swing windows (launch window, file dialogs): flat, rounded, our accent colour.
     implementation("com.formdev:flatlaf:3.8")
+    // Linux system tray over D-Bus (StatusNotifierItem): AWT's tray gets no clicks on KDE Plasma.
+    implementation("com.github.hypfvieh:dbus-java-core:5.2.2")
+    implementation("com.github.hypfvieh:dbus-java-transport-native-unixsocket:5.2.2")
+    // dbus-java logs through SLF4J; this sends it to java.util.logging, like the rest of the program.
+    runtimeOnly("org.slf4j:slf4j-jdk14:2.0.17")
 
     testImplementation(platform("org.junit:junit-bom:6.0.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")

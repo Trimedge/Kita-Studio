@@ -27,6 +27,7 @@ import com.kitastudio.io.LookData;
 import com.kitastudio.io.SceneData;
 import com.kitastudio.io.SceneJson;
 import com.kitastudio.io.SceneFile;
+import com.kitastudio.io.QuickPhotos;
 import com.kitastudio.io.SettingsStore;
 import com.kitastudio.lights.Lights;
 import com.kitastudio.lights.LightSettings;
@@ -57,6 +58,7 @@ import com.jme3.input.event.KeyInputEvent;
 import com.simsilica.lemur.Insets3f;
 import java.io.File;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -105,6 +107,7 @@ public class Workspace extends BaseAppState {
     private static final Logger LOG = Logger.getLogger(Workspace.class.getName());
     // The launcher sets these too.
     static final String AUTOSAVE_SETTING = "KitaAutosave";
+    static final String TRAY_SETTING = "KitaTray";
     static final String AUTOSAVE_MINUTES_SETTING = "KitaAutosaveMinutes";
     // Stored as "off" so a missing setting means shadows on.
     static final String SHADOWS_OFF_SETTING = "KitaShadowsOff";
@@ -134,6 +137,7 @@ public class Workspace extends BaseAppState {
     final SceneNotes notes = new SceneNotes();
     private final PhotoExporter exporter;
     private final AppSettings settings;
+    private final WindowControl window;
     private Quality quality;
 
     FileDialogs files;
@@ -192,6 +196,11 @@ public class Workspace extends BaseAppState {
     private boolean includeShotDetails = true;
     // Stays set for a whole batch.
     private boolean takingPicture;
+    // The 3D view's size in pixels when last seen with a real size.
+    private float lastViewWidth = 1280f;
+    private float lastViewHeight = 720f;
+    // Null when tray mode is off or the icon could not be added.
+    private TrayMode tray;
     private ExportDialog exportDialog;
     private GettingStarted gettingStarted;
 
@@ -230,8 +239,9 @@ public class Workspace extends BaseAppState {
     private Object selected;
 
     public Workspace(Props props, Lights lights, StudioCamera camera, PostProcessing post, Backdrop backdrop,
-                     Floor floor, StageSet stageSet, PhotoExporter exporter, AppSettings settings, File startScene,
-                     AspectRatio startAspect) {
+                     Floor floor, StageSet stageSet, PhotoExporter exporter, AppSettings settings,
+                     WindowControl window, File startScene, AspectRatio startAspect) {
+        this.window = window;
         this.props = props;
         this.lights = lights;
         this.camera = camera;
@@ -309,6 +319,9 @@ public class Workspace extends BaseAppState {
         }
 
         applyQuality(quality, areShadowsOn());
+        if (isTrayOn()) {
+            startTray(false);
+        }
         select(props.getAll().isEmpty() ? null : props.getAll().get(0));
         if (startScene != null) {
             openScene(startScene);
@@ -700,9 +713,89 @@ public class Workspace extends BaseAppState {
         if (outcome.done()) {
             gettingStarted.exported();
             status(outcome.message());
+            tellTray(outcome.message());
         } else {
-            showError("Could not export the picture", outcome.message(), null);
+            photoFailed("Could not export the picture", outcome.message(), null);
         }
+    }
+
+    /** Saves the shot as a PNG in Pictures/KitaStudio and copies it. Engine thread. */
+    void quickPhoto() {
+        if (busy()) {
+            tellTray("Wait until the export has finished.");
+            return;
+        }
+        File file;
+        try {
+            file = QuickPhotos.nextFile(QuickPhotos.folder(), LocalDateTime.now());
+        } catch (IOException e) {
+            photoFailed("Could not save the photo", "Could not create " + QuickPhotos.folder() + ": "
+                    + e.getMessage(), e);
+            return;
+        }
+        takingPicture = true;
+        status("Taking a photo\u2026");
+        ExportOptions png = new ExportOptions(PictureFormat.PNG, exportOptions.jpgQuality());
+        takePicture((crop, onCaptured) -> exporter.exportAndCopy(file, png, pictureDetails(), crop, onCaptured,
+                        outcome -> getApplication().enqueue(() -> pictureTaken(outcome))),
+                () -> takingPicture = false);
+    }
+
+    boolean isTrayOn() {
+        return settings.getBoolean(TRAY_SETTING);
+    }
+
+    void setTrayOn(boolean on) {
+        settings.putBoolean(TRAY_SETTING, on);
+        SettingsStore.save(settings);
+        if (on) {
+            startTray(true);
+        } else {
+            stopTray();
+            status("Tray mode off");
+        }
+    }
+
+    // Never hides without a shown icon, so the user cannot be stranded.
+    private void startTray(boolean announce) {
+        if (tray != null || !TrayMode.isSupported()) {
+            return;
+        }
+        // The tray's menu runs on the AWT thread; everything it asks for goes through enqueue (AGENTS rule 4).
+        Application app = getApplication();
+        TrayMode icon = new TrayMode(() -> app.enqueue(this::quickPhoto), () -> app.enqueue(window::show),
+                () -> app.enqueue(this::quitFromTray));
+        if (!icon.add()) {
+            status("The tray icon could not be added; closing the window quits as usual.");
+            return;
+        }
+        tray = icon;
+        if (announce) {
+            status("Tray mode on: closing or minimising hides the studio in the tray");
+        }
+    }
+
+    private void stopTray() {
+        if (tray != null) {
+            tray.remove();
+            tray = null;
+        }
+    }
+
+    /** Hides the window if the tray icon is showing; false means the caller should close instead. Engine thread. */
+    public boolean hideToTray() {
+        if (tray == null) {
+            return false;
+        }
+        window.hide();
+        tray.showHiddenNotice();
+        return true;
+    }
+
+    // Calls requestClose directly, so Main cannot hide the window again; the save question shows on the window.
+    private void quitFromTray() {
+        window.show();
+        requestClose();
     }
 
     void exportSavedViews() {
@@ -907,6 +1000,23 @@ public class Workspace extends BaseAppState {
         LOG.log(Level.WARNING, message, error);
         status.setText(message);
         problemDialogs.showError(headline, message, error);
+    }
+
+    // A Lemur window would be invisible while the studio is hidden, so the tray icon says it instead.
+    private void photoFailed(String headline, String message, Throwable error) {
+        if (tray != null && window.isHidden()) {
+            LOG.log(Level.WARNING, message, error);
+            status.setText(message);
+            tray.showMessage(message, true);
+        } else {
+            showError(headline, message, error);
+        }
+    }
+
+    private void tellTray(String message) {
+        if (tray != null && window.isHidden()) {
+            tray.showMessage(message, false);
+        }
     }
 
     /** Help menu, in debug mode. */
@@ -1490,7 +1600,7 @@ public class Workspace extends BaseAppState {
         Quality preview = quality;
         applyQuality(Quality.HIGH, true);
         lights.setMarkersShown(false);
-        if (exportSize == 0) {
+        if (exportSize == 0 && !window.isHidden()) {
             shot.request(framing.getCrop(), () -> getApplication().enqueue(() -> {
                 applyQuality(preview, areShadowsOn());
                 lights.setMarkersShown(true);
@@ -1499,14 +1609,26 @@ public class Workspace extends BaseAppState {
             return;
         }
 
-        // Bigger than the screen: for one frame the 3D view draws into an off-screen picture of the export size.
+        // Bigger than the screen, or the window is hidden: for one frame the 3D view draws into an off-screen
+        // picture.
         float[] crop = framing.getCrop();
         com.jme3.renderer.Camera view = getApplication().getCamera();
         float viewWidth = (view.getViewPortRight() - view.getViewPortLeft()) * view.getWidth();
         float viewHeight = (view.getViewPortTop() - view.getViewPortBottom()) * view.getHeight();
+        // A minimised window can report 0 x 0, which would make the picture's shape NaN.
+        if (viewWidth < 1f || viewHeight < 1f) {
+            viewWidth = lastViewWidth;
+            viewHeight = lastViewHeight;
+        }
         float shape = (crop[2] * viewWidth) / (crop[3] * viewHeight);
-        int width = shape >= 1 ? exportSize : Math.round(exportSize * shape);
-        int height = shape >= 1 ? Math.round(exportSize / shape) : exportSize;
+        int longSide = exportSize != 0 ? exportSize
+                : Math.round(Math.max(crop[2] * viewWidth, crop[3] * viewHeight));
+        // A hidden or minimised window may report a tiny size.
+        if (longSide < 256) {
+            longSide = 1920;
+        }
+        int width = shape >= 1 ? longSide : Math.round(longSide * shape);
+        int height = shape >= 1 ? Math.round(longSide / shape) : longSide;
 
         post.changeView(() -> {
             exporter.renderOffScreen(width, height);
@@ -1541,6 +1663,16 @@ public class Workspace extends BaseAppState {
             lastWidth = width;
             lastHeight = height;
             layout();
+        }
+        // Not during an export, when the camera is resized. Kept for photos taken while the window is minimised.
+        if (!takingPicture) {
+            com.jme3.renderer.Camera view = getApplication().getCamera();
+            float shownWidth = (view.getViewPortRight() - view.getViewPortLeft()) * view.getWidth();
+            float shownHeight = (view.getViewPortTop() - view.getViewPortBottom()) * view.getHeight();
+            if (shownWidth >= 1f && shownHeight >= 1f) {
+                lastViewWidth = shownWidth;
+                lastViewHeight = shownHeight;
+            }
         }
         // A dock edge was dragged: laid out once per frame, however many moves arrived.
         if (layoutPending) {
@@ -1724,6 +1856,7 @@ public class Workspace extends BaseAppState {
 
     @Override
     protected void cleanup(Application app) {
+        stopTray();
         app.getInputManager().removeRawInputListener(viewDragging);
         app.getInputManager().removeRawInputListener(popupKeyGuard);
         app.getInputManager().removeRawInputListener(shortcuts);

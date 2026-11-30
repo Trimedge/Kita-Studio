@@ -129,6 +129,7 @@ final class HelpMenu {
             control(dialog, "Ctrl+E", "Export the picture");
             control(dialog, "Ctrl+Shift+E", "Export every saved view");
             control(dialog, "Ctrl+Shift+C", "Copy the picture");
+            control(dialog, "Ctrl+P", "Quick photo: saved to Pictures/KitaStudio and copied");
             heading(dialog, "Selection");
             control(dialog, "Delete, Backspace", "Remove the selected item");
             control(dialog, "Ctrl+L", "Lock or unlock the selected item");

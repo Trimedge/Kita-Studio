@@ -429,6 +429,17 @@ public final class LaunchWindow {
                 LaunchStyle.regular(12f), LaunchStyle.muted()));
         card.add(label("New scenes are autosaved after you save them once.", LaunchStyle.regular(12f),
                 LaunchStyle.muted()));
+        card.add(Box.createVerticalStrut(14));
+
+        card.add(label("Tray mode", LaunchStyle.medium(13f), LaunchStyle.ink()));
+        if (TrayMode.isSupported()) {
+            card.add(options(new String[] {"Off", "On"}, settings.getBoolean(Workspace.TRAY_SETTING) ? 1 : 0, 2,
+                    index -> settings.putBoolean(Workspace.TRAY_SETTING, index == 1)));
+            card.add(label("Closing the studio window hides it in the tray, where an icon can take a photo.",
+                    LaunchStyle.regular(12f), LaunchStyle.muted()));
+        } else {
+            card.add(label("Not available on this computer.", LaunchStyle.regular(12f), LaunchStyle.muted()));
+        }
         card.setMaximumSize(new Dimension(560, card.getPreferredSize().height));
         page.add(card);
         page.add(Box.createVerticalStrut(16));

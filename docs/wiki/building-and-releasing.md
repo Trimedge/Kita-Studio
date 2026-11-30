@@ -71,6 +71,6 @@ The manifest is `packaging/flatpak/io.github.Trimedge.KitaStudio.yml`, with the 
 - **Models and backdrop photos**: Poly Haven (polyhaven.com), CC0, so they can be shipped and used freely. The 1k-texture versions keep the studio light for laptops with built-in graphics. The marble bust stands in for the mannequin head from the spec. Studio paper backdrops are painted by the program; the photos are cropped from Poly Haven panoramas to a normal lens view.
 - **Icons**: Lucide (lucide.dev), ISC licence.
 - **Font**: Inter.
-- **Libraries**: jMonkeyEngine 3.9, Lemur (studio interface), FlatLaf (launch and file windows).
+- **Libraries**: jMonkeyEngine 3.9, Lemur (studio interface), FlatLaf (launch and file windows), dbus-java (the Linux tray icon over D-Bus).
 
 The Help menu's Credits window lists these inside the program.

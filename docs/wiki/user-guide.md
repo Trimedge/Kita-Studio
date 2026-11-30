@@ -229,6 +229,10 @@ Save and open `.kitas` scenes from the top bar. A scene file carries copies of i
 
 **Autosave** in the top bar (purple while on) saves the open scene to its own file every few minutes, as set on the Settings page. It only saves when something changed since the last save, and the status bar shows the time it last saved. A new scene has no file yet, so autosave starts after you save it once. If an export, a save or a drag is under way when autosave is due, it tries again a few seconds later. The switch and the interval are remembered for next time.
 
+## Tray mode
+
+Turn **Tray mode** on in the launcher's or the studio's Settings. Closing or minimising the studio window then hides it in the system tray instead of quitting; the studio keeps running. The tray icon's menu has **Take photo**, **Show studio** and **Quit Kita Studio** (a click on the icon also shows the studio). **Take photo**, and **Ctrl+P** while the window is focused, save the current shot as a PNG in `Pictures/KitaStudio` (named by date and time) and copy it to the clipboard, at the Export window's size. There is no global hotkey: Wayland blocks them. Not available on macOS, or where the system has no tray. On Linux the icon uses the desktop's own tray protocol (StatusNotifierItem), so it works on KDE Plasma too; a notice such as "Still running in the tray" shows as a desktop notification.
+
 ## Reporting a bug
 
 The menu (☰), then **Report a bug**, opens a new GitHub issue in your browser with the details filled in. Nothing is sent until you submit it there. You can also copy the report; if no browser can start, the report is copied so it is not lost.

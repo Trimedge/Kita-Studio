@@ -79,6 +79,29 @@ public class PhotoExporter implements SceneProcessor {
                 picture -> onDone.accept(write(picture, file, options, details)), true);
     }
 
+    /** Like {@link #export}, then also copies the picture to the clipboard. Engine thread. */
+    public void exportAndCopy(File file, ExportOptions options, PictureDetails details, float[] crop,
+                              Runnable onCaptured, Consumer<Outcome> onDone) {
+        // Not opaque, so the PNG keeps its transparency like a plain export.
+        pending = new Request(crop.clone(), false, onCaptured,
+                picture -> onDone.accept(saveAndCopy(picture, file, options, details)), true);
+    }
+
+    /** Any thread. Does not copy when the save failed. */
+    public static Outcome saveAndCopy(BufferedImage picture, File file, ExportOptions options,
+                                      PictureDetails details) {
+        Outcome saved = write(picture, file, options, details);
+        if (!saved.done()) {
+            return saved;
+        }
+        // The clipboard gets the opaque picture, as in copyToClipboard.
+        BufferedImage opaque = new BufferedImage(picture.getWidth(), picture.getHeight(), BufferedImage.TYPE_INT_RGB);
+        opaque.getGraphics().drawImage(picture, 0, 0, null);
+        Outcome copied = copy(opaque);
+        return new Outcome(true, saved.message()
+                + (copied.done() ? " and copied to the clipboard" : " (" + copied.message() + ")"));
+    }
+
     public void copyToClipboard(float[] crop, Runnable onCaptured, Consumer<Outcome> onDone) {
         pending = new Request(crop.clone(), true, onCaptured, picture -> onDone.accept(copy(picture)), true);
     }

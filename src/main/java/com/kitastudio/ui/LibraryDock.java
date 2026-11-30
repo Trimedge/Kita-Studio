@@ -743,6 +743,17 @@ final class LibraryDock {
         Widgets.hint(autosave, "Turn it on with the Autosave button in the top bar.");
         Widgets.hint(autosave, "New scenes are autosaved after you save them once.");
 
+        Container tray = Widgets.card(settingsPage, "Tray mode");
+        if (TrayMode.isSupported()) {
+            Widgets.options(Widgets.optionsTrack(tray), new String[] {"Off", "On"},
+                    workspace.isTrayOn() ? 1 : 0, index -> workspace.setTrayOn(index == 1));
+            Widgets.hint(tray, "Closing or minimising the window hides it in the");
+            Widgets.hint(tray, "tray. The tray icon can take a photo of the shot.");
+            Widgets.hint(tray, "Photos go to Pictures/KitaStudio and the clipboard.");
+        } else {
+            Widgets.hint(tray, "Not available on this computer.");
+        }
+
         Container extras = Widgets.card(settingsPage, "Frame rate counter");
         Widgets.options(Widgets.optionsTrack(extras), new String[] {"Hidden", "Shown"},
                 workspace.isFrameRateShown() ? 1 : 0, index -> workspace.setFrameRateShown(index == 1));
