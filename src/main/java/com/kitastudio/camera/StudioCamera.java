@@ -35,6 +35,8 @@ public class StudioCamera {
     private static final float MAX_ORBIT_ELEVATION = 1.48f;
     private static final float DOLLY_STEP = 0.9f;
     private static final float MIN_CAMERA_HEIGHT = 0.05f;
+    // Below this a camera counts as level, so tiny float errors never trigger the roll handling.
+    private static final float LEVEL_TOLERANCE = 1e-4f;
 
     private final Camera camera;
     private final FlyByCamera mover;
@@ -55,6 +57,7 @@ public class StudioCamera {
     private final Quaternion rotation = new Quaternion();
     private final Quaternion step = new Quaternion();
     private final Vector3f axis = new Vector3f();
+    private final CameraRoll tilt = new CameraRoll();
     // Reused: rayThrough() runs on every mouse move while dragging.
     private final Vector2f screenPoint = new Vector2f();
     private final Vector3f farPoint = new Vector3f();
@@ -245,19 +248,44 @@ public class StudioCamera {
         mover.setEnabled(!locked);
     }
 
-    /** Radians: positive pan looks left, positive tilt up. Ignored while locked. */
-    public void turn(float pan, float tilt) {
+    /** Radians; positive is clockwise as seen through the lens. */
+    public float getRoll() {
+        return tilt.of(camera);
+    }
+
+    /** Radians: positive tilts the camera right (clockwise through the lens). Ignored while locked. */
+    public void roll(float radians) {
+        if (!locked) {
+            tilt.turn(camera, radians);
+        }
+    }
+
+    /** Puts the horizon level again. Ignored while locked. */
+    public void levelHorizon() {
+        if (!locked) {
+            tilt.turn(camera, -tilt.of(camera));
+        }
+    }
+
+    /** Radians: positive pan looks left, positive lookUp looks up. Ignored while locked. */
+    public void turn(float pan, float lookUp) {
         if (locked) {
             return;
+        }
+        // Pan and tilt assume a level horizon: take the roll off, turn, put it back.
+        float roll = tilt.of(camera);
+        boolean rolled = Math.abs(roll) > LEVEL_TOLERANCE;
+        if (rolled) {
+            tilt.turn(camera, -roll);
         }
         rotation.set(camera.getRotation());
         // Around world up so the horizon stays level.
         step.fromAngleNormalAxis(pan, Vector3f.UNIT_Y);
         step.mult(rotation, rotation);
 
-        // Turning around "left" by a negative angle looks up.
-        camera.getLeft(axis);
-        step.fromAngleNormalAxis(-tilt, axis);
+        // Turning around the panned view's "left" by a negative angle looks up, and keeps the horizon level.
+        rotation.getRotationColumn(0, axis);
+        step.fromAngleNormalAxis(-lookUp, axis);
         step.mult(rotation, rotation);
         rotation.normalizeLocal();
 
@@ -269,6 +297,9 @@ public class StudioCamera {
             step.mult(rotation, rotation);
             camera.setRotation(rotation);
         }
+        if (rolled) {
+            tilt.turn(camera, roll);
+        }
     }
 
     /** Radians: positive {@code around} moves right, positive {@code up} raises it. Ignored while locked. */
@@ -276,6 +307,7 @@ public class StudioCamera {
         if (locked) {
             return;
         }
+        float roll = tilt.of(camera);
         offset.set(camera.getLocation()).subtractLocal(target);
         float distance = Math.max(offset.length(), MIN_ORBIT_DISTANCE);
         float heading = FastMath.atan2(offset.x, offset.z) + around;
@@ -284,7 +316,7 @@ public class StudioCamera {
                 FastMath.asin(FastMath.clamp((MIN_CAMERA_HEIGHT - target.y) / distance, -1f, 1f)));
         float elevation = FastMath.clamp(FastMath.asin(FastMath.clamp(offset.y / distance, -1f, 1f)) + up,
                 lowest, MAX_ORBIT_ELEVATION);
-        placeAround(target, distance, heading, elevation);
+        placeAround(target, distance, heading, elevation, roll);
     }
 
     /** The focus moves by the same amount, so what was sharp stays sharp. Ignored while locked. */
@@ -292,21 +324,30 @@ public class StudioCamera {
         if (locked) {
             return;
         }
+        float roll = tilt.of(camera);
         offset.set(camera.getLocation()).subtractLocal(target);
         float distance = offset.length();
         float closer = FastMath.clamp(distance * FastMath.pow(DOLLY_STEP, steps), MIN_ORBIT_DISTANCE,
                 MAX_FOCUS_DISTANCE);
         offset.multLocal(closer / Math.max(distance, 0.0001f)).addLocal(target);
         camera.setLocation(offset);
-        camera.lookAt(target, Vector3f.UNIT_Y);
+        lookAtKeepingRoll(target, roll);
         setFocusDistance(focusDistance + closer - distance);
     }
 
-    private void placeAround(Vector3f target, float distance, float heading, float elevation) {
+    private void placeAround(Vector3f target, float distance, float heading, float elevation, float roll) {
         float level = distance * FastMath.cos(elevation);
         offset.set(level * FastMath.sin(heading), distance * FastMath.sin(elevation), level * FastMath.cos(heading))
                 .addLocal(target);
         camera.setLocation(offset);
+        lookAtKeepingRoll(target, roll);
+    }
+
+    // lookAt with world up resets the roll.
+    private void lookAtKeepingRoll(Vector3f target, float roll) {
         camera.lookAt(target, Vector3f.UNIT_Y);
+        if (Math.abs(roll) > LEVEL_TOLERANCE) {
+            tilt.turn(camera, roll);
+        }
     }
 }
