@@ -44,6 +44,7 @@ public class PostProcessing implements ShadowHost {
     private final FXAAFilter antiAliasing = new FXAAFilter();
     private final LensBlurFilter lensBlur = new LensBlurFilter();
     private boolean antiAliasingOn = true;
+    private boolean flat;
     private float exposure;
     private float whiteBalance = DEFAULT_WHITE_BALANCE;
     // Indexed by ToneControl.ordinal().
@@ -236,6 +237,20 @@ public class PostProcessing implements ShadowHost {
         lensBlur.setLens(focalLength, aperture, focusDistance);
     }
 
+    /** Flat view has no perspective depth: blur and the depth effects switch off. */
+    void setFlat(boolean flat) {
+        if (this.flat != flat) {
+            this.flat = flat;
+            lensBlur.setEnabled(!flat);
+            rebuild();
+        }
+    }
+
+    // Their shaders rebuild distance from a perspective depth buffer.
+    private static boolean readsPerspectiveDepth(EffectLayer layer) {
+        return layer.getEffect() == Effect.AMBIENT_OCCLUSION || layer.getEffect() == Effect.HAZE;
+    }
+
     private void rebuild() {
         processor.removeAllFilters();
         for (AbstractShadowFilter<?> shadow : shadows) {
@@ -246,6 +261,9 @@ public class PostProcessing implements ShadowHost {
         boolean gradeAdded = false;
         boolean smoothingAdded = false;
         for (EffectLayer layer : layers) {
+            if (flat && readsPerspectiveDepth(layer)) {
+                continue;
+            }
             if (!layer.isVisible()) {
                 continue;
             }

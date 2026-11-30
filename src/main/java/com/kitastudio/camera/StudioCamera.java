@@ -43,6 +43,9 @@ public class StudioCamera {
     private float aperture = DEFAULT_APERTURE;
     private float focusDistance = DEFAULT_FOCUS_DISTANCE;
     private boolean locked;
+    // Flat view is parallel (orthographic); the frustum is sized to match perspective at the focus distance.
+    private boolean flat;
+    private float horizontalHalfTan;
     // Saved before an export frame, put back afterwards.
     private int windowWidth;
     private int windowHeight;
@@ -74,13 +77,49 @@ public class StudioCamera {
 
     public void setFocalLength(float millimetres) {
         focalLength = FastMath.clamp(millimetres, MIN_FOCAL_LENGTH, MAX_FOCAL_LENGTH);
-        // tan(half angle) = half sensor height / focal length.
-        float fovRadians = 2f * FastMath.atan(SENSOR_HEIGHT_MM / (2f * focalLength));
-        // The 3D view's part of the window, not the whole window.
+        refreshProjection();
+        updateLens();
+    }
+
+    public boolean isFlat() {
+        return flat;
+    }
+
+    /** Parallel projection: things keep their size at any distance. Not blocked by the tripod lock. */
+    public void setFlat(boolean flat) {
+        this.flat = flat;
+        post.setFlat(flat);
+        refreshProjection();
+    }
+
+    // tan(half angle) = half sensor height / focal length.
+    private float halfSensorTan() {
+        return SENSOR_HEIGHT_MM / (2f * focalLength);
+    }
+
+    /** The 3D view's part of the window decides the shape. A NaN shape (no window yet) is ignored. */
+    private void refreshProjection() {
         float aspect = (camera.getWidth() * (camera.getViewPortRight() - camera.getViewPortLeft()))
                 / (camera.getHeight() * (camera.getViewPortTop() - camera.getViewPortBottom()));
-        camera.setFrustumPerspective(fovRadians * FastMath.RAD_TO_DEG, aspect, NEAR, FAR);
-        updateLens();
+        if (Float.isNaN(aspect) || Float.isInfinite(aspect)) {
+            return;
+        }
+        horizontalHalfTan = halfSensorTan() * aspect;
+        applyProjection(aspect, 1f);
+    }
+
+    /** {@code heightShare} narrows the lens to a crop. */
+    private void applyProjection(float aspect, float heightShare) {
+        float halfTan = halfSensorTan() * heightShare;
+        if (flat) {
+            float halfHeight = focusDistance * halfTan;
+            float halfWidth = halfHeight * aspect;
+            camera.setParallelProjection(true);
+            camera.setFrustum(NEAR, FAR, -halfWidth, halfWidth, halfHeight, -halfHeight);
+        } else {
+            camera.setParallelProjection(false);
+            camera.setFrustumPerspective(2f * FastMath.atan(halfTan) * FastMath.RAD_TO_DEG, aspect, NEAR, FAR);
+        }
     }
 
     public float getAperture() {
@@ -99,6 +138,10 @@ public class StudioCamera {
     /** In metres. */
     public void setFocusDistance(float metres) {
         focusDistance = FastMath.clamp(metres, MIN_FOCUS_DISTANCE, MAX_FOCUS_DISTANCE);
+        // In flat view the focus distance is the zoom.
+        if (flat) {
+            refreshProjection();
+        }
         updateLens();
     }
 
@@ -134,9 +177,7 @@ public class StudioCamera {
 
         camera.resize(width, height, false);
         camera.setViewPort(0f, 1f, 0f, 1f);
-        float halfAngle = FastMath.atan(SENSOR_HEIGHT_MM / (2f * focalLength));
-        float exportAngle = 2f * FastMath.atan(FastMath.tan(halfAngle) * heightShare);
-        camera.setFrustumPerspective(exportAngle * FastMath.RAD_TO_DEG, (float) width / height, NEAR, FAR);
+        applyProjection((float) width / height, heightShare);
     }
 
     public void endExportFrame() {
@@ -159,8 +200,7 @@ public class StudioCamera {
 
     /** Degrees the picture takes in side to side; {@code widthShare} is the crop's share of the view's width. */
     public float getHorizontalAngle(float widthShare) {
-        float halfTan = camera.getFrustumRight() / camera.getFrustumNear() * widthShare;
-        return 2f * FastMath.atan(halfTan) * FastMath.RAD_TO_DEG;
+        return 2f * FastMath.atan(horizontalHalfTan * widthShare) * FastMath.RAD_TO_DEG;
     }
 
     public Quaternion getRotation() {
