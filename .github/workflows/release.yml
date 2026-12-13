@@ -143,6 +143,16 @@ jobs:
           rm -rf /host/android/* /host/dotnet/* /host/ghcup/*
           df -h /
 
+      # The image keeps the SDK in a read-only Docker layer. When Flathub has a newer build,
+      # flatpak-builder updates it by renaming folders, which overlayfs refuses with
+      # "Invalid cross-device link" (then xvfb-run segfaults). Copying the store into the
+      # writable layer lets those renames work.
+      - name: Make the Flatpak runtimes writable
+        run: |
+          cp -a /var/lib/flatpak /var/lib/flatpak.copy
+          rm -rf /var/lib/flatpak
+          mv /var/lib/flatpak.copy /var/lib/flatpak
+
       - name: Check out the code
         uses: actions/checkout@v7
 
