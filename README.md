@@ -13,6 +13,10 @@ A desktop virtual photo studio. Put 3D models in front of a backdrop, light them
 
 Lights are set the way photographers talk: power in stops, colour in Kelvin, lenses in millimetres.
 
+## Website
+
+The landing page is in [`site`](site): a short tour, the included backdrops and the download links. The `Website` workflow publishes it to <https://trimedge.github.io/Kita-Studio/> once Pages is enabled for the repository.
+
 ## Features
 
 - Built-in models (marble bust, camera, vase, apple) and your own glTF / GLB / OBJ files
